@@ -1,0 +1,158 @@
+---
+description: Planning protocol — read this FIRST before implementing any new feature or making significant changes
+globs: []
+alwaysApply: true
+---
+
+# Planning Protocol for AI Agents
+
+> Read this BEFORE starting any task that involves creating or modifying more than one file.
+
+---
+
+## Step 1 — Understand the Task
+
+Before writing any code, confirm:
+- [ ] What is the **desired behavior** (not the implementation)?
+- [ ] Which **module/domain** does this belong to?
+- [ ] Are there **existing patterns** in the codebase to follow?
+- [ ] What are the **acceptance criteria**?
+
+If any of these are unclear → **ask before proceeding**.
+
+---
+
+## Step 2 — Check Existing Code
+
+```
+1. Read src/modules/ — does a related module already exist?
+2. Read src/common/ — is there a shared utility/guard/decorator for this?
+3. Check existing DTOs — can you extend them with PartialType / IntersectionType?
+4. Check existing entities — do you need a new table or add a column to existing one?
+```
+
+---
+
+## Step 3 — Identify Files to Create/Modify
+
+For a typical **new feature**, list the files needed:
+
+```
+NEW MODULE:
+  src/modules/[feature]/[feature].module.ts        (create)
+  src/modules/[feature]/[feature].controller.ts    (create)
+  src/modules/[feature]/[feature].service.ts       (create)
+  src/modules/[feature]/dto/create-[feature].dto.ts (create)
+  src/modules/[feature]/dto/update-[feature].dto.ts (create)
+  src/modules/[feature]/dto/[feature]-response.dto.ts (create)
+  src/modules/[feature]/entities/[feature].entity.ts  (create)
+  src/modules/[feature]/[feature].spec.ts          (create)
+  src/app.module.ts                                (modify — import new module)
+  src/database/migrations/[timestamp]-Create[Feature]Table.ts (generate via CLI)
+
+ADDING TO EXISTING MODULE:
+  - Identify which files need new methods
+  - List the method signatures before implementing
+```
+
+---
+
+## Step 4 — Plan the API Contract
+
+Before writing controller code, define:
+
+```typescript
+// Endpoints:
+// POST   /[resources]         → create
+// GET    /[resources]         → findMany (paginated)
+// GET    /[resources]/:id     → findOne
+// PATCH  /[resources]/:id     → update
+// DELETE /[resources]/:id     → remove (soft delete)
+
+// Request DTO shape:
+// CreateXxxDto { field1: type, field2: type }
+
+// Response DTO shape:
+// XxxResponseDto { id, field1, field2, createdAt }
+```
+
+---
+
+## Step 5 — Plan the Database Schema
+
+```typescript
+// Table: [table_name] (snake_case, plural)
+// Columns:
+//   id          uuid PRIMARY KEY DEFAULT gen_random_uuid()
+//   [field]     [type] [constraints]
+//   created_at  timestamptz DEFAULT NOW()
+//   updated_at  timestamptz
+//   deleted_at  timestamptz NULL   (if soft-delete needed)
+//
+// Indexes: [list columns that need indexes]
+// Relations: [list foreign keys]
+```
+
+---
+
+## Step 6 — Implementation Order
+
+Always implement in this order to avoid circular dependencies:
+
+```
+1. Entity / Prisma schema
+2. Generate migration
+3. Response DTO
+4. Create/Update DTOs
+5. Repository (if complex queries needed)
+6. Service (business logic)
+7. Controller (HTTP layer)
+8. Module (wire everything together)
+9. Register module in AppModule
+10. Unit tests for service
+11. E2E test for critical paths
+```
+
+---
+
+## Step 7 — Self-Review Checklist
+
+Before marking a task complete:
+
+```
+CODE QUALITY:
+  [ ] No `any` types used
+  [ ] All async functions have proper error handling
+  [ ] No console.log (use Logger)
+  [ ] No hardcoded values (use ConfigService or constants)
+
+API:
+  [ ] All endpoints have Swagger decorators (@ApiOperation, @ApiResponse)
+  [ ] All DTO fields have @ApiProperty()
+  [ ] Pagination supported on list endpoints
+  [ ] Response uses DTO (not raw entity)
+
+AUTH:
+  [ ] New routes: are they intentionally public? If yes, @Public() is set
+  [ ] Admin-only routes have @Roles(UserRole.ADMIN)
+
+DATABASE:
+  [ ] Migration generated (not manual)
+  [ ] Indexes added for query columns
+  [ ] No N+1 queries (check relations loading strategy)
+
+TESTS:
+  [ ] Unit test for service methods (happy path + error cases)
+  [ ] E2E test for at least 1 endpoint
+```
+
+---
+
+## Red Flags — Stop and Ask
+
+Pause and confirm with the developer if:
+- The task would require changing the database schema in a **breaking way**
+- You need to **delete or rename** existing columns
+- The task affects **authentication or authorization** logic
+- You're unsure which of two approaches fits the existing architecture better
+- The task requires adding a **new third-party package**

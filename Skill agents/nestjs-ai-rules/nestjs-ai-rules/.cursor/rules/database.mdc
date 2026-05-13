@@ -1,0 +1,222 @@
+---
+description: PostgreSQL database rules, entity design, TypeORM/Prisma patterns, migrations
+globs: ["src/**/*.entity.ts", "src/database/**", "prisma/**", "src/**/*.repository.ts"]
+alwaysApply: false
+---
+
+# Database Rules (PostgreSQL + ORM)
+
+## ORM Choice
+
+This project uses either **TypeORM** or **Prisma**. Check `package.json`:
+- `typeorm` → follow TypeORM patterns below
+- `@prisma/client` → follow Prisma patterns below
+
+---
+
+## TypeORM Patterns
+
+### Entity Design
+
+```typescript
+@Entity('users')           // explicit table name, snake_case plural
+@Index(['email'])          // add index for frequently queried columns
+export class User {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ unique: true, length: 255 })
+  email: string;
+
+  @Column({ name: 'first_name', length: 100 })  // explicit column name
+  firstName: string;
+
+  @Column({ select: false })  // never returned in queries by default
+  password: string;
+
+  @Column({ type: 'enum', enum: UserRole, default: UserRole.USER })
+  role: UserRole;
+
+  @Column({ type: 'jsonb', nullable: true })
+  metadata: Record<string, unknown> | null;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at' })
+  updatedAt: Date;
+
+  @DeleteDateColumn({ name: 'deleted_at' })  // soft delete
+  deletedAt: Date | null;
+}
+```
+
+**Entity Rules:**
+- Always use `uuid` as primary key type
+- Always define explicit `name` for columns (snake_case)
+- Always add `@CreateDateColumn`, `@UpdateDateColumn`
+- Use `@DeleteDateColumn` for soft deletes
+- Use `jsonb` (not `json`) for JSON columns in PostgreSQL
+- Add database-level indexes with `@Index` for columns used in WHERE/JOIN
+
+### Relations
+
+```typescript
+// One-to-Many
+@OneToMany(() => Post, (post) => post.author, { cascade: ['insert'] })
+posts: Post[];
+
+// Many-to-One
+@ManyToOne(() => User, (user) => user.posts, { onDelete: 'CASCADE' })
+@JoinColumn({ name: 'author_id' })
+author: User;
+
+// Many-to-Many with custom pivot table
+@ManyToMany(() => Role)
+@JoinTable({
+  name: 'user_roles',
+  joinColumn: { name: 'user_id' },
+  inverseJoinColumn: { name: 'role_id' },
+})
+roles: Role[];
+```
+
+### Repository Pattern
+
+```typescript
+@Injectable()
+export class UsersRepository {
+  constructor(
+    @InjectRepository(User)
+    private readonly repo: Repository<User>,
+  ) {}
+
+  async findByEmail(email: string): Promise<User | null> {
+    return this.repo.findOne({ where: { email } });
+  }
+
+  async findPaginated(page: number, limit: number): Promise<[User[], number]> {
+    return this.repo.findAndCount({
+      order: { createdAt: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+  }
+
+  // Use QueryBuilder for complex queries
+  async findWithStats(userId: string): Promise<User> {
+    return this.repo
+      .createQueryBuilder('user')
+      .leftJoinAndSelect('user.posts', 'post')
+      .where('user.id = :userId', { userId })
+      .getOneOrFail();
+  }
+}
+```
+
+---
+
+## Prisma Patterns
+
+### Schema Conventions
+
+```prisma
+model User {
+  id        String    @id @default(uuid())
+  email     String    @unique
+  firstName String    @map("first_name")
+  password  String
+  role      UserRole  @default(USER)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  posts     Post[]
+
+  @@map("users")
+  @@index([email])
+}
+```
+
+### Service with Prisma
+
+```typescript
+@Injectable()
+export class UsersService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async findMany(page: number, limit: number) {
+    const [users, total] = await this.prisma.$transaction([
+      this.prisma.user.findMany({
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        where: { deletedAt: null },
+      }),
+      this.prisma.user.count({ where: { deletedAt: null } }),
+    ]);
+    return { users, total };
+  }
+}
+```
+
+---
+
+## Migration Rules
+
+### TypeORM Migrations
+
+```bash
+# Generate migration (NEVER write manually)
+npm run migration:generate -- src/database/migrations/AddUserRoleColumn
+
+# Run migrations
+npm run migration:run
+
+# Revert last migration
+npm run migration:revert
+```
+
+Add to `package.json`:
+```json
+{
+  "migration:generate": "typeorm migration:generate -d src/database/data-source.ts",
+  "migration:run": "typeorm migration:run -d src/database/data-source.ts",
+  "migration:revert": "typeorm migration:revert -d src/database/data-source.ts"
+}
+```
+
+### Migration Rules
+- **One migration = one logical change** (don't bundle unrelated changes)
+- Migration filenames are auto-generated with timestamp — never rename them
+- Always test `migration:revert` before merging
+- Never modify an already-merged migration — create a new one
+- Include seed data in a separate `seed` script, not in migrations
+
+---
+
+## Query Performance Rules
+
+- Always add `@Index` / `@@index` for columns used in WHERE, JOIN, ORDER BY
+- Use `SELECT` specific columns instead of `SELECT *` for large tables
+- Use `findAndCount` / `$transaction` for pagination (avoids double queries)
+- For bulk inserts, use `save(entities[])` or `createMany` — never loop `.save()`
+- Add `EXPLAIN ANALYZE` comments above complex QueryBuilder queries during dev
+
+---
+
+## Connection Configuration
+
+```typescript
+// data-source.ts
+export default new DataSource({
+  type: 'postgres',
+  url: process.env.DATABASE_URL,
+  entities: ['dist/**/*.entity.js'],
+  migrations: ['dist/database/migrations/*.js'],
+  ssl: process.env.NODE_ENV === 'production'
+    ? { rejectUnauthorized: false }
+    : false,
+  logging: process.env.NODE_ENV === 'development',
+  poolSize: 10,
+});
+```

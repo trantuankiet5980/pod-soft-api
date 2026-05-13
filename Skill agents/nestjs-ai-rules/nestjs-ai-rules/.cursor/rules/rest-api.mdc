@@ -1,0 +1,170 @@
+---
+description: REST API design conventions, HTTP semantics, Swagger/OpenAPI documentation rules
+globs: ["src/**/*.controller.ts", "src/**/*.dto.ts"]
+alwaysApply: false
+---
+
+# REST API + Swagger Rules
+
+## HTTP Method Conventions
+
+| Action          | Method   | Path              | Success Status |
+|-----------------|----------|-------------------|----------------|
+| List resources  | GET      | `/resources`      | 200            |
+| Get one         | GET      | `/resources/:id`  | 200            |
+| Create          | POST     | `/resources`      | 201            |
+| Full update     | PUT      | `/resources/:id`  | 200            |
+| Partial update  | PATCH    | `/resources/:id`  | 200            |
+| Delete          | DELETE   | `/resources/:id`  | 204 (no body)  |
+| Nested resource | GET      | `/users/:id/posts`| 200            |
+
+## URL Naming
+
+- Use **plural nouns**: `/users`, `/posts`, `/orders`
+- Use **kebab-case** for multi-word: `/user-profiles`, `/order-items`
+- **Never** use verbs: ~~`/getUsers`~~, ~~`/createPost`~~
+- Nest max **2 levels deep**: `/users/:id/posts` ✅ — `/users/:id/posts/:postId/comments` ❌ (flatten it)
+
+## Query Parameters for Lists
+
+Always support these for collection endpoints:
+
+```typescript
+export class PaginationDto {
+  @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number = 1;
+
+  @ApiPropertyOptional({ default: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number = 20;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  search?: string;
+
+  @ApiPropertyOptional({ enum: SortOrder, default: SortOrder.DESC })
+  @IsOptional()
+  @IsEnum(SortOrder)
+  sortOrder?: SortOrder = SortOrder.DESC;
+}
+```
+
+## Standardized Response Envelope
+
+Use a consistent wrapper for all list responses:
+
+```typescript
+export class PaginatedResponseDto<T> {
+  @ApiProperty()
+  data: T[];
+
+  @ApiProperty()
+  total: number;
+
+  @ApiProperty()
+  page: number;
+
+  @ApiProperty()
+  limit: number;
+
+  @ApiProperty()
+  totalPages: number;
+}
+```
+
+## Swagger Documentation Requirements
+
+Every endpoint MUST have:
+
+```typescript
+@ApiOperation({ summary: 'Short description', description: 'Optional longer description' })
+@ApiResponse({ status: 200, type: UserResponseDto, description: 'Success' })
+@ApiResponse({ status: 400, description: 'Validation error' })
+@ApiResponse({ status: 401, description: 'Unauthorized' })
+@ApiResponse({ status: 404, description: 'Resource not found' })
+```
+
+Every DTO property MUST have `@ApiProperty()` or `@ApiPropertyOptional()`:
+
+```typescript
+@ApiProperty({
+  example: 'john@example.com',
+  description: 'User email address',
+})
+@IsEmail()
+email: string;
+```
+
+## Swagger Setup in main.ts
+
+```typescript
+const config = new DocumentBuilder()
+  .setTitle('API Name')
+  .setDescription('API description')
+  .setVersion('1.0')
+  .addBearerAuth()           // JWT auth
+  .addServer('/api/v1')
+  .build();
+
+const document = SwaggerModule.createDocument(app, config);
+SwaggerModule.setup('docs', app, document, {
+  swaggerOptions: { persistAuthorization: true },
+});
+```
+
+## API Versioning
+
+Use URI versioning:
+
+```typescript
+app.enableVersioning({ type: VersioningType.URI });
+
+@Controller({ path: 'users', version: '1' })
+```
+
+## Error Response Format
+
+All errors must follow this structure:
+
+```json
+{
+  "statusCode": 404,
+  "message": "User with ID abc123 not found",
+  "error": "Not Found",
+  "timestamp": "2025-01-01T00:00:00.000Z",
+  "path": "/api/v1/users/abc123"
+}
+```
+
+## Rate Limiting
+
+Apply `@nestjs/throttler` globally:
+
+```typescript
+ThrottlerModule.forRoot([{
+  name: 'default',
+  ttl: 60000,   // 1 minute
+  limit: 100,   // 100 requests per minute
+}])
+```
+
+Use `@SkipThrottle()` for internal endpoints.
+
+## CORS
+
+```typescript
+app.enableCors({
+  origin: process.env.ALLOWED_ORIGINS?.split(',') ?? '*',
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+});
+```

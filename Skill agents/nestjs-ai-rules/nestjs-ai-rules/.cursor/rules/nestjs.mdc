@@ -1,0 +1,154 @@
+---
+description: NestJS architecture, module structure, service/controller patterns
+globs: ["src/**/*.ts", "src/**/*.module.ts", "src/**/*.service.ts", "src/**/*.controller.ts"]
+alwaysApply: false
+---
+
+# NestJS Coding Rules
+
+## Core Principles
+
+- Use **modular architecture** — one NestJS module per domain/feature
+- Follow **Dependency Injection** strictly; never instantiate services manually
+- Keep controllers **thin**: validate input, call service, return response
+- Keep services **focused**: one service = one domain's business logic
+- Use `ConfigService` for all environment variables — never `process.env` directly
+
+## Module Structure
+
+Every feature module must contain:
+
+```typescript
+// [feature].module.ts
+@Module({
+  imports: [TypeOrmModule.forFeature([Entity])],  // or PrismaModule
+  controllers: [FeatureController],
+  providers: [FeatureService],
+  exports: [FeatureService],  // only if consumed by other modules
+})
+export class FeatureModule {}
+```
+
+## Controller Rules
+
+```typescript
+@ApiTags('users')
+@Controller('users')
+@UseGuards(JwtAuthGuard)          // default: all routes protected
+export class UsersController {
+
+  constructor(private readonly usersService: UsersService) {}
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get user by ID' })
+  @ApiResponse({ status: 200, type: UserResponseDto })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<UserResponseDto> {
+    return this.usersService.findOneOrFail(id);
+  }
+}
+```
+
+**Rules:**
+- Always use `ParseUUIDPipe` for UUID params, `ParseIntPipe` for numeric params
+- Return typed DTOs, never raw entities
+- All controllers must have `@ApiTags()`
+- Use `@HttpCode(HttpStatus.NO_CONTENT)` for DELETE endpoints
+
+## Service Rules
+
+```typescript
+@Injectable()
+export class UsersService {
+  constructor(
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
+  ) {}
+
+  async findOneOrFail(id: string): Promise<UserResponseDto> {
+    const user = await this.userRepository.findOne({ where: { id } });
+    if (!user) {
+      throw new NotFoundException(`User with ID ${id} not found`);
+    }
+    return plainToInstance(UserResponseDto, user);
+  }
+}
+```
+
+**Rules:**
+- Throw NestJS built-in exceptions: `NotFoundException`, `BadRequestException`, `ConflictException`, `ForbiddenException`
+- Never throw raw `Error` objects
+- Use `plainToInstance` (class-transformer) to map entities → DTOs
+- Business logic validation belongs here, not in controllers or DTOs
+
+## DTO Rules
+
+```typescript
+// create-user.dto.ts
+export class CreateUserDto {
+  @ApiProperty({ example: 'john@example.com' })
+  @IsEmail()
+  @IsNotEmpty()
+  email: string;
+
+  @ApiProperty({ example: 'John Doe' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  name: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  bio?: string;
+}
+
+// update-user.dto.ts — use PartialType
+export class UpdateUserDto extends PartialType(CreateUserDto) {}
+
+// response DTOs — exclude sensitive fields
+export class UserResponseDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty()
+  email: string;
+
+  @Exclude()  // never expose this
+  password: string;
+}
+```
+
+## Exception Filter (Global)
+
+Always register a global HTTP exception filter in `main.ts`:
+
+```typescript
+app.useGlobalFilters(new HttpExceptionFilter());
+app.useGlobalPipes(new ValidationPipe({
+  whitelist: true,       // strip unknown properties
+  forbidNonWhitelisted: true,
+  transform: true,       // auto-transform types
+  transformOptions: { enableImplicitConversion: true },
+}));
+```
+
+## Interceptors
+
+Use `ClassSerializerInterceptor` globally to respect `@Exclude()` decorators:
+
+```typescript
+app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+```
+
+## Lifecycle & Performance
+
+- Use `@Injectable({ scope: Scope.DEFAULT })` (singleton) unless you have a specific reason
+- For heavy operations, consider `@nestjs/bull` queue jobs
+- Log with `@nestjs/common` Logger, not `console.log`
+
+```typescript
+private readonly logger = new Logger(UsersService.name);
+this.logger.log('Creating user...');
+this.logger.error('Failed:', error.message);
+```

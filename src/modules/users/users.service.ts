@@ -1,0 +1,100 @@
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { User } from './entities/user.entity';
+import { ActivityLog } from './entities/activity-log.entity';
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { PaginationDto } from '../../common/dto/pagination.dto';
+import * as bcrypt from 'bcrypt';
+
+@Injectable()
+export class UsersService {
+  constructor(
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
+    @InjectRepository(ActivityLog)
+    private readonly activityLogRepository: Repository<ActivityLog>,
+  ) {}
+
+  async create(createUserDto: CreateUserDto): Promise<User> {
+    const existing = await this.userRepository.findOne({ where: { username: createUserDto.username } });
+    if (existing) {
+      throw new ConflictException('Username already exists');
+    }
+    const hashedPassword = await bcrypt.hash(createUserDto.passwordHash, 12);
+    const user = this.userRepository.create({
+      ...createUserDto,
+      passwordHash: hashedPassword,
+    });
+    return this.userRepository.save(user);
+  }
+
+  async findAll(paginationDto: PaginationDto) {
+    const { page = 1, limit = 20, search } = paginationDto;
+    const query = this.userRepository.createQueryBuilder('user')
+      .where('user.isDeleted = :isDeleted', { isDeleted: false });
+
+    if (search) {
+      query.andWhere('user.username ILIKE :search OR user.fullName ILIKE :search', { search: `%${search}%` });
+    }
+
+    const [users, total] = await query
+      .skip((page - 1) * limit)
+      .take(limit)
+      .orderBy('user.createdAt', 'DESC')
+      .getManyAndCount();
+
+    return {
+      data: users,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  async findOneOrFail(id: number): Promise<User> {
+    const user = await this.userRepository.findOne({ where: { id, isDeleted: false } });
+    if (!user) {
+      throw new NotFoundException(`User with ID ${id} not found`);
+    }
+    return user;
+  }
+
+  async findByUsername(username: string): Promise<User | null> {
+    return this.userRepository.findOne({
+      where: { username, isDeleted: false },
+      select: ['id', 'username', 'passwordHash', 'role', 'fullName'],
+    });
+  }
+
+  async update(id: number, updateUserDto: UpdateUserDto): Promise<User> {
+    const user = await this.findOneOrFail(id);
+    if (updateUserDto.passwordHash) {
+      updateUserDto.passwordHash = await bcrypt.hash(updateUserDto.passwordHash, 12);
+    }
+    Object.assign(user, updateUserDto);
+    return this.userRepository.save(user);
+  }
+
+  async remove(id: number): Promise<void> {
+    const user = await this.findOneOrFail(id);
+    user.isDeleted = true;
+    user.deletedAt = new Date();
+    await this.userRepository.save(user);
+  }
+
+  async getActivityLogs(id: number) {
+    await this.findOneOrFail(id);
+    return this.activityLogRepository.find({
+      where: { userId: id },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  async createActivityLog(userId: number, actionText: string): Promise<ActivityLog> {
+    const log = this.activityLogRepository.create({ userId, actionText });
+    return this.activityLogRepository.save(log);
+  }
+}

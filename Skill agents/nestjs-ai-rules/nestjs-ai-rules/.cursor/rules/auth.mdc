@@ -1,0 +1,200 @@
+---
+description: JWT authentication, Passport strategies, Guards, Role-based access control
+globs: ["src/**/auth/**", "src/**/guards/**", "src/**/decorators/**"]
+alwaysApply: false
+---
+
+# Auth Rules (JWT + Guards)
+
+## Module Structure
+
+```
+src/modules/auth/
+├── strategies/
+│   ├── jwt.strategy.ts         # Validates JWT token
+│   └── jwt-refresh.strategy.ts # Validates refresh token
+├── guards/
+│   ├── jwt-auth.guard.ts       # Protects routes
+│   └── roles.guard.ts          # RBAC enforcement
+├── decorators/
+│   ├── public.decorator.ts     # @Public() — skip auth
+│   ├── current-user.decorator.ts
+│   └── roles.decorator.ts      # @Roles(UserRole.ADMIN)
+├── dto/
+│   ├── login.dto.ts
+│   ├── register.dto.ts
+│   └── tokens-response.dto.ts
+├── auth.controller.ts
+├── auth.service.ts
+└── auth.module.ts
+```
+
+## JWT Strategy
+
+```typescript
+@Injectable()
+export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
+  constructor(configService: ConfigService) {
+    super({
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ignoreExpiration: false,
+      secretOrKey: configService.getOrThrow<string>('JWT_SECRET'),
+    });
+  }
+
+  async validate(payload: JwtPayload): Promise<RequestUser> {
+    return {
+      id: payload.sub,
+      email: payload.email,
+      role: payload.role,
+    };
+  }
+}
+```
+
+## JWT Auth Guard (Global Default)
+
+Make JWT guard the **global default** — all routes are protected unless marked `@Public()`:
+
+```typescript
+// jwt-auth.guard.ts
+@Injectable()
+export class JwtAuthGuard extends AuthGuard('jwt') {
+  constructor(private reflector: Reflector) {
+    super();
+  }
+
+  canActivate(context: ExecutionContext) {
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (isPublic) return true;
+    return super.canActivate(context);
+  }
+}
+
+// Register globally in app.module.ts
+providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }]
+```
+
+## Public Decorator
+
+```typescript
+export const IS_PUBLIC_KEY = 'isPublic';
+export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
+```
+
+Usage:
+```typescript
+@Public()
+@Post('login')
+async login(@Body() dto: LoginDto) { ... }
+```
+
+## Roles Guard (RBAC)
+
+```typescript
+// roles.guard.ts
+@Injectable()
+export class RolesGuard implements CanActivate {
+  constructor(private reflector: Reflector) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    const requiredRoles = this.reflector.getAllAndOverride<UserRole[]>(ROLES_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (!requiredRoles?.length) return true;
+
+    const { user } = context.switchToHttp().getRequest<{ user: RequestUser }>();
+    return requiredRoles.includes(user.role);
+  }
+}
+
+// roles.decorator.ts
+export const ROLES_KEY = 'roles';
+export const Roles = (...roles: UserRole[]) => SetMetadata(ROLES_KEY, roles);
+```
+
+Usage:
+```typescript
+@Roles(UserRole.ADMIN)
+@Delete(':id')
+async remove(@Param('id', ParseUUIDPipe) id: string) { ... }
+```
+
+## Current User Decorator
+
+```typescript
+export const CurrentUser = createParamDecorator(
+  (data: keyof RequestUser | undefined, ctx: ExecutionContext) => {
+    const request = ctx.switchToHttp().getRequest<{ user: RequestUser }>();
+    return data ? request.user[data] : request.user;
+  },
+);
+```
+
+Usage:
+```typescript
+@Get('me')
+async getProfile(@CurrentUser() user: RequestUser) { ... }
+
+@Get('my-posts')
+async getMyPosts(@CurrentUser('id') userId: string) { ... }
+```
+
+## Auth Service
+
+```typescript
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly jwtService: JwtService,
+    private readonly configService: ConfigService,
+  ) {}
+
+  async login(dto: LoginDto): Promise<TokensResponseDto> {
+    const user = await this.usersService.findByEmail(dto.email);
+    if (!user || !(await bcrypt.compare(dto.password, user.password))) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+    return this.generateTokens(user);
+  }
+
+  private async generateTokens(user: User): Promise<TokensResponseDto> {
+    const payload: JwtPayload = { sub: user.id, email: user.email, role: user.role };
+    const [accessToken, refreshToken] = await Promise.all([
+      this.jwtService.signAsync(payload, {
+        secret: this.configService.getOrThrow('JWT_SECRET'),
+        expiresIn: '15m',
+      }),
+      this.jwtService.signAsync(payload, {
+        secret: this.configService.getOrThrow('JWT_REFRESH_SECRET'),
+        expiresIn: '7d',
+      }),
+    ]);
+    return { accessToken, refreshToken };
+  }
+}
+```
+
+## Password Hashing
+
+Always hash with bcrypt in an entity subscriber or service hook:
+
+```typescript
+// In service, before saving:
+const hashedPassword = await bcrypt.hash(dto.password, 12); // 12 rounds minimum
+```
+
+## Security Rules
+
+- Access token TTL: **15 minutes**
+- Refresh token TTL: **7 days**
+- Bcrypt rounds: **minimum 12**
+- Store refresh tokens in DB to enable revocation
+- Never log tokens or passwords
+- Use `configService.getOrThrow()` for secrets — never `process.env` directly
+- Add `@ApiBearerAuth()` to all protected Swagger endpoints
