@@ -27,8 +27,8 @@ async function bootstrap() {
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
 
   const config = new DocumentBuilder()
-    .setTitle('Todo and Order Tracking API')
-    .setDescription('The API documentation for Todo and Order Tracking System')
+    .setTitle('OPS Manager API')
+    .setDescription('The API documentation for OPS Manager System')
     .setVersion('1.0')
     .addBearerAuth()
     .addServer('/v1')
