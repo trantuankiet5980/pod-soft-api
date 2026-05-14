@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, DeleteDateColumn, ManyToOne, JoinColumn, OneToMany, Index } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, DeleteDateColumn, ManyToOne, JoinColumn, OneToMany, Index, ManyToMany, JoinTable } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 import { TaskChecklist } from './task-checklist.entity';
 
@@ -16,7 +16,7 @@ export enum TaskTag {
 }
 
 @Entity('tasks')
-@Index('idx_tasks_kanban', ['assigneeId', 'status'], { where: 'is_deleted = false' })
+@Index('idx_tasks_kanban', ['status'], { where: 'is_deleted = false' })
 export class Task {
   @PrimaryGeneratedColumn()
   id: number;
@@ -36,12 +36,13 @@ export class Task {
   @Column({ type: 'varchar', length: 10, default: 'Medium' })
   priority: string;
 
-  @Column({ name: 'assignee_id', nullable: true })
-  assigneeId: number;
-
-  @ManyToOne(() => User)
-  @JoinColumn({ name: 'assignee_id' })
-  assignee: User;
+  @ManyToMany(() => User)
+  @JoinTable({
+    name: 'task_assignees',
+    joinColumn: { name: 'task_id', referencedColumnName: 'id' },
+    inverseJoinColumn: { name: 'user_id', referencedColumnName: 'id' }
+  })
+  assignees: User[];
 
   @Column({ name: 'created_by', nullable: true })
   createdById: number;
