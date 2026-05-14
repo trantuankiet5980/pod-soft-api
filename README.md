@@ -66,7 +66,7 @@ npm run start:prod
 ## 📖 API Documentation (Swagger)
 
 Once the application is running, the Swagger UI documentation is available at:
-👉 **`http://localhost:3000/v1/docs`**
+👉 **`http://localhost:8080/v1/docs`**
 
 Tất cả các route đều được bảo mật JWT mặc định (ngoại trừ route login/refresh). Hãy sử dụng JWT Access Token ở nút **Authorize** trong Swagger UI để test các endpoint.
 
