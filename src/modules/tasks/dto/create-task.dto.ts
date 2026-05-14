@@ -29,10 +29,10 @@ export class CreateTaskDto {
   @IsOptional()
   priority?: string;
 
-  @ApiPropertyOptional({ example: 1 })
-  @IsInt()
+  @ApiPropertyOptional({ example: [1, 2], type: [Number] })
+  @IsInt({ each: true })
   @IsOptional()
-  assigneeId?: number;
+  assigneeIds?: number[];
 
   @ApiPropertyOptional()
   @Type(() => Date)

@@ -34,8 +34,11 @@ export class TaskResponseDto {
   @ApiProperty()
   priority: string;
 
-  @ApiPropertyOptional()
-  assigneeId: number;
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object', properties: { id: { type: 'number' }, fullName: { type: 'string' } } } })
+  assignees?: {
+    id: number;
+    fullName: string;
+  }[];
 
   @ApiPropertyOptional()
   createdById: number;

@@ -11,8 +11,11 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequestUser } from '../../common/types/request-user.interface';
 import { CreateTaskChecklistDto, UpdateTaskChecklistDto } from './dto/task-checklist.dto';
 
+import { Public } from '../../common/decorators/public.decorator';
+
 @ApiTags('tasks')
 @ApiBearerAuth()
+@Public()
 @Controller('tasks')
 export class TasksController {
   constructor(private readonly tasksService: TasksService) {}

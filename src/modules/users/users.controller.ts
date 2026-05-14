@@ -10,8 +10,11 @@ import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from './entities/user.entity';
 
+import { Public } from '../../common/decorators/public.decorator';
+
 @ApiTags('users')
 @ApiBearerAuth()
+@Public()
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
