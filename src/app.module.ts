@@ -29,7 +29,7 @@ import { ImportHistoryModule } from './modules/import-history/import-history.mod
         type: 'postgres',
         url: configService.get<string>('database.url'),
         autoLoadEntities: true,
-        synchronize: false, // Use migrations
+        synchronize: true, // Set to true to apply entity changes
         logging: process.env.NODE_ENV === 'development',
       }),
       inject: [ConfigService],

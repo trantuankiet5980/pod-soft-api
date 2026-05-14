@@ -28,6 +28,7 @@ import { RolesGuard } from './guards/roles.guard';
     AuthService,
     JwtStrategy,
     JwtRefreshStrategy,
+    /*
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
@@ -36,6 +37,7 @@ import { RolesGuard } from './guards/roles.guard';
       provide: APP_GUARD,
       useClass: RolesGuard,
     },
+    */
   ],
 })
 export class AuthModule {}

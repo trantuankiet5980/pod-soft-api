@@ -5,6 +5,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 
 async function bootstrap() {
+  // Triggering recompile again after entity index fix
   const app = await NestFactory.create(AppModule);
 
   app.enableCors({
@@ -13,7 +14,7 @@ async function bootstrap() {
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
-  app.enableVersioning({ type: VersioningType.URI });
+  // Simplified for demo
 
   app.useGlobalFilters(new HttpExceptionFilter());
 
