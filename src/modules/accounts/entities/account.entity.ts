@@ -16,6 +16,9 @@ export class Account {
   @Column({ name: "account_type", length: 50, nullable: true })
   accountType: string;
 
+  @Column({ length: 10, default: "USD" })
+  currency: string;
+
   @Column({ name: "is_deleted", default: false })
   isDeleted: boolean;
 
