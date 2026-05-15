@@ -1,15 +1,22 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsOptional, IsEnum, IsInt, IsDate } from 'class-validator';
-import { Type } from 'class-transformer';
-import { TaskStatus, TaskTag } from '../entities/task.entity';
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsEnum,
+  IsInt,
+  IsDate,
+} from "class-validator";
+import { Type } from "class-transformer";
+import { TaskStatus, TaskTag } from "../entities/task.entity";
 
 export class CreateTaskDto {
-  @ApiProperty({ example: 'Update server' })
+  @ApiProperty({ example: "Update server" })
   @IsString()
   @IsNotEmpty()
   title: string;
 
-  @ApiPropertyOptional({ example: 'Update Node.js' })
+  @ApiPropertyOptional({ example: "Update Node.js" })
   @IsString()
   @IsOptional()
   description?: string;
@@ -24,7 +31,7 @@ export class CreateTaskDto {
   @IsOptional()
   tag?: TaskTag;
 
-  @ApiPropertyOptional({ example: 'High' })
+  @ApiPropertyOptional({ example: "High" })
   @IsString()
   @IsOptional()
   priority?: string;

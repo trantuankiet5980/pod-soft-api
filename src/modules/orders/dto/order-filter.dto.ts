@@ -1,7 +1,7 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsInt, IsDate } from 'class-validator';
-import { Type } from 'class-transformer';
-import { PaginationDto } from '../../../common/dto/pagination.dto';
+import { ApiPropertyOptional } from "@nestjs/swagger";
+import { IsOptional, IsInt, IsDate } from "class-validator";
+import { Type } from "class-transformer";
+import { PaginationDto } from "../../../common/dto/pagination.dto";
 
 export class OrderFilterDto extends PaginationDto {
   @ApiPropertyOptional()

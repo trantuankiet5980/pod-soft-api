@@ -1,10 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Account } from './entities/account.entity';
-import { CreateAccountDto } from './dto/create-account.dto';
-import { UpdateAccountDto } from './dto/update-account.dto';
-import { PaginationDto } from '../../common/dto/pagination.dto';
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { Account } from "./entities/account.entity";
+import { CreateAccountDto } from "./dto/create-account.dto";
+import { UpdateAccountDto } from "./dto/update-account.dto";
+import { PaginationDto } from "../../common/dto/pagination.dto";
 
 @Injectable()
 export class AccountsService {
@@ -20,18 +20,21 @@ export class AccountsService {
 
   async findAll(paginationDto: PaginationDto) {
     const { page = 1, limit = 20, search } = paginationDto;
-    
-    const query = this.accountRepository.createQueryBuilder('account')
-      .where('account.isDeleted = :isDeleted', { isDeleted: false });
+
+    const query = this.accountRepository
+      .createQueryBuilder("account")
+      .where("account.isDeleted = :isDeleted", { isDeleted: false });
 
     if (search) {
-      query.andWhere('account.accountName ILIKE :search', { search: `%${search}%` });
+      query.andWhere("account.accountName ILIKE :search", {
+        search: `%${search}%`,
+      });
     }
 
     const [accounts, total] = await query
       .skip((page - 1) * limit)
       .take(limit)
-      .orderBy('account.id', 'ASC')
+      .orderBy("account.id", "ASC")
       .getManyAndCount();
 
     return {
@@ -44,14 +47,19 @@ export class AccountsService {
   }
 
   async findOneOrFail(id: number): Promise<Account> {
-    const account = await this.accountRepository.findOne({ where: { id, isDeleted: false } });
+    const account = await this.accountRepository.findOne({
+      where: { id, isDeleted: false },
+    });
     if (!account) {
       throw new NotFoundException(`Account with ID ${id} not found`);
     }
     return account;
   }
 
-  async update(id: number, updateAccountDto: UpdateAccountDto): Promise<Account> {
+  async update(
+    id: number,
+    updateAccountDto: UpdateAccountDto,
+  ): Promise<Account> {
     const account = await this.findOneOrFail(id);
     Object.assign(account, updateAccountDto);
     return this.accountRepository.save(account);

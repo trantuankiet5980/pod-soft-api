@@ -1,8 +1,8 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsBoolean, IsOptional } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { IsString, IsNotEmpty, IsBoolean, IsOptional } from "class-validator";
 
 export class CreateTaskChecklistDto {
-  @ApiProperty({ example: 'Review code' })
+  @ApiProperty({ example: "Review code" })
   @IsString()
   @IsNotEmpty()
   content: string;
@@ -14,7 +14,7 @@ export class CreateTaskChecklistDto {
 }
 
 export class UpdateTaskChecklistDto {
-  @ApiPropertyOptional({ example: 'Review code' })
+  @ApiPropertyOptional({ example: "Review code" })
   @IsString()
   @IsOptional()
   content?: string;

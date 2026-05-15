@@ -1,10 +1,10 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
 
 export class CashFlowGroup1715600000004 implements MigrationInterface {
-    name = 'CashFlowGroup1715600000004'
+  name = "CashFlowGroup1715600000004";
 
-    public async up(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`
+  public async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`
             CREATE TABLE "cash_flow_status" (
                 "id" SERIAL NOT NULL,
                 "order_id" integer,
@@ -20,7 +20,7 @@ export class CashFlowGroup1715600000004 implements MigrationInterface {
                 CONSTRAINT "PK_7b309f4d76296fc9fbd8e08d132" PRIMARY KEY ("id")
             )
         `);
-        await queryRunner.query(`
+    await queryRunner.query(`
             CREATE TABLE "import_history" (
                 "id" SERIAL NOT NULL,
                 "file_name" varchar(255),
@@ -32,34 +32,42 @@ export class CashFlowGroup1715600000004 implements MigrationInterface {
                 CONSTRAINT "PK_df0a5e2f5e3ce4eb78913b71c22" PRIMARY KEY ("id")
             )
         `);
-        await queryRunner.query(`
+    await queryRunner.query(`
             ALTER TABLE "cash_flow_status" ADD CONSTRAINT "FK_cc1d17d59012aab7d988db25785" FOREIGN KEY ("order_id") REFERENCES "orders"("id") ON DELETE NO ACTION ON UPDATE NO ACTION
         `);
-        await queryRunner.query(`
+    await queryRunner.query(`
             ALTER TABLE "cash_flow_status" ADD CONSTRAINT "FK_260dd04eefd20ecfcebc4d04847" FOREIGN KEY ("platform_id") REFERENCES "platforms"("id") ON DELETE NO ACTION ON UPDATE NO ACTION
         `);
-        await queryRunner.query(`
+    await queryRunner.query(`
             ALTER TABLE "cash_flow_status" ADD CONSTRAINT "FK_d40fec7d18721516e8644558509" FOREIGN KEY ("destination_account_id") REFERENCES "accounts"("id") ON DELETE NO ACTION ON UPDATE NO ACTION
         `);
-        await queryRunner.query(`
+    await queryRunner.query(`
             ALTER TABLE "import_history" ADD CONSTRAINT "FK_dcd8fb1e8ff60d267fba0b9685a" FOREIGN KEY ("uploaded_by") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION
         `);
-        await queryRunner.query(`
+    await queryRunner.query(`
             CREATE INDEX "idx_cash_flow_current_status" ON "cash_flow_status" ("current_status", "platform_id") WHERE is_deleted = false
         `);
-        await queryRunner.query(`
+    await queryRunner.query(`
             CREATE INDEX "idx_cash_flow_destination" ON "cash_flow_status" ("destination_account_id") WHERE is_deleted = false
         `);
-    }
+  }
 
-    public async down(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`ALTER TABLE "import_history" DROP CONSTRAINT "FK_dcd8fb1e8ff60d267fba0b9685a"`);
-        await queryRunner.query(`ALTER TABLE "cash_flow_status" DROP CONSTRAINT "FK_d40fec7d18721516e8644558509"`);
-        await queryRunner.query(`ALTER TABLE "cash_flow_status" DROP CONSTRAINT "FK_260dd04eefd20ecfcebc4d04847"`);
-        await queryRunner.query(`ALTER TABLE "cash_flow_status" DROP CONSTRAINT "FK_cc1d17d59012aab7d988db25785"`);
-        await queryRunner.query(`DROP INDEX "idx_cash_flow_destination"`);
-        await queryRunner.query(`DROP INDEX "idx_cash_flow_current_status"`);
-        await queryRunner.query(`DROP TABLE "import_history"`);
-        await queryRunner.query(`DROP TABLE "cash_flow_status"`);
-    }
+  public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(
+      `ALTER TABLE "import_history" DROP CONSTRAINT "FK_dcd8fb1e8ff60d267fba0b9685a"`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "cash_flow_status" DROP CONSTRAINT "FK_d40fec7d18721516e8644558509"`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "cash_flow_status" DROP CONSTRAINT "FK_260dd04eefd20ecfcebc4d04847"`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "cash_flow_status" DROP CONSTRAINT "FK_cc1d17d59012aab7d988db25785"`,
+    );
+    await queryRunner.query(`DROP INDEX "idx_cash_flow_destination"`);
+    await queryRunner.query(`DROP INDEX "idx_cash_flow_current_status"`);
+    await queryRunner.query(`DROP TABLE "import_history"`);
+    await queryRunner.query(`DROP TABLE "cash_flow_status"`);
+  }
 }

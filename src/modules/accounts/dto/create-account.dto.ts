@@ -1,14 +1,14 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, MaxLength } from 'class-validator';
+import { ApiPropertyOptional } from "@nestjs/swagger";
+import { IsString, IsOptional, MaxLength } from "class-validator";
 
 export class CreateAccountDto {
-  @ApiPropertyOptional({ example: 'Main Bank Account' })
+  @ApiPropertyOptional({ example: "Main Bank Account" })
   @IsString()
   @IsOptional()
   @MaxLength(100)
   accountName?: string;
 
-  @ApiPropertyOptional({ example: 'Checking' })
+  @ApiPropertyOptional({ example: "Checking" })
   @IsString()
   @IsOptional()
   @MaxLength(50)

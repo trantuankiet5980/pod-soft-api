@@ -1,5 +1,5 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { TaskStatus, TaskTag } from '../entities/task.entity';
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { TaskStatus, TaskTag } from "../entities/task.entity";
 
 export class TaskChecklistResponseDto {
   @ApiProperty()
@@ -34,7 +34,13 @@ export class TaskResponseDto {
   @ApiProperty()
   priority: string;
 
-  @ApiPropertyOptional({ type: 'array', items: { type: 'object', properties: { id: { type: 'number' }, fullName: { type: 'string' } } } })
+  @ApiPropertyOptional({
+    type: "array",
+    items: {
+      type: "object",
+      properties: { id: { type: "number" }, fullName: { type: "string" } },
+    },
+  })
   assignees?: {
     id: number;
     fullName: string;

@@ -1,11 +1,15 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Order } from './entities/order.entity';
-import { OrderFinance } from './entities/order-finance.entity';
-import { CreateOrderDto } from './dto/create-order.dto';
-import { UpdateOrderDto } from './dto/update-order.dto';
-import { OrderFilterDto } from './dto/order-filter.dto';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { Order } from "./entities/order.entity";
+import { OrderFinance } from "./entities/order-finance.entity";
+import { CreateOrderDto } from "./dto/create-order.dto";
+import { UpdateOrderDto } from "./dto/update-order.dto";
+import { OrderFilterDto } from "./dto/order-filter.dto";
 
 @Injectable()
 export class OrdersService {
@@ -24,30 +28,46 @@ export class OrdersService {
       },
     });
     if (existing) {
-      throw new ConflictException('Order code already exists for this platform');
+      throw new ConflictException(
+        "Order code already exists for this platform",
+      );
     }
     const order = this.orderRepository.create(createOrderDto);
     return this.orderRepository.save(order);
   }
 
   async findAll(filterDto: OrderFilterDto) {
-    const { page = 1, limit = 20, search, platformId, status, startDate, endDate } = filterDto;
-    
-    const query = this.orderRepository.createQueryBuilder('order')
-      .where('order.isDeleted = :isDeleted', { isDeleted: false });
+    const {
+      page = 1,
+      limit = 20,
+      search,
+      platformId,
+      status,
+      startDate,
+      endDate,
+    } = filterDto;
+
+    const query = this.orderRepository
+      .createQueryBuilder("order")
+      .where("order.isDeleted = :isDeleted", { isDeleted: false });
 
     if (search) {
-      query.andWhere('order.orderCode ILIKE :search OR order.customerName ILIKE :search', { search: `%${search}%` });
+      query.andWhere(
+        "order.orderCode ILIKE :search OR order.customerName ILIKE :search",
+        { search: `%${search}%` },
+      );
     }
-    if (platformId) query.andWhere('order.platformId = :platformId', { platformId });
-    if (status) query.andWhere('order.status = :status', { status });
-    if (startDate) query.andWhere('order.orderDate >= :startDate', { startDate });
-    if (endDate) query.andWhere('order.orderDate <= :endDate', { endDate });
+    if (platformId)
+      query.andWhere("order.platformId = :platformId", { platformId });
+    if (status) query.andWhere("order.status = :status", { status });
+    if (startDate)
+      query.andWhere("order.orderDate >= :startDate", { startDate });
+    if (endDate) query.andWhere("order.orderDate <= :endDate", { endDate });
 
     const [orders, total] = await query
       .skip((page - 1) * limit)
       .take(limit)
-      .orderBy('order.orderDate', 'DESC')
+      .orderBy("order.orderDate", "DESC")
       .getManyAndCount();
 
     return {
@@ -60,7 +80,9 @@ export class OrdersService {
   }
 
   async findOneOrFail(id: number): Promise<Order> {
-    const order = await this.orderRepository.findOne({ where: { id, isDeleted: false } });
+    const order = await this.orderRepository.findOne({
+      where: { id, isDeleted: false },
+    });
     if (!order) {
       throw new NotFoundException(`Order with ID ${id} not found`);
     }

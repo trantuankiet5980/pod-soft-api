@@ -1,8 +1,8 @@
-import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { ImportHistoryService } from './import-history.service';
-import { ImportHistoryController } from './import-history.controller';
-import { ImportHistory } from './entities/import-history.entity';
+import { Module } from "@nestjs/common";
+import { TypeOrmModule } from "@nestjs/typeorm";
+import { ImportHistoryService } from "./import-history.service";
+import { ImportHistoryController } from "./import-history.controller";
+import { ImportHistory } from "./entities/import-history.entity";
 
 @Module({
   imports: [TypeOrmModule.forFeature([ImportHistory])],

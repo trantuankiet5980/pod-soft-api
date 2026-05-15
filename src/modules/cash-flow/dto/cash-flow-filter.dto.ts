@@ -1,7 +1,7 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsInt, IsString } from 'class-validator';
-import { Type } from 'class-transformer';
-import { PaginationDto } from '../../../common/dto/pagination.dto';
+import { ApiPropertyOptional } from "@nestjs/swagger";
+import { IsOptional, IsInt, IsString } from "class-validator";
+import { Type } from "class-transformer";
+import { PaginationDto } from "../../../common/dto/pagination.dto";
 
 export class CashFlowFilterDto extends PaginationDto {
   @ApiPropertyOptional()

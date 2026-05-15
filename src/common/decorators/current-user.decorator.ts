@@ -1,5 +1,5 @@
-import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-import { RequestUser } from '../types/request-user.interface';
+import { createParamDecorator, ExecutionContext } from "@nestjs/common";
+import { RequestUser } from "../types/request-user.interface";
 
 export const CurrentUser = createParamDecorator(
   (data: keyof RequestUser | undefined, ctx: ExecutionContext) => {

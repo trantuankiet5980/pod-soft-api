@@ -1,10 +1,10 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
 
 export class UsersGroup1715600000001 implements MigrationInterface {
-    name = 'UsersGroup1715600000001'
+  name = "UsersGroup1715600000001";
 
-    public async up(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`
+  public async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`
             CREATE TABLE "users" (
                 "id" SERIAL NOT NULL,
                 "username" varchar(50) NOT NULL,
@@ -18,7 +18,7 @@ export class UsersGroup1715600000001 implements MigrationInterface {
                 CONSTRAINT "PK_a3ffb1c0c8416b9fc6f907b7433" PRIMARY KEY ("id")
             )
         `);
-        await queryRunner.query(`
+    await queryRunner.query(`
             CREATE TABLE "activity_logs" (
                 "id" SERIAL NOT NULL,
                 "user_id" integer,
@@ -27,18 +27,20 @@ export class UsersGroup1715600000001 implements MigrationInterface {
                 CONSTRAINT "PK_b8c0df1117d3b0dfb2f3484f93e" PRIMARY KEY ("id")
             )
         `);
-        await queryRunner.query(`
+    await queryRunner.query(`
             ALTER TABLE "activity_logs" ADD CONSTRAINT "FK_a70d9bd1cce16cc9a31a98075bc" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION
         `);
-        await queryRunner.query(`
+    await queryRunner.query(`
             CREATE INDEX "idx_activity_logs_user" ON "activity_logs" ("user_id", "created_at")
         `);
-    }
+  }
 
-    public async down(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`ALTER TABLE "activity_logs" DROP CONSTRAINT "FK_a70d9bd1cce16cc9a31a98075bc"`);
-        await queryRunner.query(`DROP INDEX "idx_activity_logs_user"`);
-        await queryRunner.query(`DROP TABLE "activity_logs"`);
-        await queryRunner.query(`DROP TABLE "users"`);
-    }
+  public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(
+      `ALTER TABLE "activity_logs" DROP CONSTRAINT "FK_a70d9bd1cce16cc9a31a98075bc"`,
+    );
+    await queryRunner.query(`DROP INDEX "idx_activity_logs_user"`);
+    await queryRunner.query(`DROP TABLE "activity_logs"`);
+    await queryRunner.query(`DROP TABLE "users"`);
+  }
 }
