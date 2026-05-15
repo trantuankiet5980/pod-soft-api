@@ -44,12 +44,17 @@ export class CashFlowTransactionsController {
 
   @Get()
   @ApiOperation({ summary: "Get all cash flow records with filters" })
-  @ApiResponse({ status: 200, type: PaginatedResponseDto<CashFlowTransactionResponseDto> })
+  @ApiResponse({
+    status: 200,
+    type: PaginatedResponseDto<CashFlowTransactionResponseDto>,
+  })
   async findAll(@Query() filterDto: CashFlowFilterDto) {
     const result = await this.cashFlowService.findAll(filterDto);
     return {
       ...result,
-      data: result.data.map((cf) => plainToInstance(CashFlowTransactionResponseDto, cf)),
+      data: result.data.map((cf) =>
+        plainToInstance(CashFlowTransactionResponseDto, cf),
+      ),
     };
   }
 

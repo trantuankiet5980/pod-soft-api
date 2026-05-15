@@ -1,7 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { CashFlowTransaction, CashFlowStatusEnum } from "./entities/cash-flow-transaction.entity";
+import {
+  CashFlowTransaction,
+  CashFlowStatusEnum,
+} from "./entities/cash-flow-transaction.entity";
 import { DailyCashSummary } from "./entities/daily-cash-summary.entity";
 import { DashboardPeriodEnum } from "./dto/request/dashboard-period.query.dto";
 import { DashboardSummaryResponseDto } from "./dto/response/dashboard-summary.response.dto";
@@ -48,7 +51,7 @@ export class CashFlowDashboardService {
     return { currentStart, previousStart, previousEnd };
   }
 
-  async getSummary(period: DashboardPeriodEnum): Promise<DashboardSummaryResponseDto> {
+  async getSummary(): Promise<DashboardSummaryResponseDto> {
     const latestSummary = await this.summaryRepo.findOne({
       order: { summaryDate: "DESC" },
     });
@@ -171,7 +174,9 @@ export class CashFlowDashboardService {
       .addSelect("t.holdType", "holdType")
       .addSelect("SUM(t.amount)", "total")
       .innerJoin("t.platform", "p")
-      .where("t.currentStatus = :status", { status: CashFlowStatusEnum.ON_HOLD })
+      .where("t.currentStatus = :status", {
+        status: CashFlowStatusEnum.ON_HOLD,
+      })
       .andWhere("t.isDeleted = :isDeleted", { isDeleted: false })
       .groupBy("p.name")
       .addGroupBy("t.holdType")
@@ -211,7 +216,9 @@ export class CashFlowDashboardService {
 
   async getPayoutForecast(): Promise<PayoutForecastResponseDto> {
     const today = new Date();
-    const sevenDaysFromNow = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const sevenDaysFromNow = new Date(
+      today.getTime() + 7 * 24 * 60 * 60 * 1000,
+    );
 
     const forecastsRaw = await this.transactionRepo
       .createQueryBuilder("t")
@@ -265,7 +272,10 @@ export class CashFlowDashboardService {
       const item = statusMap.get(platform)!;
       const amount = parseFloat(row.total || "0");
 
-      if (row.status === CashFlowStatusEnum.ARRIVED || row.status === CashFlowStatusEnum.RELEASED) {
+      if (
+        row.status === CashFlowStatusEnum.ARRIVED ||
+        row.status === CashFlowStatusEnum.RELEASED
+      ) {
         item.available += amount;
       } else if (row.status === CashFlowStatusEnum.ON_HOLD) {
         item.onHold += amount;
@@ -302,11 +312,13 @@ export class CashFlowDashboardService {
       itemsMap.set(key, (itemsMap.get(key) || 0) + amount);
     }
 
-    const items = Array.from(itemsMap.entries()).map(([accountName, amount]) => ({
-      accountName,
-      amount,
-      percentage: total > 0 ? (amount / total) * 100 : 0,
-    }));
+    const items = Array.from(itemsMap.entries()).map(
+      ([accountName, amount]) => ({
+        accountName,
+        amount,
+        percentage: total > 0 ? (amount / total) * 100 : 0,
+      }),
+    );
 
     return {
       total,

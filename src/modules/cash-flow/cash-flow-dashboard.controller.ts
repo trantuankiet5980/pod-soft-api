@@ -1,8 +1,12 @@
-import { Controller, Get, Post, Query } from "@nestjs/common";
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from "@nestjs/swagger";
+import { Controller, Get, Post } from "@nestjs/common";
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from "@nestjs/swagger";
 import { CashFlowDashboardService } from "./cash-flow-dashboard.service";
 import { CashFlowSummaryService } from "./cash-flow-summary.service";
-import { DashboardPeriodQueryDto } from "./dto/request/dashboard-period.query.dto";
 import { DashboardSummaryResponseDto } from "./dto/response/dashboard-summary.response.dto";
 import { ShopifyPipelineResponseDto } from "./dto/response/shopify-pipeline.response.dto";
 import { MarketplacePipelineItemDto } from "./dto/response/marketplace-pipeline.response.dto";
@@ -21,7 +25,9 @@ export class CashFlowDashboardController {
   ) {}
 
   @Post("summary/trigger")
-  @ApiOperation({ summary: "Manually trigger the daily cash summary calculation" })
+  @ApiOperation({
+    summary: "Manually trigger the daily cash summary calculation",
+  })
   @ApiResponse({ status: 200 })
   async triggerSummary() {
     return this.summaryService.calculateDailySummary();
@@ -30,8 +36,8 @@ export class CashFlowDashboardController {
   @Get("summary")
   @ApiOperation({ summary: "Get 6 KPI cards for dashboard" })
   @ApiResponse({ status: 200, type: DashboardSummaryResponseDto })
-  async getSummary(@Query() query: DashboardPeriodQueryDto): Promise<DashboardSummaryResponseDto> {
-    return this.dashboardService.getSummary(query.period!);
+  async getSummary(): Promise<DashboardSummaryResponseDto> {
+    return this.dashboardService.getSummary();
   }
 
   @Get("shopify-pipeline")

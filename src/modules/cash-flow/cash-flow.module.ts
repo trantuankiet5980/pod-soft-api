@@ -18,7 +18,11 @@ import { CashFlowDashboardService } from "./cash-flow-dashboard.service";
     ]),
   ],
   controllers: [CashFlowTransactionsController, CashFlowDashboardController],
-  providers: [CashFlowService, CashFlowSummaryService, CashFlowDashboardService],
+  providers: [
+    CashFlowService,
+    CashFlowSummaryService,
+    CashFlowDashboardService,
+  ],
   exports: [CashFlowService],
 })
 export class CashFlowModule {}

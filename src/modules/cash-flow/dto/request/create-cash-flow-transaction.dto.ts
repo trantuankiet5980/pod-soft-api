@@ -1,5 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsInt, IsOptional, IsString, IsNumber, IsDate, IsNotEmpty, IsEnum } from "class-validator";
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  IsNumber,
+  IsDate,
+  IsNotEmpty,
+  IsEnum,
+} from "class-validator";
 import { Type } from "class-transformer";
 import { CashFlowStatusEnum } from "../../entities/cash-flow-transaction.entity";
 

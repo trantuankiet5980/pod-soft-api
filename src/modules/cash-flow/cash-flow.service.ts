@@ -13,16 +13,24 @@ export class CashFlowService {
     private readonly cashFlowRepository: Repository<CashFlowTransaction>,
   ) {}
 
-  async create(createCashFlowDto: CreateCashFlowTransactionDto): Promise<CashFlowTransaction> {
+  async create(
+    createCashFlowDto: CreateCashFlowTransactionDto,
+  ): Promise<CashFlowTransaction> {
     const cashFlow = this.cashFlowRepository.create(createCashFlowDto);
     return this.cashFlowRepository.save(cashFlow);
   }
 
   async findAll(filterDto: CashFlowFilterDto) {
-    const { 
-      page = 1, limit = 20, 
-      status, platformId, accountId,
-      dateFrom, dateTo, holdType, search
+    const {
+      page = 1,
+      limit = 20,
+      status,
+      platformId,
+      accountId,
+      dateFrom,
+      dateTo,
+      holdType,
+      search,
     } = filterDto;
 
     const query = this.cashFlowRepository
@@ -36,14 +44,11 @@ export class CashFlowService {
       query.andWhere("cf.platformId = :platformId", { platformId });
     if (accountId)
       query.andWhere("cf.destinationAccountId = :accountId", { accountId });
-    if (holdType)
-      query.andWhere("cf.holdType = :holdType", { holdType });
+    if (holdType) query.andWhere("cf.holdType = :holdType", { holdType });
     if (search)
       query.andWhere("cf.txnCode ILIKE :search", { search: `%${search}%` });
-    if (dateFrom)
-      query.andWhere("cf.createdAt >= :dateFrom", { dateFrom });
-    if (dateTo)
-      query.andWhere("cf.createdAt <= :dateTo", { dateTo });
+    if (dateFrom) query.andWhere("cf.createdAt >= :dateFrom", { dateFrom });
+    if (dateTo) query.andWhere("cf.createdAt <= :dateTo", { dateTo });
 
     const [cashFlows, total] = await query
       .skip((page - 1) * limit)

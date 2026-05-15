@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsString, IsNotEmpty, IsEnum } from "class-validator";
+import { IsNotEmpty, IsEnum } from "class-validator";
 import { CashFlowStatusEnum } from "../../entities/cash-flow-transaction.entity";
 
 export class UpdateStatusDto {

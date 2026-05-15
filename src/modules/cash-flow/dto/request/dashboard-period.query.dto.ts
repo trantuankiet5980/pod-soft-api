@@ -8,7 +8,10 @@ export enum DashboardPeriodEnum {
 }
 
 export class DashboardPeriodQueryDto {
-  @ApiPropertyOptional({ enum: DashboardPeriodEnum, default: DashboardPeriodEnum.MONTHLY })
+  @ApiPropertyOptional({
+    enum: DashboardPeriodEnum,
+    default: DashboardPeriodEnum.MONTHLY,
+  })
   @IsEnum(DashboardPeriodEnum)
   @IsOptional()
   period?: DashboardPeriodEnum = DashboardPeriodEnum.MONTHLY;

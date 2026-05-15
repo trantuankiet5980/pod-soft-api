@@ -89,13 +89,17 @@ export class CashFlowFinal1715600000005 implements MigrationInterface {
     await queryRunner.query(`DROP INDEX "idx_txn_arrived"`);
     await queryRunner.query(`DROP INDEX "idx_txn_eta"`);
     await queryRunner.query(`DROP INDEX "idx_txn_platform_status"`);
-    await queryRunner.query(`ALTER TABLE "cash_flow_transactions" DROP CONSTRAINT "FK_cft_account"`);
-    await queryRunner.query(`ALTER TABLE "cash_flow_transactions" DROP CONSTRAINT "FK_cft_platform"`);
-    
+    await queryRunner.query(
+      `ALTER TABLE "cash_flow_transactions" DROP CONSTRAINT "FK_cft_account"`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "cash_flow_transactions" DROP CONSTRAINT "FK_cft_platform"`,
+    );
+
     // Drop tables
     await queryRunner.query(`DROP TABLE "daily_cash_summary"`);
     await queryRunner.query(`DROP TABLE "cash_flow_transactions"`);
-    
+
     // Drop currency column
     await queryRunner.query(`ALTER TABLE "accounts" DROP COLUMN "currency"`);
 
@@ -132,5 +136,4 @@ export class CashFlowFinal1715600000005 implements MigrationInterface {
         CREATE INDEX "idx_cash_flow_destination" ON "cash_flow_status" ("destination_account_id") WHERE is_deleted = false
     `);
   }
-
 }
