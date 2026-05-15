@@ -9,10 +9,13 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   app.enableCors({
-    origin: process.env.ALLOWED_ORIGINS?.split(",") ?? "*",
+    origin: process.env.ALLOWED_ORIGINS?.split(",") ?? true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true,
   });
+
+  app.setGlobalPrefix("v1");
 
   // Simplified for demo
 
