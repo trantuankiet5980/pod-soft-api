@@ -23,6 +23,9 @@ install_and_build:
       - dist/
       - node_modules/
     expire_in: 1 hour
+  only:
+    - main
+    - merge_requests
 
 # Stage: Test
 run_tests:
@@ -34,6 +37,9 @@ run_tests:
     # - npm run test
   dependencies:
     - install_and_build
+  only:
+    - main
+    - merge_requests
 
 # Stage: Deploy (Tạm thời chưa dùng nhưng giữ lại cấu trúc)
 # deploy_docker:
