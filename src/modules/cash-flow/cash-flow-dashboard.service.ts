@@ -328,7 +328,7 @@ export class CashFlowDashboardService {
       const amount = parseFloat(row.total || "0");
       total += amount;
 
-      let key = row.accountName || "Unknown";
+      let key = row.accountName || "In Transit";
       if (row.status === CashFlowStatusEnum.ON_HOLD) {
         key = "On Hold";
       }
