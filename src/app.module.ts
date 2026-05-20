@@ -1,17 +1,23 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
-import { TypeOrmModule } from "@nestjs/typeorm";
-import { ThrottlerModule } from "@nestjs/throttler";
 import { ScheduleModule } from "@nestjs/schedule";
+import { ThrottlerModule } from "@nestjs/throttler";
+import { TypeOrmModule } from "@nestjs/typeorm";
 import configuration from "./config/configuration";
-import { AuthModule } from "./modules/auth/auth.module";
-import { UsersModule } from "./modules/users/users.module";
-import { TasksModule } from "./modules/tasks/tasks.module";
-import { PlatformsModule } from "./modules/platforms/platforms.module";
-import { OrdersModule } from "./modules/orders/orders.module";
 import { AccountsModule } from "./modules/accounts/accounts.module";
+import { AdSpendsModule } from "./modules/ad-spends/ad-spends.module";
+import { AuthModule } from "./modules/auth/auth.module";
 import { CashFlowModule } from "./modules/cash-flow/cash-flow.module";
 import { ImportHistoryModule } from "./modules/import-history/import-history.module";
+import { IntegrationsModule } from "./modules/integrations/integrations.module";
+import { OrdersModule } from "./modules/orders/orders.module";
+import { PlatformsModule } from "./modules/platforms/platforms.module";
+import { PnlModule } from "./modules/pnl/pnl.module";
+import { SupplierImportModule } from "./modules/supplier-import/supplier-import.module";
+import { SuppliersModule } from "./modules/suppliers/suppliers.module";
+import { SyncModule } from "./modules/sync/sync.module";
+import { TasksModule } from "./modules/tasks/tasks.module";
+import { UsersModule } from "./modules/users/users.module";
 
 @Module({
   imports: [
@@ -46,6 +52,12 @@ import { ImportHistoryModule } from "./modules/import-history/import-history.mod
     AccountsModule,
     CashFlowModule,
     ImportHistoryModule,
+    IntegrationsModule,
+    PnlModule,
+    SuppliersModule,
+    SupplierImportModule,
+    SyncModule,
+    AdSpendsModule,
   ],
   controllers: [],
   providers: [],

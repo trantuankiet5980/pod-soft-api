@@ -1,11 +1,11 @@
 import {
-  Entity,
-  PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
   DeleteDateColumn,
-  ManyToOne,
+  Entity,
   JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
 } from "typeorm";
 import { User } from "../../users/entities/user.entity";
 
@@ -16,6 +16,9 @@ export class ImportHistory {
 
   @Column({ name: "file_name", length: 255, nullable: true })
   fileName: string;
+
+  @Column({ name: "supplier_code", length: 100, nullable: true })
+  supplierCode: string;
 
   @CreateDateColumn({ name: "upload_date" })
   uploadDate: Date;
@@ -29,6 +32,15 @@ export class ImportHistory {
 
   @Column({ length: 20, nullable: true })
   status: string;
+
+  @Column({ name: "imported_rows", type: "int", default: 0 })
+  importedRows: number;
+
+  @Column({ name: "error_count", type: "int", default: 0 })
+  errorCount: number;
+
+  @Column({ name: "error_details", type: "jsonb", nullable: true })
+  errorDetails: Record<string, unknown>;
 
   @Column({ name: "is_deleted", default: false })
   isDeleted: boolean;

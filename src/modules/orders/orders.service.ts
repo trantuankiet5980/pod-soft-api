@@ -1,15 +1,20 @@
 import {
+  ConflictException,
   Injectable,
   NotFoundException,
-  ConflictException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { Order } from "./entities/order.entity";
-import { OrderFinance } from "./entities/order-finance.entity";
+import {
+  NormalizedOrder,
+  NormalizedOrderItem,
+} from "../integrations/common/platform-adapter.interface";
 import { CreateOrderDto } from "./dto/create-order.dto";
-import { UpdateOrderDto } from "./dto/update-order.dto";
 import { OrderFilterDto } from "./dto/order-filter.dto";
+import { UpdateOrderDto } from "./dto/update-order.dto";
+import { OrderFinance } from "./entities/order-finance.entity";
+import { OrderItem } from "./entities/order-item.entity";
+import { Order } from "./entities/order.entity";
 
 @Injectable()
 export class OrdersService {
@@ -18,6 +23,8 @@ export class OrdersService {
     private readonly orderRepository: Repository<Order>,
     @InjectRepository(OrderFinance)
     private readonly financeRepository: Repository<OrderFinance>,
+    @InjectRepository(OrderItem)
+    private readonly orderItemRepository: Repository<OrderItem>,
   ) {}
 
   async create(createOrderDto: CreateOrderDto): Promise<Order> {
@@ -49,6 +56,7 @@ export class OrdersService {
 
     const query = this.orderRepository
       .createQueryBuilder("order")
+      .leftJoinAndSelect("order.items", "items")
       .where("order.isDeleted = :isDeleted", { isDeleted: false });
 
     if (search) {
@@ -57,11 +65,13 @@ export class OrdersService {
         { search: `%${search}%` },
       );
     }
-    if (platformId)
+    if (platformId) {
       query.andWhere("order.platformId = :platformId", { platformId });
+    }
     if (status) query.andWhere("order.status = :status", { status });
-    if (startDate)
+    if (startDate) {
       query.andWhere("order.orderDate >= :startDate", { startDate });
+    }
     if (endDate) query.andWhere("order.orderDate <= :endDate", { endDate });
 
     const [orders, total] = await query
@@ -82,6 +92,7 @@ export class OrdersService {
   async findOneOrFail(id: number): Promise<Order> {
     const order = await this.orderRepository.findOne({
       where: { id, isDeleted: false },
+      relations: ["items"],
     });
     if (!order) {
       throw new NotFoundException(`Order with ID ${id} not found`);
@@ -102,14 +113,272 @@ export class OrdersService {
     await this.orderRepository.save(order);
   }
 
+  async findByShopifyOrderId(shopifyOrderId: string): Promise<Order | null> {
+    return this.orderRepository.findOne({
+      where: { shopifyOrderId, isDeleted: false },
+      relations: ["items"],
+    });
+  }
+
+  async findByTeeinblueOrderId(
+    teeinblueOrderId: string,
+  ): Promise<Order | null> {
+    return this.orderRepository.findOne({
+      where: { teeinblueOrderId, isDeleted: false },
+      relations: ["items"],
+    });
+  }
+
+  async upsertShopifyOrder(normalizedOrder: NormalizedOrder): Promise<Order> {
+    if (!normalizedOrder.shopifyOrderId) {
+      throw new ConflictException("Shopify order id is required");
+    }
+
+    let order = await this.findByShopifyOrderId(normalizedOrder.shopifyOrderId);
+    if (!order) {
+      order = this.orderRepository.create({
+        shopifyOrderId: normalizedOrder.shopifyOrderId,
+        orderCode: normalizedOrder.orderName,
+        orderDate: normalizedOrder.createdAt,
+      });
+    }
+
+    Object.assign(order, {
+      orderCode: normalizedOrder.orderName,
+      orderName: normalizedOrder.orderName,
+      financialStatus: normalizedOrder.financialStatus,
+      fulfillmentStatus: normalizedOrder.fulfillmentStatus,
+      currency: normalizedOrder.currency,
+      subtotalPrice: normalizedOrder.subtotalPrice,
+      totalPrice: normalizedOrder.totalPrice,
+      totalRevenue: normalizedOrder.totalPrice,
+      shippingPrice: normalizedOrder.shippingPrice,
+      discountTotal: normalizedOrder.discountTotal,
+      refundTotal: normalizedOrder.refundTotal,
+      taxTotal: normalizedOrder.taxTotal,
+      orderDate: normalizedOrder.createdAt,
+      status:
+        normalizedOrder.fulfillmentStatus ??
+        normalizedOrder.financialStatus ??
+        order.status ??
+        "Processing",
+      shopifyUpdatedAt: normalizedOrder.updatedAt,
+      lastShopifySyncAt: new Date(),
+      rawShopify: normalizedOrder.rawShopify,
+    });
+
+    const savedOrder = await this.orderRepository.save(order);
+    await this.upsertShopifyItems(savedOrder.id, normalizedOrder.items);
+    return this.findOneOrFail(savedOrder.id);
+  }
+
+  async applyTeeinblueOrder(normalizedOrder: NormalizedOrder): Promise<Order> {
+    let order: Order | null = null;
+    if (normalizedOrder.shopifyOrderId) {
+      order = await this.findByShopifyOrderId(normalizedOrder.shopifyOrderId);
+    }
+    if (!order && normalizedOrder.teeinblueOrderId) {
+      order = await this.findByTeeinblueOrderId(
+        normalizedOrder.teeinblueOrderId,
+      );
+    }
+    if (!order) {
+      order = this.orderRepository.create({
+        shopifyOrderId: normalizedOrder.shopifyOrderId,
+        teeinblueOrderId: normalizedOrder.teeinblueOrderId,
+        orderCode: normalizedOrder.orderName,
+        orderName: normalizedOrder.orderName,
+        orderDate: normalizedOrder.createdAt,
+      });
+    }
+
+    Object.assign(order, {
+      shopifyOrderId: order.shopifyOrderId ?? normalizedOrder.shopifyOrderId,
+      teeinblueOrderId:
+        normalizedOrder.teeinblueOrderId ?? order.teeinblueOrderId,
+      orderName: order.orderName ?? normalizedOrder.orderName,
+      orderCode: order.orderCode ?? normalizedOrder.orderName,
+      financialStatus: order.financialStatus ?? normalizedOrder.financialStatus,
+      fulfillmentStatus:
+        normalizedOrder.fulfillmentStatus ?? order.fulfillmentStatus,
+      currency: order.currency ?? normalizedOrder.currency,
+      teeinblueUpdatedAt: normalizedOrder.updatedAt,
+      lastTeeinblueSyncAt: new Date(),
+      rawTeeinblue: normalizedOrder.rawTeeinblue,
+    });
+
+    const savedOrder = await this.orderRepository.save(order);
+    await this.applyTeeinblueItems(savedOrder.id, normalizedOrder.items);
+    return this.findOneOrFail(savedOrder.id);
+  }
+
+  async findOrdersNeedingTeeinblue(limit = 50): Promise<Order[]> {
+    return this.orderRepository
+      .createQueryBuilder("order")
+      .leftJoin("order.items", "items")
+      .where("order.isDeleted = :isDeleted", { isDeleted: false })
+      .andWhere("order.shopifyOrderId IS NOT NULL")
+      .andWhere("(order.teeinblueOrderId IS NULL OR items.supplierSku IS NULL)")
+      .orderBy("order.lastTeeinblueSyncAt", "ASC", "NULLS FIRST")
+      .take(limit)
+      .getMany();
+  }
+
+  async findOrderIdsBySupplierSku(supplierSku: string): Promise<number[]> {
+    const rows = await this.orderItemRepository
+      .createQueryBuilder("item")
+      .select("DISTINCT item.orderId", "orderId")
+      .where("item.supplierSku = :supplierSku", { supplierSku })
+      .getRawMany<{ orderId: number }>();
+    return rows.map((row) => Number(row.orderId));
+  }
+
+  async findOrderIdsBySupplierSkus(supplierSkus: string[]): Promise<number[]> {
+    const uniqueSkus = [...new Set(supplierSkus.filter(Boolean))];
+    if (!uniqueSkus.length) return [];
+
+    const orderIds = new Set<number>();
+    for (const skuChunk of this.chunkArray(uniqueSkus, 5000)) {
+      const rows = await this.orderItemRepository
+        .createQueryBuilder("item")
+        .select("DISTINCT item.orderId", "orderId")
+        .where("item.supplierSku IN (:...supplierSkus)", {
+          supplierSkus: skuChunk,
+        })
+        .getRawMany<{ orderId: number }>();
+      rows.forEach((row) => orderIds.add(Number(row.orderId)));
+    }
+
+    return [...orderIds];
+  }
+
   async getFinances(orderId: number): Promise<OrderFinance> {
     await this.findOneOrFail(orderId);
     let finance = await this.financeRepository.findOne({ where: { orderId } });
     if (!finance) {
-      // Create empty finance record if it doesn't exist
       finance = this.financeRepository.create({ orderId });
       await this.financeRepository.save(finance);
     }
     return finance;
+  }
+
+  private async upsertShopifyItems(
+    orderId: number,
+    items: NormalizedOrderItem[],
+  ): Promise<void> {
+    for (const item of items) {
+      let entity: OrderItem | null = null;
+      if (item.shopifyLineItemId) {
+        entity = await this.orderItemRepository.findOne({
+          where: { shopifyLineItemId: item.shopifyLineItemId },
+        });
+      }
+      if (!entity) {
+        entity = this.orderItemRepository.create({
+          orderId,
+          shopifyLineItemId: item.shopifyLineItemId,
+        });
+      }
+
+      Object.assign(entity, {
+        orderId,
+        shopifyLineItemId: item.shopifyLineItemId ?? entity.shopifyLineItemId,
+        title: item.title ?? entity.title,
+        quantity: item.quantity,
+        price: item.price,
+        shopifySku: item.shopifySku ?? entity.shopifySku,
+        platformSku: item.platformSku ?? entity.platformSku,
+        variantId: item.variantId ?? entity.variantId,
+        discountAllocated: item.discountAllocated ?? 0,
+        refundAllocated: item.refundAllocated ?? 0,
+        rawShopify: item.rawShopify,
+      });
+
+      await this.orderItemRepository.save(entity);
+    }
+  }
+
+  private async applyTeeinblueItems(
+    orderId: number,
+    items: NormalizedOrderItem[],
+  ): Promise<void> {
+    for (const item of items) {
+      const entity =
+        (await this.findMatchingTeeinblueItem(orderId, item)) ??
+        this.orderItemRepository.create({ orderId });
+
+      Object.assign(entity, {
+        orderId,
+        shopifyLineItemId: entity.shopifyLineItemId ?? item.shopifyLineItemId,
+        teeinblueLineItemId:
+          item.teeinblueLineItemId ?? entity.teeinblueLineItemId,
+        campaignId: item.campaignId ?? entity.campaignId,
+        customizationId: item.customizationId ?? entity.customizationId,
+        title: entity.title ?? item.title,
+        quantity: entity.quantity || item.quantity,
+        teeinblueSku: item.teeinblueSku ?? entity.teeinblueSku,
+        platformSku: item.platformSku ?? entity.platformSku,
+        supplierSku: item.supplierSku ?? entity.supplierSku,
+        variantId: item.variantId ?? entity.variantId,
+        color: item.color ?? entity.color,
+        size: item.size ?? entity.size,
+        designUrl: item.designUrl ?? entity.designUrl,
+        thumbnailUrl: item.thumbnailUrl ?? entity.thumbnailUrl,
+        rawTeeinblue: item.rawTeeinblue,
+      });
+
+      await this.orderItemRepository.save(entity);
+    }
+  }
+
+  private async findMatchingTeeinblueItem(
+    orderId: number,
+    item: NormalizedOrderItem,
+  ): Promise<OrderItem | null> {
+    if (item.teeinblueLineItemId) {
+      const byTeeinblueLineId = await this.orderItemRepository.findOne({
+        where: { orderId, teeinblueLineItemId: item.teeinblueLineItemId },
+      });
+      if (byTeeinblueLineId) return byTeeinblueLineId;
+    }
+
+    if (item.shopifyLineItemId) {
+      const byShopifyLineId = await this.orderItemRepository.findOne({
+        where: { orderId, shopifyLineItemId: item.shopifyLineItemId },
+      });
+      if (byShopifyLineId) return byShopifyLineId;
+    }
+
+    if (item.platformSku && item.customizationId) {
+      const byPlatformSkuAndCustomization =
+        await this.orderItemRepository.findOne({
+          where: {
+            orderId,
+            platformSku: item.platformSku,
+            customizationId: item.customizationId,
+          },
+        });
+      if (byPlatformSkuAndCustomization) return byPlatformSkuAndCustomization;
+    }
+
+    const sku = item.platformSku ?? item.teeinblueSku ?? item.supplierSku;
+    if (!sku) return null;
+
+    return this.orderItemRepository
+      .createQueryBuilder("item")
+      .where("item.orderId = :orderId", { orderId })
+      .andWhere(
+        "(item.shopifySku = :sku OR item.platformSku = :sku OR item.teeinblueSku = :sku OR item.supplierSku = :sku)",
+        { sku },
+      )
+      .getOne();
+  }
+
+  private chunkArray<T>(items: T[], size: number): T[][] {
+    const chunks: T[][] = [];
+    for (let index = 0; index < items.length; index += size) {
+      chunks.push(items.slice(index, index + size));
+    }
+    return chunks;
   }
 }

@@ -1,35 +1,36 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
-  Query,
-  ParseIntPipe,
+  Get,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
 } from "@nestjs/common";
 import {
-  ApiTags,
+  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
-  ApiBearerAuth,
+  ApiTags,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
-import { OrdersService } from "./orders.service";
-import { CreateOrderDto } from "./dto/create-order.dto";
-import { UpdateOrderDto } from "./dto/update-order.dto";
-import {
-  OrderResponseDto,
-  OrderFinanceResponseDto,
-} from "./dto/order-response.dto";
-import { OrderFilterDto } from "./dto/order-filter.dto";
+import { Public } from "../../common/decorators/public.decorator";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
+import { CreateOrderDto } from "./dto/create-order.dto";
+import { OrderFilterDto } from "./dto/order-filter.dto";
+import {
+  OrderFinanceResponseDto,
+  OrderResponseDto,
+} from "./dto/order-response.dto";
+import { UpdateOrderDto } from "./dto/update-order.dto";
+import { OrdersService } from "./orders.service";
 
-@ApiTags("orders")
-@ApiBearerAuth()
+@ApiTags("orders") // Swagger group for order APIs.
+@ApiBearerAuth() // Swagger bearer auth for protected order endpoints.
 @Controller("orders")
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
@@ -45,6 +46,7 @@ export class OrdersController {
   }
 
   @Get()
+  @Public()
   @ApiOperation({ summary: "Get all orders with filters" })
   @ApiResponse({ status: 200, type: PaginatedResponseDto<OrderResponseDto> })
   async findAll(@Query() filterDto: OrderFilterDto) {
@@ -58,6 +60,7 @@ export class OrdersController {
   }
 
   @Get(":id")
+  @Public()
   @ApiOperation({ summary: "Get order by ID" })
   @ApiResponse({ status: 200, type: OrderResponseDto })
   async findOne(

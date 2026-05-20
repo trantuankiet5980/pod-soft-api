@@ -4,11 +4,13 @@ import { getRepositoryToken } from "@nestjs/typeorm";
 import { Task, TaskStatus } from "./entities/task.entity";
 import { TaskChecklist } from "./entities/task-checklist.entity";
 import { NotFoundException } from "@nestjs/common";
+import { User } from "../users/entities/user.entity";
 
 describe("TasksService", () => {
   let service: TasksService;
   let mockTaskRepo: any;
   let mockChecklistRepo: any;
+  let mockUserRepo: any;
 
   beforeEach(async () => {
     mockTaskRepo = {
@@ -25,6 +27,9 @@ describe("TasksService", () => {
         .fn()
         .mockImplementation((c) => Promise.resolve({ id: 1, ...c })),
     };
+    mockUserRepo = {
+      find: jest.fn().mockResolvedValue([]),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -34,6 +39,7 @@ describe("TasksService", () => {
           provide: getRepositoryToken(TaskChecklist),
           useValue: mockChecklistRepo,
         },
+        { provide: getRepositoryToken(User), useValue: mockUserRepo },
       ],
     }).compile();
 

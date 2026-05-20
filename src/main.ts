@@ -1,27 +1,39 @@
+import {
+  ClassSerializerInterceptor,
+  Logger,
+  ValidationPipe,
+  VersioningType,
+} from "@nestjs/common";
 import { NestFactory, Reflector } from "@nestjs/core";
-import { AppModule } from "./app.module";
-import { ValidationPipe, ClassSerializerInterceptor } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
 import helmet from "helmet";
+import { AppModule } from "./app.module";
+import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
 
 async function bootstrap() {
-  // Triggering recompile again after entity index fix
-  const app = await NestFactory.create(AppModule);
+  const logger = new Logger("Bootstrap");
+  const app = await NestFactory.create(AppModule, { rawBody: true });
+  const allowedOrigins = process.env.ALLOWED_ORIGINS
+    ?.split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
 
   app.use(helmet());
 
   app.enableCors({
-    origin: process.env.ALLOWED_ORIGINS?.split(",") ?? true,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    origin: allowedOrigins?.length ? allowedOrigins : true,
     credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "X-Shopify-Hmac-Sha256",
+      "X-Shopify-Topic",
+      "X-Shopify-Shop-Domain",
+    ],
   });
 
-  app.setGlobalPrefix("v1");
-
-  // Simplified for demo
-
+  app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" });
   app.useGlobalFilters(new HttpExceptionFilter());
 
   app.useGlobalPipes(
@@ -44,12 +56,12 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup("docs", app, document, {
+  SwaggerModule.setup("v1/docs", app, document, {
     swaggerOptions: { persistAuthorization: true },
   });
 
   const port = process.env.PORT || 3000;
   await app.listen(port);
-  console.log(`Application is running on: ${await app.getUrl()}`);
+  logger.log(`Application is running on: ${await app.getUrl()}`);
 }
 bootstrap();
