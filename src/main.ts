@@ -13,12 +13,15 @@ import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
 async function bootstrap() {
   const logger = new Logger("Bootstrap");
   const app = await NestFactory.create(AppModule, { rawBody: true });
-  const allowedOrigins = process.env.ALLOWED_ORIGINS
-    ?.split(",")
+  const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+    }),
+  );
 
   app.enableCors({
     origin: allowedOrigins?.length ? allowedOrigins : true,

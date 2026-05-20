@@ -1,21 +1,21 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsDateString, IsNumber, IsOptional, IsString } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { IsDateString, IsNumber, IsOptional, IsString } from "class-validator";
 
 export class CreateAdSpendDto {
-  @ApiProperty({ example: '2026-05-19' })
+  @ApiProperty({ example: "2026-05-19" })
   @IsDateString()
   spendDate: string;
 
-  @ApiProperty({ example: 'Facebook' })
+  @ApiProperty({ example: "Facebook" })
   @IsString()
   channel: string;
 
-  @ApiPropertyOptional({ example: 'Shopify' })
+  @ApiPropertyOptional({ example: "Shopify" })
   @IsOptional()
   @IsString()
   platform?: string;
 
-  @ApiPropertyOptional({ example: 'Jollimate' })
+  @ApiPropertyOptional({ example: "Jollimate" })
   @IsOptional()
   @IsString()
   store?: string;
@@ -29,7 +29,7 @@ export class CreateAdSpendDto {
   @IsNumber()
   amount: number;
 
-  @ApiPropertyOptional({ default: 'USD' })
+  @ApiPropertyOptional({ default: "USD" })
   @IsOptional()
   @IsString()
   currency?: string;

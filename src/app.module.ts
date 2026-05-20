@@ -17,6 +17,7 @@ import { SupplierImportModule } from "./modules/supplier-import/supplier-import.
 import { SuppliersModule } from "./modules/suppliers/suppliers.module";
 import { SyncModule } from "./modules/sync/sync.module";
 import { TasksModule } from "./modules/tasks/tasks.module";
+import { TrelloModule } from "./modules/trello/trello.module";
 import { UsersModule } from "./modules/users/users.module";
 
 @Module({
@@ -58,6 +59,7 @@ import { UsersModule } from "./modules/users/users.module";
     SupplierImportModule,
     SyncModule,
     AdSpendsModule,
+    TrelloModule,
   ],
   controllers: [],
   providers: [],

@@ -1,5 +1,5 @@
-import { PartialType } from '@nestjs/swagger';
-import { CreateAdSpendDto } from './create-ad-spend.dto';
+import { PartialType } from "@nestjs/swagger";
+import { CreateAdSpendDto } from "./create-ad-spend.dto";
 
 /**
  * PartialType preserves the CreateAdSpendDto @ApiPropertyOptional metadata and
