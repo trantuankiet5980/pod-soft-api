@@ -18,6 +18,7 @@ import { SuppliersModule } from "./modules/suppliers/suppliers.module";
 import { SyncModule } from "./modules/sync/sync.module";
 import { TasksModule } from "./modules/tasks/tasks.module";
 import { UsersModule } from "./modules/users/users.module";
+import { TeamsModule } from "./modules/teams/teams.module";
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { UsersModule } from "./modules/users/users.module";
     SupplierImportModule,
     SyncModule,
     AdSpendsModule,
+    TeamsModule,
   ],
   controllers: [],
   providers: [],
