@@ -48,18 +48,11 @@ danger_review:
   image: node:20-alpine
   script:
     - 'if [ -z "$DANGER_GITLAB_API_TOKEN" ]; then echo "❌ LOI: Khong tim thay bien DANGER_GITLAB_API_TOKEN!"; exit 1; fi'
-    - 'echo "🔍 Kiểm tra Token trong Pipeline:"'
-    - 'echo "- Độ dài token: ${#DANGER_GITLAB_API_TOKEN} ký tự"'
-    - 'echo "- 5 ký tự đầu tiên: ${DANGER_GITLAB_API_TOKEN:0:5}"'
-    - 'echo "- Token có khoảng trắng thừa không? (nếu có dấu nháy bị lệch là có khoảng trắng): ''$DANGER_GITLAB_API_TOKEN''"'
     - npm install --save-dev danger
     - npx danger ci
   dependencies:
     - install_and_build
   variables:
-    # Set this secret in GitLab → Settings → CI/CD → Variables
-    # Token needs: api scope, Reporter role or above on the project
-    DANGER_GITLAB_API_TOKEN: $DANGER_GITLAB_API_TOKEN
     DANGER_GITLAB_HOST: http://$CI_SERVER_HOST
   allow_failure: true   # Review comments are advisory; don't block the pipeline
   only:
