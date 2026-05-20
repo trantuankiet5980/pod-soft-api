@@ -24,8 +24,11 @@ import { PnlOrderResponseDto } from "./dto/pnl-order-response.dto";
 import { PnlSummaryResponseDto } from "./dto/pnl-summary-response.dto";
 import { PnlService } from "./pnl.service";
 
-@ApiTags("pnl")
-@ApiBearerAuth()
+const PNL_SWAGGER_TAG = "pnl";
+const SWAGGER_BEARER_AUTH = "bearer";
+
+@ApiTags(PNL_SWAGGER_TAG)
+@ApiBearerAuth(SWAGGER_BEARER_AUTH)
 @Public()
 @Controller("pnl")
 export class PnlController {

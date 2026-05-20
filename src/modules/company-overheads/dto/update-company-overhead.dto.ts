@@ -1,10 +1,29 @@
-import { PartialType } from "@nestjs/swagger";
-import { CreateCompanyOverheadDto } from "./create-company-overhead.dto";
+import { ApiPropertyOptional } from "@nestjs/swagger";
+import { IsDateString, IsNumber, IsOptional, IsString } from "class-validator";
 
-/**
- * PartialType preserves Swagger metadata and class-validator decorators for
- * PATCH requests while allowing partial company overhead updates.
- */
-export class UpdateCompanyOverheadDto extends PartialType(
-  CreateCompanyOverheadDto,
-) {}
+export class UpdateCompanyOverheadDto {
+  @ApiPropertyOptional({ example: "2026-05-19" })
+  @IsOptional()
+  @IsDateString()
+  overheadDate?: string;
+
+  @ApiPropertyOptional({ example: "Shopify" })
+  @IsOptional()
+  @IsString()
+  platform?: string;
+
+  @ApiPropertyOptional({ example: 125.5 })
+  @IsOptional()
+  @IsNumber()
+  amount?: number;
+
+  @ApiPropertyOptional({ default: "USD" })
+  @IsOptional()
+  @IsString()
+  currency?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  note?: string;
+}
