@@ -1,0 +1,78 @@
+import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Order } from './order.entity';
+
+@Entity('order_items')
+@Index('idx_order_items_order', ['orderId'])
+@Index('idx_order_items_shopify_line', ['shopifyLineItemId'], { where: 'shopify_line_item_id IS NOT NULL' })
+@Index('idx_order_items_supplier_sku', ['supplierSku'], { where: 'supplier_sku IS NOT NULL' })
+export class OrderItem {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ name: 'order_id' })
+  orderId: number;
+
+  @ManyToOne(() => Order, (order) => order.items, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'order_id' })
+  order: Order;
+
+  @Column({ name: 'shopify_line_item_id', length: 100, nullable: true })
+  shopifyLineItemId: string;
+
+  @Column({ name: 'teeinblue_line_item_id', length: 100, nullable: true })
+  teeinblueLineItemId: string;
+
+  @Column({ name: 'campaign_id', length: 100, nullable: true })
+  campaignId: string;
+
+  @Column({ name: 'customization_id', length: 100, nullable: true })
+  customizationId: string;
+
+  @Column({ type: 'text', nullable: true })
+  title: string;
+
+  @Column({ type: 'int', default: 0 })
+  quantity: number;
+
+  @Column({ type: 'decimal', precision: 15, scale: 2, default: 0 })
+  price: number;
+
+  @Column({ name: 'shopify_sku', length: 255, nullable: true })
+  shopifySku: string;
+
+  @Column({ name: 'teeinblue_sku', length: 255, nullable: true })
+  teeinblueSku: string;
+
+  @Column({ name: 'platform_sku', length: 255, nullable: true })
+  platformSku: string;
+
+  @Column({ name: 'supplier_sku', length: 255, nullable: true })
+  supplierSku: string;
+
+  @Column({ name: 'variant_id', length: 100, nullable: true })
+  variantId: string;
+
+  @Column({ length: 100, nullable: true })
+  color: string;
+
+  @Column({ length: 100, nullable: true })
+  size: string;
+
+  @Column({ name: 'design_url', type: 'text', nullable: true })
+  designUrl: string;
+
+  @Column({ name: 'thumbnail_url', type: 'text', nullable: true })
+  thumbnailUrl: string;
+
+  @Column({ name: 'discount_allocated', type: 'decimal', precision: 15, scale: 2, default: 0 })
+  discountAllocated: number;
+
+  @Column({ name: 'refund_allocated', type: 'decimal', precision: 15, scale: 2, default: 0 })
+  refundAllocated: number;
+
+  @Column({ name: 'raw_shopify', type: 'jsonb', nullable: true })
+  rawShopify: Record<string, unknown>;
+
+  @Column({ name: 'raw_teeinblue', type: 'jsonb', nullable: true })
+  rawTeeinblue: Record<string, unknown>;
+}

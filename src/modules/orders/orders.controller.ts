@@ -7,6 +7,7 @@ import { UpdateOrderDto } from './dto/update-order.dto';
 import { OrderResponseDto, OrderFinanceResponseDto } from './dto/order-response.dto';
 import { OrderFilterDto } from './dto/order-filter.dto';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto';
+import { Public } from '../../common/decorators/public.decorator';
 
 @ApiTags('orders')
 @ApiBearerAuth()
@@ -23,6 +24,7 @@ export class OrdersController {
   }
 
   @Get()
+  @Public()
   @ApiOperation({ summary: 'Get all orders with filters' })
   @ApiResponse({ status: 200, type: PaginatedResponseDto<OrderResponseDto> })
   async findAll(@Query() filterDto: OrderFilterDto) {
@@ -34,6 +36,7 @@ export class OrdersController {
   }
 
   @Get(':id')
+  @Public()
   @ApiOperation({ summary: 'Get order by ID' })
   @ApiResponse({ status: 200, type: OrderResponseDto })
   async findOne(@Param('id', ParseIntPipe) id: number): Promise<OrderResponseDto> {

@@ -7,6 +7,9 @@ export class ImportHistoryResponseDto {
   @ApiPropertyOptional()
   fileName: string;
 
+  @ApiPropertyOptional()
+  supplierCode: string;
+
   @ApiProperty()
   uploadDate: Date;
 
@@ -15,4 +18,10 @@ export class ImportHistoryResponseDto {
 
   @ApiPropertyOptional()
   status: string;
+
+  @ApiProperty()
+  importedRows: number;
+
+  @ApiProperty()
+  errorCount: number;
 }

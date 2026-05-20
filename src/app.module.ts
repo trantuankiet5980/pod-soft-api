@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { ScheduleModule } from '@nestjs/schedule';
 import configuration from './config/configuration';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
@@ -11,6 +12,12 @@ import { OrdersModule } from './modules/orders/orders.module';
 import { AccountsModule } from './modules/accounts/accounts.module';
 import { CashFlowModule } from './modules/cash-flow/cash-flow.module';
 import { ImportHistoryModule } from './modules/import-history/import-history.module';
+import { IntegrationsModule } from './modules/integrations/integrations.module';
+import { PnlModule } from './modules/pnl/pnl.module';
+import { SuppliersModule } from './modules/suppliers/suppliers.module';
+import { SupplierImportModule } from './modules/supplier-import/supplier-import.module';
+import { SyncModule } from './modules/sync/sync.module';
+import { AdSpendsModule } from './modules/ad-spends/ad-spends.module';
 
 @Module({
   imports: [
@@ -23,6 +30,7 @@ import { ImportHistoryModule } from './modules/import-history/import-history.mod
       ttl: 60000,
       limit: 100,
     }]),
+    ScheduleModule.forRoot(),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
@@ -42,6 +50,12 @@ import { ImportHistoryModule } from './modules/import-history/import-history.mod
     AccountsModule,
     CashFlowModule,
     ImportHistoryModule,
+    IntegrationsModule,
+    PnlModule,
+    SuppliersModule,
+    SupplierImportModule,
+    SyncModule,
+    AdSpendsModule,
   ],
   controllers: [],
   providers: [],
