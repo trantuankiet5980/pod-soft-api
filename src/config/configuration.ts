@@ -14,7 +14,7 @@ export default () => ({
     detailConcurrency: parseInt(
       process.env.TEEINBLUE_DETAIL_CONCURRENCY || "3",
       10,
-    ),
+    )
   },
   sync: {
     cronEnabled: process.env.SYNC_CRON_ENABLED !== "false",
@@ -34,5 +34,11 @@ export default () => ({
   trello: {
     apiKey: process.env.TRELLO_API_KEY,
     token: process.env.TRELLO_TOKEN,
+  },
+  msGraph: {
+    directoryId: process.env.MS_GRAPH_DIRECTORY_ID,
+    clientId: process.env.MS_GRAPH_CLIENT_ID,
+    clientSecret: process.env.MS_GRAPH_CLIENT_SECRET,
+    teamId: process.env.MS_GRAPH_TEAM_ID,
   },
 });
