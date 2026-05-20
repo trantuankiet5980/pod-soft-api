@@ -3,10 +3,13 @@ import { AppModule } from "./app.module";
 import { ValidationPipe, ClassSerializerInterceptor } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
+import helmet from "helmet";
 
 async function bootstrap() {
   // Triggering recompile again after entity index fix
   const app = await NestFactory.create(AppModule);
+
+  app.use(helmet());
 
   app.enableCors({
     origin: process.env.ALLOWED_ORIGINS?.split(",") ?? true,

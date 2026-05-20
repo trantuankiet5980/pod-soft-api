@@ -33,6 +33,26 @@ async function getAddedLines(filePath) {
   }
 }
 
+// Rule 0.2 — MR title must follow Conventional Commits format
+const conventionalCommitRegex =
+  /^(feat|fix|refactor|style|docs|chore|test|perf|ci|build|revert)(\([a-z0-9-]+\))?!?: .+/i;
+
+if (danger.gitlab) {
+  const mrTitle = danger.gitlab.mr.title || '';
+  if (!conventionalCommitRegex.test(mrTitle)) {
+    dangerFail(
+      'MR Meta',
+      'MR title does not follow Conventional Commits format',
+      `Current title: \`${mrTitle}\`\n\nExpected format: \`<type>(<scope>): <short description>\`\n\n` +
+      'Examples:\n' +
+      '- `feat(cash-flow): add CashDistributionChart DTO`\n' +
+      '- `fix(auth): handle 401 token refresh loop`\n' +
+      '- `refactor(order-manager): extract KpiCard API client`',
+      'https://www.conventionalcommits.org/en/v1.0.0/'
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------
 // RULE 3 — PR size warning (> 1000 lines changed)
 // ---------------------------------------------------------------------------
@@ -333,6 +353,60 @@ newSrcFiles.forEach((f) => {
       "- [ ] All stages (`build`, `test`, `deploy`) still work as expected\n\n" +
       "> 📖 Reference: [GitLab CI YAML reference](https://docs.gitlab.com/ee/ci/yaml/)"
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // RULE 16 — Prevent SQL Injection / Raw Queries
+  // ---------------------------------------------------------------------------
+  const dbAccessFiles = ALL_FILES.filter((f) => f.endsWith(".service.ts") || f.endsWith(".repository.ts"));
+  for (const file of dbAccessFiles) {
+    const addedLines = await getAddedLines(file);
+    const hasRawQuery = addedLines.some((line) => line.includes(".query(") && (line.includes("+") || line.includes("${")));
+
+    if (hasRawQuery) {
+      fail(
+        `**[MR-016] 🚨 Potential SQL Injection detected in \`${file}\`.**\n\n` +
+        "You are using raw `.query()` with string concatenation or template literals.\n" +
+        "**ALWAYS** use parameterized queries or TypeORM's \`QueryBuilder\` to prevent SQL injection.\n\n" +
+        "> 📖 Reference: [TypeORM Query Builder](https://typeorm.io/select-query-builder)"
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // RULE 17 — Enforce ConfigService over process.env
+  // ---------------------------------------------------------------------------
+  const logicFiles = ALL_FILES.filter((f) => f.endsWith(".service.ts") || f.endsWith(".controller.ts"));
+  for (const file of logicFiles) {
+    const addedLines = await getAddedLines(file);
+    const hasProcessEnv = addedLines.some((line) => line.includes("process.env"));
+
+    if (hasProcessEnv) {
+      warn(
+        `**[MR-017] \`process.env\` used directly in \`${file}\`.**\n\n` +
+        "Please use NestJS \`ConfigService.getOrThrow()\` instead of accessing \`process.env\` directly in application logic.\n" +
+        "This ensures type safety and fail-fast behavior if a variable is missing.\n\n" +
+        "> 📖 Reference: [NestJS Configuration](https://docs.nestjs.com/techniques/configuration)"
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // RULE 18 — Prevent DDOS by enforcing Pagination on list endpoints
+  // ---------------------------------------------------------------------------
+  for (const file of controllerFiles) {
+    const addedLines = await getAddedLines(file);
+    const content = addedLines.join("\n");
+
+    if (content.includes("@Get()") && !content.includes("@Query(")) {
+      warn(
+        `**[MR-018] Potential missing pagination in \`${file}\`.**\n\n` +
+        "A `@Get()` endpoint was added without a `@Query()` decorator.\n" +
+        "If this endpoint returns a list of items, it **MUST** implement pagination to prevent DDOS and performance issues.\n" +
+        "If it returns a single item, use `@Get(':id')` instead.\n\n" +
+        "> 📖 Reference: [NestJS Controllers](https://docs.nestjs.com/controllers)"
+      );
+    }
   }
 
   // ---------------------------------------------------------------------------
