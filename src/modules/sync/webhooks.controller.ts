@@ -1,5 +1,5 @@
 import { BadRequestException, Body, Controller, Headers, Post, Req, UnauthorizedException } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { Request } from 'express';
@@ -9,6 +9,7 @@ import { SyncService } from './sync.service';
 type RawRequest = Request & { rawBody?: Buffer };
 
 @ApiTags('shopify-webhooks')
+@ApiBearerAuth()
 @Public()
 @Controller('webhooks/shopify')
 export class WebhooksController {

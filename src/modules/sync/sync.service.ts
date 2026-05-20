@@ -16,6 +16,7 @@ const TEEINBLUE_STATE = 'teeinblue_list';
 
 @Injectable()
 export class SyncService {
+  // Optional sync queue lookups intentionally do not throw NotFoundException.
   private readonly logger = new Logger(SyncService.name);
 
   constructor(

@@ -52,9 +52,17 @@ export class SyncPnlSupplierSchema1715600000005 implements MigrationInterface {
                 "refund_allocated" numeric(15,2) NOT NULL DEFAULT '0',
                 "raw_shopify" jsonb,
                 "raw_teeinblue" jsonb,
+                "is_deleted" boolean NOT NULL DEFAULT false,
+                "deleted_at" TIMESTAMP,
+                "created_at" TIMESTAMP NOT NULL DEFAULT now(),
+                "updated_at" TIMESTAMP NOT NULL DEFAULT now(),
                 CONSTRAINT "PK_order_items" PRIMARY KEY ("id")
             )
         `);
+        await queryRunner.query(`ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "is_deleted" boolean NOT NULL DEFAULT false`);
+        await queryRunner.query(`ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "deleted_at" TIMESTAMP`);
+        await queryRunner.query(`ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "created_at" TIMESTAMP NOT NULL DEFAULT now()`);
+        await queryRunner.query(`ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "updated_at" TIMESTAMP NOT NULL DEFAULT now()`);
 
         await queryRunner.query(`
             CREATE TABLE IF NOT EXISTS "supplier_sku_costs" (
@@ -71,11 +79,15 @@ export class SyncPnlSupplierSchema1715600000005 implements MigrationInterface {
                 "currency" varchar(10) NOT NULL DEFAULT 'USD',
                 "active" boolean NOT NULL DEFAULT true,
                 "raw_source" jsonb,
+                "is_deleted" boolean NOT NULL DEFAULT false,
+                "deleted_at" TIMESTAMP,
                 "created_at" TIMESTAMP NOT NULL DEFAULT now(),
                 "updated_at" TIMESTAMP NOT NULL DEFAULT now(),
                 CONSTRAINT "PK_supplier_sku_costs" PRIMARY KEY ("id")
             )
         `);
+        await queryRunner.query(`ALTER TABLE "supplier_sku_costs" ADD COLUMN IF NOT EXISTS "is_deleted" boolean NOT NULL DEFAULT false`);
+        await queryRunner.query(`ALTER TABLE "supplier_sku_costs" ADD COLUMN IF NOT EXISTS "deleted_at" TIMESTAMP`);
 
         await queryRunner.query(`
             CREATE TABLE IF NOT EXISTS "pnl_items" (
@@ -92,11 +104,15 @@ export class SyncPnlSupplierSchema1715600000005 implements MigrationInterface {
                 "app_fee" numeric(15,2) NOT NULL DEFAULT '0',
                 "profit" numeric(15,2) NOT NULL DEFAULT '0',
                 "missing_cost" boolean NOT NULL DEFAULT false,
+                "is_deleted" boolean NOT NULL DEFAULT false,
+                "deleted_at" TIMESTAMP,
                 "created_at" TIMESTAMP NOT NULL DEFAULT now(),
                 "updated_at" TIMESTAMP NOT NULL DEFAULT now(),
                 CONSTRAINT "PK_pnl_items" PRIMARY KEY ("id")
             )
         `);
+        await queryRunner.query(`ALTER TABLE "pnl_items" ADD COLUMN IF NOT EXISTS "is_deleted" boolean NOT NULL DEFAULT false`);
+        await queryRunner.query(`ALTER TABLE "pnl_items" ADD COLUMN IF NOT EXISTS "deleted_at" TIMESTAMP`);
 
         await queryRunner.query(`
             CREATE TABLE IF NOT EXISTS "sync_states" (
@@ -104,10 +120,16 @@ export class SyncPnlSupplierSchema1715600000005 implements MigrationInterface {
                 "last_synced_at" TIMESTAMP,
                 "last_cursor" text,
                 "last_error" text,
+                "is_deleted" boolean NOT NULL DEFAULT false,
+                "deleted_at" TIMESTAMP,
+                "created_at" TIMESTAMP NOT NULL DEFAULT now(),
                 "updated_at" TIMESTAMP NOT NULL DEFAULT now(),
                 CONSTRAINT "PK_sync_states" PRIMARY KEY ("key")
             )
         `);
+        await queryRunner.query(`ALTER TABLE "sync_states" ADD COLUMN IF NOT EXISTS "is_deleted" boolean NOT NULL DEFAULT false`);
+        await queryRunner.query(`ALTER TABLE "sync_states" ADD COLUMN IF NOT EXISTS "deleted_at" TIMESTAMP`);
+        await queryRunner.query(`ALTER TABLE "sync_states" ADD COLUMN IF NOT EXISTS "created_at" TIMESTAMP NOT NULL DEFAULT now()`);
 
         await queryRunner.query(`
             CREATE TABLE IF NOT EXISTS "sync_requests" (
@@ -120,11 +142,15 @@ export class SyncPnlSupplierSchema1715600000005 implements MigrationInterface {
                 "next_run_at" TIMESTAMP NOT NULL DEFAULT now(),
                 "last_error" text,
                 "payload" jsonb,
+                "is_deleted" boolean NOT NULL DEFAULT false,
+                "deleted_at" TIMESTAMP,
                 "created_at" TIMESTAMP NOT NULL DEFAULT now(),
                 "updated_at" TIMESTAMP NOT NULL DEFAULT now(),
                 CONSTRAINT "PK_sync_requests" PRIMARY KEY ("id")
             )
         `);
+        await queryRunner.query(`ALTER TABLE "sync_requests" ADD COLUMN IF NOT EXISTS "is_deleted" boolean NOT NULL DEFAULT false`);
+        await queryRunner.query(`ALTER TABLE "sync_requests" ADD COLUMN IF NOT EXISTS "deleted_at" TIMESTAMP`);
 
         await queryRunner.query(`ALTER TABLE "order_items" ADD CONSTRAINT "FK_order_items_order" FOREIGN KEY ("order_id") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
         await queryRunner.query(`ALTER TABLE "pnl_items" ADD CONSTRAINT "FK_pnl_items_order_item" FOREIGN KEY ("order_item_id") REFERENCES "order_items"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);

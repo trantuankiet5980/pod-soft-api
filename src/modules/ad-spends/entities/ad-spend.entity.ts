@@ -38,6 +38,9 @@ export class AdSpend {
   @Column({ name: 'raw_source', type: 'jsonb', nullable: true })
   rawSource: Record<string, unknown> | null;
 
+  @Column({ name: 'is_deleted', default: false })
+  isDeleted: boolean;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 

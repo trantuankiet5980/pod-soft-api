@@ -17,12 +17,14 @@ export class AdSpends1715600000007 implements MigrationInterface {
         "note" text,
         "source" varchar(50) NOT NULL DEFAULT 'manual',
         "raw_source" jsonb,
+        "is_deleted" boolean NOT NULL DEFAULT false,
         "created_at" TIMESTAMP NOT NULL DEFAULT now(),
         "updated_at" TIMESTAMP NOT NULL DEFAULT now(),
         "deleted_at" TIMESTAMP,
         CONSTRAINT "PK_ad_spends" PRIMARY KEY ("id")
       )
     `);
+    await queryRunner.query(`ALTER TABLE "ad_spends" ADD COLUMN IF NOT EXISTS "is_deleted" boolean NOT NULL DEFAULT false`);
 
     await queryRunner.query(`CREATE INDEX IF NOT EXISTS "idx_ad_spends_spend_date" ON "ad_spends" ("spend_date")`);
     await queryRunner.query(`CREATE INDEX IF NOT EXISTS "idx_ad_spends_channel" ON "ad_spends" ("channel")`);

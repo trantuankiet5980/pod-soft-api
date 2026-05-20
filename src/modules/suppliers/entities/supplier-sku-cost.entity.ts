@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 
 @Entity('supplier_sku_costs')
 @Index('idx_supplier_sku_costs_source_key', ['sourceKey'])
@@ -54,6 +54,12 @@ export class SupplierSkuCost {
 
   @Column({ name: 'raw_source', type: 'jsonb', nullable: true })
   rawSource: Record<string, unknown>;
+
+  @Column({ name: 'is_deleted', default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: 'deleted_at' })
+  deletedAt: Date | null;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

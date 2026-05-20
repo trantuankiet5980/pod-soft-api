@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 
 export enum SyncRequestType {
   TEEINBLUE_ORDER = 'teeinblue_order',
@@ -41,6 +41,12 @@ export class SyncRequest {
 
   @Column({ name: 'payload', type: 'jsonb', nullable: true })
   payload: Record<string, unknown>;
+
+  @Column({ name: 'is_deleted', default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: 'deleted_at' })
+  deletedAt: Date | null;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

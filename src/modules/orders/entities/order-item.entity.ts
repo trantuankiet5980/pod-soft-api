@@ -1,4 +1,4 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { Order } from './order.entity';
 
 @Entity('order_items')
@@ -75,4 +75,16 @@ export class OrderItem {
 
   @Column({ name: 'raw_teeinblue', type: 'jsonb', nullable: true })
   rawTeeinblue: Record<string, unknown>;
+
+  @Column({ name: 'is_deleted', default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: 'deleted_at' })
+  deletedAt: Date | null;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at' })
+  updatedAt: Date;
 }

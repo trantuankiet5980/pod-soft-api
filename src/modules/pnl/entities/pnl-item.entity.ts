@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, OneToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, JoinColumn, ManyToOne, OneToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { OrderItem } from '../../orders/entities/order-item.entity';
 import { SupplierSkuCost } from '../../suppliers/entities/supplier-sku-cost.entity';
 
@@ -54,6 +54,12 @@ export class PnlItem {
 
   @Column({ name: 'missing_cost', default: false })
   missingCost: boolean;
+
+  @Column({ name: 'is_deleted', default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: 'deleted_at' })
+  deletedAt: Date | null;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

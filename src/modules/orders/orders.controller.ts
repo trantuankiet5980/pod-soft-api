@@ -29,8 +29,8 @@ import {
 import { UpdateOrderDto } from "./dto/update-order.dto";
 import { OrdersService } from "./orders.service";
 
-@ApiTags("orders")
-@ApiBearerAuth()
+@ApiTags("orders") // Swagger group for order APIs.
+@ApiBearerAuth() // Swagger bearer auth for protected order endpoints.
 @Controller("orders")
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
