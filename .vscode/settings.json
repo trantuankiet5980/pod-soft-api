@@ -1,0 +1,11 @@
+{
+    "github.copilot.chat.commitMessageGeneration.instructions": [
+        "Always use the Conventional Commits format strictly.",
+        "Format: <type>(<scope>): <short description>",
+        "Allowed types: feat, fix, refactor, style, docs, chore, test, perf, ci, build, revert.",
+        "Use lowercase for the type and scope.",
+        "The description should be short, imperative, and without a trailing dot.",
+        "Do NOT wrap the commit message in backticks or markdown.",
+        "Example: feat(cash-flow): add new transaction table"
+    ]
+}

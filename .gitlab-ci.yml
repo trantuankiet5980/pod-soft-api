@@ -1,7 +1,8 @@
 stages:
   - build
   - test
-  - deploy
+  - review
+  # - deploy
 
 variables:
   IMAGE_NAME: pod-crm-api
@@ -39,6 +40,24 @@ run_tests:
     - install_and_build
   only:
     - main
+    - merge_requests
+
+# Stage: Review — Danger JS automated MR review
+danger_review:
+  stage: review
+  image: node:20-alpine
+  script:
+    - npm install --save-dev danger
+    - npx danger ci
+  dependencies:
+    - install_and_build
+  variables:
+    # Set this secret in GitLab → Settings → CI/CD → Variables
+    # Token needs: api scope, Reporter role or above on the project
+    DANGER_GITLAB_API_TOKEN: $DANGER_GITLAB_API_TOKEN
+    DANGER_GITLAB_HOST: $CI_SERVER_URL
+  allow_failure: true   # Review comments are advisory; don't block the pipeline
+  only:
     - merge_requests
 
 # Stage: Deploy (Tạm thời chưa dùng nhưng giữ lại cấu trúc)
