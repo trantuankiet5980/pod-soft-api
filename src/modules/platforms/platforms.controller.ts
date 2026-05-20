@@ -24,13 +24,10 @@ import { UpdatePlatformDto } from "./dto/update-platform.dto";
 import { PlatformResponseDto } from "./dto/platform-response.dto";
 import { PaginationDto } from "../../common/dto/pagination.dto";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
-import { Roles } from "../../common/decorators/roles.decorator";
-import { UserRole } from "../users/entities/user.entity";
 
 @ApiTags("platforms")
 @ApiBearerAuth()
 @Controller("platforms")
-@Roles(UserRole.ADMIN) // entire controller is Admin only
 export class PlatformsController {
   constructor(private readonly platformsService: PlatformsService) {}
 
