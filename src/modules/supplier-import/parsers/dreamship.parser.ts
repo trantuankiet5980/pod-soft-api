@@ -8,6 +8,7 @@ import {
   findHeaderRow,
   getByHeader,
   money,
+  normalizeHeader,
 } from "./supplier-parser.interface";
 
 export class DreamshipParser implements SupplierParser {
@@ -15,6 +16,10 @@ export class DreamshipParser implements SupplierParser {
   supplierName = "Dreamship";
 
   parse(workbook: ExcelJS.Workbook): SupplierParserResult {
+    const variantRows = this.parseItemVariantRows(workbook);
+    if (variantRows.rows.length > 0 || variantRows.errors.length > 0)
+      return variantRows;
+
     const newFormatRows = this.parseNewPriceList(workbook);
     if (newFormatRows.rows.length > 0 || newFormatRows.errors.length > 0)
       return newFormatRows;
@@ -60,6 +65,99 @@ export class DreamshipParser implements SupplierParser {
     }
 
     return { rows, errors };
+  }
+
+  private parseItemVariantRows(
+    workbook: ExcelJS.Workbook,
+  ): SupplierParserResult {
+    const worksheet =
+      workbook.getWorksheet("Item Variants New") ??
+      workbook.getWorksheet("Item Variants");
+    const errors: string[] = [];
+    const rows: SupplierCostImportRow[] = [];
+    if (!worksheet) return { rows, errors };
+
+    const headerRow = this.findItemVariantHeaderRow(worksheet);
+    if (!headerRow) return { rows, errors };
+
+    const headers = buildHeaderIndex(worksheet, headerRow);
+    for (
+      let rowNumber = headerRow + 1;
+      rowNumber <= worksheet.rowCount;
+      rowNumber += 1
+    ) {
+      const row = worksheet.getRow(rowNumber);
+      const supplierSku = cellText(
+        getByHeader(row, headers, [
+          "Item Varriant ID (SKU)",
+          "Item Variant ID (SKU)",
+          "Item Varriant ID",
+          "Item Variant ID",
+        ]),
+      );
+      const baseCost = money(
+        getByHeader(row, headers, ["basic_cost", "Basic Cost", "Basic"]),
+      );
+      if (!supplierSku || baseCost <= 0) continue;
+
+      rows.push({
+        supplierSku,
+        supplierName: this.supplierName,
+        productType: cellText(
+          getByHeader(row, headers, ["item_name", "Product Name"]),
+        ),
+        color: cellText(getByHeader(row, headers, ["color"])),
+        size: cellText(getByHeader(row, headers, ["size"])),
+        baseCost,
+        shippingCost: money(
+          getByHeader(row, headers, [
+            "Shipping fee (Economy)",
+            "Shipping fee Economy",
+            "Economy",
+          ]),
+        ),
+        additionalShippingCost: 0,
+        currency: "USD",
+        active: true,
+        rawSource: {
+          sheet: worksheet.name,
+          rowNumber,
+          itemId: cellText(getByHeader(row, headers, ["item_id"])),
+          availability: cellText(getByHeader(row, headers, ["availability"])),
+          costTier: "basic_cost",
+          shippingTier: "Shipping fee (Economy)",
+          plusCost: money(
+            getByHeader(row, headers, ["plus_cost", "Plus Cost"]),
+          ),
+        },
+      });
+    }
+
+    return { rows, errors };
+  }
+
+  private findItemVariantHeaderRow(
+    worksheet: ExcelJS.Worksheet,
+  ): number | null {
+    for (
+      let rowNumber = 1;
+      rowNumber <= Math.min(20, worksheet.rowCount);
+      rowNumber += 1
+    ) {
+      const row = worksheet.getRow(rowNumber);
+      const headers = (row.values as ExcelJS.CellValue[]).map((value) =>
+        normalizeHeader(cellText(value)),
+      );
+      const hasSku = headers.some(
+        (header) =>
+          header.includes("item varriant id") ||
+          header.includes("item variant id"),
+      );
+      const hasBasicCost =
+        headers.includes("basic_cost") || headers.includes("basic cost");
+      if (hasSku && hasBasicCost) return rowNumber;
+    }
+    return null;
   }
 
   private parseNewPriceList(workbook: ExcelJS.Workbook): SupplierParserResult {

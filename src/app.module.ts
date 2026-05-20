@@ -8,6 +8,7 @@ import { AccountsModule } from "./modules/accounts/accounts.module";
 import { AdSpendsModule } from "./modules/ad-spends/ad-spends.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { CashFlowModule } from "./modules/cash-flow/cash-flow.module";
+import { CompanyOverheadsModule } from "./modules/company-overheads/company-overheads.module";
 import { ImportHistoryModule } from "./modules/import-history/import-history.module";
 import { IntegrationsModule } from "./modules/integrations/integrations.module";
 import { OrdersModule } from "./modules/orders/orders.module";
@@ -62,8 +63,9 @@ import { TeamsModule } from "./modules/teams/teams.module";
     AdSpendsModule,
     TeamsModule,
     TrelloModule,
+    CompanyOverheadsModule,
   ],
   controllers: [],
   providers: [],
 })
-export class AppModule { }
+export class AppModule {}

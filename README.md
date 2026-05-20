@@ -19,7 +19,7 @@ NestJS + PostgreSQL backend for ops management, order sync, supplier SKU cost ma
 - `sync`: manual sync endpoints, Shopify webhooks, cron jobs, DB-backed retry requests.
 - `pnl`: precomputed order/item P&L read APIs.
 - `suppliers`: supplier SKU cost CRUD and supported supplier list.
-- `supplier-import`: Excel upload adapters for Dreamship, FlashPOD, LENFUL, Merchize, Printway, SwiftPOD, Zootpop.
+- `supplier-import`: Excel upload adapters for Dreamship, FalconPrint-Fulfillment, FlashPOD, LENFUL, Merchize, Printway, SwiftPOD, Zootpop.
 
 ## Environment
 

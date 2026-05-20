@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, In } from "typeorm";
 import { Task } from "./entities/task.entity";
@@ -15,6 +15,8 @@ import {
 
 @Injectable()
 export class TasksService {
+  private readonly logger = new Logger(TasksService.name);
+
   constructor(
     @InjectRepository(Task)
     private readonly taskRepository: Repository<Task>,
@@ -92,7 +94,10 @@ export class TasksService {
         totalPages: Math.ceil(total / limit),
       };
     } catch (err) {
-      console.error("Error fetching tasks:", err);
+      this.logger.error(
+        "Error fetching tasks",
+        err instanceof Error ? err.stack : String(err),
+      );
       throw err;
     }
   }

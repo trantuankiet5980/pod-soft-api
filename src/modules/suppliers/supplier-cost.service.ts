@@ -148,6 +148,7 @@ export class SupplierCostService {
   async listSuppliers(): Promise<Array<{ code: string; name: string }>> {
     return [
       { code: "dreamship", name: "Dreamship" },
+      { code: "falconprint", name: "FalconPrint-Fulfillment" },
       { code: "flashpod", name: "FlashPOD" },
       { code: "lenful", name: "LENFUL" },
       { code: "merchize", name: "Merchize" },

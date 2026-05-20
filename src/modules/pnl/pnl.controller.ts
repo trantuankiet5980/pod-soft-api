@@ -21,6 +21,7 @@ import { PnlAuditFilterDto } from "./dto/pnl-audit-filter.dto";
 import { PnlAuditOrderResponseDto } from "./dto/pnl-audit-response.dto";
 import { PnlOrderFilterDto } from "./dto/pnl-order-filter.dto";
 import { PnlOrderResponseDto } from "./dto/pnl-order-response.dto";
+import { PnlSummaryResponseDto } from "./dto/pnl-summary-response.dto";
 import { PnlService } from "./pnl.service";
 
 @ApiTags("pnl")
@@ -78,6 +79,15 @@ export class PnlController {
   @ApiResponse({ status: 200, type: PaginatedResponseDto<PnlOrderResponseDto> })
   async findOrders(@Query() filter: PnlOrderFilterDto) {
     return this.pnlService.findOrders(filter);
+  }
+
+  @Get("summary")
+  @ApiOperation({ summary: "Get aggregated P&L summary from local database" })
+  @ApiResponse({ status: 200, type: PnlSummaryResponseDto })
+  async findSummary(
+    @Query() filter: PnlOrderFilterDto,
+  ): Promise<PnlSummaryResponseDto> {
+    return this.pnlService.findSummary(filter);
   }
 
   @Get("orders/:id")

@@ -6,6 +6,8 @@ export default () => ({
   shopify: {
     shopDomain: process.env.SHOPIFY_SHOP_DOMAIN,
     accessToken: process.env.SHOPIFY_ACCESS_TOKEN,
+    clientId: process.env.SHOPIFY_CLIENT_ID,
+    clientSecret: process.env.SHOPIFY_CLIENT_SECRET,
     apiVersion: process.env.SHOPIFY_API_VERSION || "2026-01",
     webhookSecret: process.env.SHOPIFY_WEBHOOK_SECRET,
   },
@@ -14,7 +16,7 @@ export default () => ({
     detailConcurrency: parseInt(
       process.env.TEEINBLUE_DETAIL_CONCURRENCY || "3",
       10,
-    )
+    ),
   },
   sync: {
     cronEnabled: process.env.SYNC_CRON_ENABLED !== "false",
