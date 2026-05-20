@@ -1,5 +1,11 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsDateString, IsNumber, IsOptional, IsString } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import {
+  IsBoolean,
+  IsDateString,
+  IsNumber,
+  IsOptional,
+  IsString,
+} from "class-validator";
 
 export class CreateSupplierSkuCostDto {
   @ApiProperty()
@@ -38,17 +44,21 @@ export class CreateSupplierSkuCostDto {
   @IsNumber()
   additionalShippingCost?: number;
 
-  @ApiPropertyOptional({ default: 'USD' })
+  @ApiPropertyOptional({ default: "USD" })
   @IsOptional()
   @IsString()
   currency?: string;
 
-  @ApiPropertyOptional({ description: 'Date this supplier cost version starts applying, YYYY-MM-DD' })
+  @ApiPropertyOptional({
+    description: "Date this supplier cost version starts applying, YYYY-MM-DD",
+  })
   @IsOptional()
   @IsDateString()
   effectiveFrom?: string;
 
-  @ApiPropertyOptional({ description: 'Date this supplier cost version stops applying, YYYY-MM-DD' })
+  @ApiPropertyOptional({
+    description: "Date this supplier cost version stops applying, YYYY-MM-DD",
+  })
   @IsOptional()
   @IsDateString()
   effectiveTo?: string;

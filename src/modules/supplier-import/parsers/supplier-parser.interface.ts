@@ -1,5 +1,5 @@
-import * as ExcelJS from 'exceljs';
-import { SupplierCostImportRow } from '../../suppliers/supplier-cost.service';
+import * as ExcelJS from "exceljs";
+import { SupplierCostImportRow } from "../../suppliers/supplier-cost.service";
 
 export type { SupplierCostImportRow };
 
@@ -15,47 +15,81 @@ export interface SupplierParser {
 }
 
 export function cellText(value: ExcelJS.CellValue): string {
-  if (value === null || value === undefined) return '';
-  if (typeof value === 'object' && 'text' in value) {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "object" && "text" in value) {
     const textValue = value.text;
-    const richTextValue = textValue as { richText?: Array<{ text?: string }> } | null;
-    if (typeof textValue === 'object' && richTextValue?.richText && Array.isArray(richTextValue.richText)) {
-      return richTextValue.richText.map((part) => part.text ?? '').join('').trim();
+    const richTextValue = textValue as {
+      richText?: Array<{ text?: string }>;
+    } | null;
+    if (
+      typeof textValue === "object" &&
+      richTextValue?.richText &&
+      Array.isArray(richTextValue.richText)
+    ) {
+      return richTextValue.richText
+        .map((part) => part.text ?? "")
+        .join("")
+        .trim();
     }
-    return String(textValue ?? '').trim();
+    return String(textValue ?? "").trim();
   }
-  if (typeof value === 'object' && 'richText' in value && Array.isArray(value.richText)) {
-    return value.richText.map((part) => part.text ?? '').join('').trim();
+  if (
+    typeof value === "object" &&
+    "richText" in value &&
+    Array.isArray(value.richText)
+  ) {
+    return value.richText
+      .map((part) => part.text ?? "")
+      .join("")
+      .trim();
   }
-  if (typeof value === 'object' && 'result' in value) return String(value.result ?? '').trim();
+  if (typeof value === "object" && "result" in value)
+    return String(value.result ?? "").trim();
   return String(value).trim();
 }
 
 export function normalizeHeader(value: string): string {
-  return value.toLowerCase().replace(/\s+/g, ' ').replace(/[^a-z0-9 +/_-]/g, '').trim();
+  return value
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/[^a-z0-9 +/_-]/g, "")
+    .trim();
 }
 
 export function money(value: ExcelJS.CellValue): number {
-  const text = cellText(value).replace(/\$/g, '').trim();
-  const normalized = /^\d+,\d{1,2}$/.test(text) && !text.includes('.')
-    ? text.replace(',', '.')
-    : text.replace(/,/g, '');
+  const text = cellText(value).replace(/\$/g, "").trim();
+  const normalized =
+    /^\d+,\d{1,2}$/.test(text) && !text.includes(".")
+      ? text.replace(",", ".")
+      : text.replace(/,/g, "");
   const parsed = Number(normalized);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export function findHeaderRow(worksheet: ExcelJS.Worksheet, requiredHeaders: string[]): number | null {
-  for (let rowNumber = 1; rowNumber <= Math.min(20, worksheet.rowCount); rowNumber += 1) {
+export function findHeaderRow(
+  worksheet: ExcelJS.Worksheet,
+  requiredHeaders: string[],
+): number | null {
+  for (
+    let rowNumber = 1;
+    rowNumber <= Math.min(20, worksheet.rowCount);
+    rowNumber += 1
+  ) {
     const row = worksheet.getRow(rowNumber);
     const values = row.values as ExcelJS.CellValue[];
     const normalized = values.map((value) => normalizeHeader(cellText(value)));
-    const hasHeaders = requiredHeaders.every((header) => normalized.includes(normalizeHeader(header)));
+    const hasHeaders = requiredHeaders.every((header) =>
+      normalized.includes(normalizeHeader(header)),
+    );
     if (hasHeaders) return rowNumber;
   }
   return null;
 }
 
-export function buildHeaderIndex(worksheet: ExcelJS.Worksheet, headerRowNumber: number): Map<string, number> {
+export function buildHeaderIndex(
+  worksheet: ExcelJS.Worksheet,
+  headerRowNumber: number,
+): Map<string, number> {
   const headerIndex = new Map<string, number>();
   worksheet.getRow(headerRowNumber).eachCell((cell, colNumber) => {
     const normalized = normalizeHeader(cellText(cell.value));
@@ -64,7 +98,11 @@ export function buildHeaderIndex(worksheet: ExcelJS.Worksheet, headerRowNumber: 
   return headerIndex;
 }
 
-export function getByHeader(row: ExcelJS.Row, headerIndex: Map<string, number>, candidates: string[]): ExcelJS.CellValue {
+export function getByHeader(
+  row: ExcelJS.Row,
+  headerIndex: Map<string, number>,
+  candidates: string[],
+): ExcelJS.CellValue {
   for (const candidate of candidates) {
     const colNumber = headerIndex.get(normalizeHeader(candidate));
     if (colNumber) return row.getCell(colNumber).value;

@@ -36,5 +36,8 @@ export default () => ({
     clientId: process.env.MS_GRAPH_CLIENT_ID,
     clientSecret: process.env.MS_GRAPH_CLIENT_SECRET,
     teamId: process.env.MS_GRAPH_TEAM_ID,
+  trello: {
+    apiKey: process.env.TRELLO_API_KEY,
+    token: process.env.TRELLO_TOKEN,
   },
 });

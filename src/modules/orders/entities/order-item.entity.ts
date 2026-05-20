@@ -1,55 +1,69 @@
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
-import { Order } from './order.entity';
+import {
+  Column,
+  CreateDateColumn,
+  DeleteDateColumn,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
+} from "typeorm";
+import { Order } from "./order.entity";
 
-@Entity('order_items')
-@Index('idx_order_items_order', ['orderId'])
-@Index('idx_order_items_shopify_line', ['shopifyLineItemId'], { where: 'shopify_line_item_id IS NOT NULL' })
-@Index('idx_order_items_supplier_sku', ['supplierSku'], { where: 'supplier_sku IS NOT NULL' })
+@Entity("order_items")
+@Index("idx_order_items_order", ["orderId"])
+@Index("idx_order_items_shopify_line", ["shopifyLineItemId"], {
+  where: "shopify_line_item_id IS NOT NULL",
+})
+@Index("idx_order_items_supplier_sku", ["supplierSku"], {
+  where: "supplier_sku IS NOT NULL",
+})
 export class OrderItem {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'order_id' })
+  @Column({ name: "order_id" })
   orderId: number;
 
-  @ManyToOne(() => Order, (order) => order.items, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'order_id' })
+  @ManyToOne(() => Order, (order) => order.items, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "order_id" })
   order: Order;
 
-  @Column({ name: 'shopify_line_item_id', length: 100, nullable: true })
+  @Column({ name: "shopify_line_item_id", length: 100, nullable: true })
   shopifyLineItemId: string;
 
-  @Column({ name: 'teeinblue_line_item_id', length: 100, nullable: true })
+  @Column({ name: "teeinblue_line_item_id", length: 100, nullable: true })
   teeinblueLineItemId: string;
 
-  @Column({ name: 'campaign_id', length: 100, nullable: true })
+  @Column({ name: "campaign_id", length: 100, nullable: true })
   campaignId: string;
 
-  @Column({ name: 'customization_id', length: 100, nullable: true })
+  @Column({ name: "customization_id", length: 100, nullable: true })
   customizationId: string;
 
-  @Column({ type: 'text', nullable: true })
+  @Column({ type: "text", nullable: true })
   title: string;
 
-  @Column({ type: 'int', default: 0 })
+  @Column({ type: "int", default: 0 })
   quantity: number;
 
-  @Column({ type: 'decimal', precision: 15, scale: 2, default: 0 })
+  @Column({ type: "decimal", precision: 15, scale: 2, default: 0 })
   price: number;
 
-  @Column({ name: 'shopify_sku', length: 255, nullable: true })
+  @Column({ name: "shopify_sku", length: 255, nullable: true })
   shopifySku: string;
 
-  @Column({ name: 'teeinblue_sku', length: 255, nullable: true })
+  @Column({ name: "teeinblue_sku", length: 255, nullable: true })
   teeinblueSku: string;
 
-  @Column({ name: 'platform_sku', length: 255, nullable: true })
+  @Column({ name: "platform_sku", length: 255, nullable: true })
   platformSku: string;
 
-  @Column({ name: 'supplier_sku', length: 255, nullable: true })
+  @Column({ name: "supplier_sku", length: 255, nullable: true })
   supplierSku: string;
 
-  @Column({ name: 'variant_id', length: 100, nullable: true })
+  @Column({ name: "variant_id", length: 100, nullable: true })
   variantId: string;
 
   @Column({ length: 100, nullable: true })
@@ -58,33 +72,45 @@ export class OrderItem {
   @Column({ length: 100, nullable: true })
   size: string;
 
-  @Column({ name: 'design_url', type: 'text', nullable: true })
+  @Column({ name: "design_url", type: "text", nullable: true })
   designUrl: string;
 
-  @Column({ name: 'thumbnail_url', type: 'text', nullable: true })
+  @Column({ name: "thumbnail_url", type: "text", nullable: true })
   thumbnailUrl: string;
 
-  @Column({ name: 'discount_allocated', type: 'decimal', precision: 15, scale: 2, default: 0 })
+  @Column({
+    name: "discount_allocated",
+    type: "decimal",
+    precision: 15,
+    scale: 2,
+    default: 0,
+  })
   discountAllocated: number;
 
-  @Column({ name: 'refund_allocated', type: 'decimal', precision: 15, scale: 2, default: 0 })
+  @Column({
+    name: "refund_allocated",
+    type: "decimal",
+    precision: 15,
+    scale: 2,
+    default: 0,
+  })
   refundAllocated: number;
 
-  @Column({ name: 'raw_shopify', type: 'jsonb', nullable: true })
+  @Column({ name: "raw_shopify", type: "jsonb", nullable: true })
   rawShopify: Record<string, unknown>;
 
-  @Column({ name: 'raw_teeinblue', type: 'jsonb', nullable: true })
+  @Column({ name: "raw_teeinblue", type: "jsonb", nullable: true })
   rawTeeinblue: Record<string, unknown>;
 
-  @Column({ name: 'is_deleted', default: false })
+  @Column({ name: "is_deleted", default: false })
   isDeleted: boolean;
 
-  @DeleteDateColumn({ name: 'deleted_at' })
+  @DeleteDateColumn({ name: "deleted_at" })
   deletedAt: Date | null;
 
-  @CreateDateColumn({ name: 'created_at' })
+  @CreateDateColumn({ name: "created_at" })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at' })
+  @UpdateDateColumn({ name: "updated_at" })
   updatedAt: Date;
 }
