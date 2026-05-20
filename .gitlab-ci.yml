@@ -47,9 +47,9 @@ danger_review:
   stage: review
   image: node:20-alpine
   script:
-    - if [ -z "$DANGER_GITLAB_API_TOKEN" ]; then echo "❌ LỖI: Không tìm thấy biến DANGER_GITLAB_API_TOKEN! Hãy kiểm tra lại trong Settings > CI/CD > Variables và ĐẢM BẢO tắt tùy chọn 'Protect variable' vì MR branch không phải là protected branch."; exit 1; fi
+    - 'if [ -z "$DANGER_GITLAB_API_TOKEN" ]; then echo "❌ LOI: Khong tim thay bien DANGER_GITLAB_API_TOKEN!"; exit 1; fi'
     - npm install --save-dev danger
-    - DEBUG="*" npx danger ci
+    - npx danger ci
   dependencies:
     - install_and_build
   variables:
