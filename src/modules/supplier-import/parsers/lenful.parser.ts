@@ -1,5 +1,11 @@
-import * as ExcelJS from 'exceljs';
-import { SupplierCostImportRow, SupplierParser, SupplierParserResult, cellText, money } from './supplier-parser.interface';
+import * as ExcelJS from "exceljs";
+import {
+  SupplierCostImportRow,
+  SupplierParser,
+  SupplierParserResult,
+  cellText,
+  money,
+} from "./supplier-parser.interface";
 
 interface LenfulPriceSheetConfig {
   name: string;
@@ -24,12 +30,12 @@ interface LenfulSkuRow {
 }
 
 export class LenfulParser implements SupplierParser {
-  supplierCode = 'lenful';
-  supplierName = 'LENFUL';
+  supplierCode = "lenful";
+  supplierName = "LENFUL";
 
   private readonly priceSheets: LenfulPriceSheetConfig[] = [
     {
-      name: 'US 2D SHIRTS',
+      name: "US 2D SHIRTS",
       productCol: 1,
       brandCol: 2,
       variantCol: 3,
@@ -39,7 +45,7 @@ export class LenfulParser implements SupplierParser {
       additionalShippingCol: 11,
     },
     {
-      name: 'US 3D Shirts',
+      name: "US 3D Shirts",
       productCol: 1,
       variantCol: 2,
       sizeCol: 3,
@@ -48,7 +54,7 @@ export class LenfulParser implements SupplierParser {
       additionalShippingCol: 6,
     },
     {
-      name: 'US Non-Apparel',
+      name: "US Non-Apparel",
       productCol: 1,
       variantCol: 2,
       sizeCol: 3,
@@ -66,7 +72,7 @@ export class LenfulParser implements SupplierParser {
     const skuRowsBySize = this.groupSkuRowsBySize(skuRows);
 
     if (!skuRows.length) {
-      errors.push('LENFUL US SKU sheet is missing or empty');
+      errors.push("LENFUL US SKU sheet is missing or empty");
       return { rows, errors };
     }
 
@@ -91,15 +97,17 @@ export class LenfulParser implements SupplierParser {
 
         if (!matches.length) {
           if (errors.length < 50) {
-            errors.push(`LENFUL SKU not found for ${config.name} row ${rowNumber}: ${productName} / ${variant} / ${size}`);
+            errors.push(
+              `LENFUL SKU not found for ${config.name} row ${rowNumber}: ${productName} / ${variant} / ${size}`,
+            );
           }
           continue;
         }
 
         for (const match of matches) {
           const skuValues = [
-            { supplierSku: match.skuDtf, skuType: 'SKU DTF' },
-            { supplierSku: match.skuDtg, skuType: 'SKU DTG' },
+            { supplierSku: match.skuDtf, skuType: "SKU DTF" },
+            { supplierSku: match.skuDtg, skuType: "SKU DTG" },
           ].filter((sku) => sku.supplierSku);
 
           for (const sku of skuValues) {
@@ -108,7 +116,9 @@ export class LenfulParser implements SupplierParser {
               productName,
               match.color,
               match.size || size,
-            ].map((value) => value.trim().toLowerCase()).join('|');
+            ]
+              .map((value) => value.trim().toLowerCase())
+              .join("|");
             if (seen.has(key)) continue;
             seen.add(key);
 
@@ -120,18 +130,22 @@ export class LenfulParser implements SupplierParser {
               size: match.size || size,
               baseCost,
               shippingCost: money(row.getCell(config.shippingCol).value),
-              additionalShippingCost: money(row.getCell(config.additionalShippingCol).value),
-              currency: 'USD',
+              additionalShippingCost: money(
+                row.getCell(config.additionalShippingCol).value,
+              ),
+              currency: "USD",
               active: true,
               rawSource: {
                 priceSheet: worksheet.name,
                 priceRowNumber: rowNumber,
-                skuSheet: 'US SKU',
+                skuSheet: "US SKU",
                 skuRowNumber: match.rowNumber,
                 skuType: sku.skuType,
                 category: match.category,
                 priceVariant: variant,
-                brand: config.brandCol ? cellText(row.getCell(config.brandCol).value) : undefined,
+                brand: config.brandCol
+                  ? cellText(row.getCell(config.brandCol).value)
+                  : undefined,
                 printingArea: match.printingArea,
               },
             });
@@ -140,12 +154,13 @@ export class LenfulParser implements SupplierParser {
       }
     }
 
-    if (rows.length === 0) errors.push('No LENFUL rows parsed; check workbook structure');
+    if (rows.length === 0)
+      errors.push("No LENFUL rows parsed; check workbook structure");
     return { rows, errors };
   }
 
   private readSkuRows(workbook: ExcelJS.Workbook): LenfulSkuRow[] {
-    const worksheet = workbook.getWorksheet('US SKU');
+    const worksheet = workbook.getWorksheet("US SKU");
     if (!worksheet) return [];
 
     const rows: LenfulSkuRow[] = [];
@@ -170,11 +185,14 @@ export class LenfulParser implements SupplierParser {
     return rows;
   }
 
-  private groupSkuRowsBySize(rows: LenfulSkuRow[]): Map<string, LenfulSkuRow[]> {
+  private groupSkuRowsBySize(
+    rows: LenfulSkuRow[],
+  ): Map<string, LenfulSkuRow[]> {
     const grouped = new Map<string, LenfulSkuRow[]>();
     for (const row of rows) {
       const sizes = new Set([this.normalizeSize(row.size)]);
-      if (!row.size || this.normalizeSize(row.size) === 'onesize') sizes.add('onesize');
+      if (!row.size || this.normalizeSize(row.size) === "onesize")
+        sizes.add("onesize");
       for (const size of sizes) {
         const current = grouped.get(size) ?? [];
         current.push(row);
@@ -191,13 +209,25 @@ export class LenfulParser implements SupplierParser {
     size: string;
   }): LenfulSkuRow[] {
     return input.skuRows.filter((skuRow) => {
-      return this.sizeMatches(input.size, skuRow.size)
-        && this.productMatches(input.productName, skuRow.productName, input.variant, skuRow.color)
-        && this.variantMatches(input.variant, skuRow);
+      return (
+        this.sizeMatches(input.size, skuRow.size) &&
+        this.productMatches(
+          input.productName,
+          skuRow.productName,
+          input.variant,
+          skuRow.color,
+        ) &&
+        this.variantMatches(input.variant, skuRow)
+      );
     });
   }
 
-  private productMatches(priceProduct: string, skuProduct: string, variant: string, color: string): boolean {
+  private productMatches(
+    priceProduct: string,
+    skuProduct: string,
+    variant: string,
+    color: string,
+  ): boolean {
     const price = this.normalizeProduct(priceProduct);
     const sku = this.normalizeProduct(skuProduct);
     let skuWithoutVariant = sku;
@@ -205,14 +235,19 @@ export class LenfulParser implements SupplierParser {
     if (!this.isPrintingArea(variant)) {
       for (const token of [variant, color]) {
         const normalizedToken = this.normalizeProduct(token);
-        if (normalizedToken) skuWithoutVariant = skuWithoutVariant.replace(normalizedToken, '');
+        if (normalizedToken)
+          skuWithoutVariant = skuWithoutVariant.replace(normalizedToken, "");
       }
     }
 
     const candidates = [sku, skuWithoutVariant].filter(Boolean);
-    return sku === price
-      || skuWithoutVariant === price
-      || candidates.some((candidate) => candidate.includes(price) || price.includes(candidate));
+    return (
+      sku === price ||
+      skuWithoutVariant === price ||
+      candidates.some(
+        (candidate) => candidate.includes(price) || price.includes(candidate),
+      )
+    );
   }
 
   private variantMatches(priceVariant: string, skuRow: LenfulSkuRow): boolean {
@@ -232,32 +267,34 @@ export class LenfulParser implements SupplierParser {
   private sizeMatches(priceSize: string, skuSize: string): boolean {
     const price = this.normalizeSize(priceSize);
     const sku = this.normalizeSize(skuSize);
-    return !sku || sku === 'onesize' || price === sku;
+    return !sku || sku === "onesize" || price === sku;
   }
 
   private isPrintingArea(value: string): boolean {
-    return ['oneside', 'bothsides', 'allover'].includes(this.normalizeProduct(value));
+    return ["oneside", "bothsides", "allover"].includes(
+      this.normalizeProduct(value),
+    );
   }
 
   private normalizeProduct(value: string): string {
     return value
       .toLowerCase()
-      .replace(/\bdtf\b/g, '')
-      .replace(/\bdtg\b/g, '')
-      .replace(/t-shirts/g, 'tshirt')
-      .replace(/t-shirt/g, 'tshirt')
-      .replace(/\bt shirt\b/g, 'tshirt')
-      .replace(/\btee\b/g, 'tshirt')
-      .replace(/\busa?\b/g, '')
-      .replace(/\b2d\b/g, '')
-      .replace(/\b3d\b/g, '')
-      .replace(/\boz\b/g, 'oz')
-      .replace(/[^a-z0-9]/g, '')
-      .replace(/tshirts/g, 'tshirt')
+      .replace(/\bdtf\b/g, "")
+      .replace(/\bdtg\b/g, "")
+      .replace(/t-shirts/g, "tshirt")
+      .replace(/t-shirt/g, "tshirt")
+      .replace(/\bt shirt\b/g, "tshirt")
+      .replace(/\btee\b/g, "tshirt")
+      .replace(/\busa?\b/g, "")
+      .replace(/\b2d\b/g, "")
+      .replace(/\b3d\b/g, "")
+      .replace(/\boz\b/g, "oz")
+      .replace(/[^a-z0-9]/g, "")
+      .replace(/tshirts/g, "tshirt")
       .trim();
   }
 
   private normalizeSize(value: string): string {
-    return value.toLowerCase().replace(/[^a-z0-9]/g, '');
+    return value.toLowerCase().replace(/[^a-z0-9]/g, "");
   }
 }

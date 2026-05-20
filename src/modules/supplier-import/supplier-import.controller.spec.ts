@@ -1,7 +1,7 @@
-import { SupplierImportController } from './supplier-import.controller';
+import { SupplierImportController } from "./supplier-import.controller";
 
-describe('SupplierImportController', () => {
-  it('can be constructed with its service dependency', () => {
+describe("SupplierImportController", () => {
+  it("can be constructed with its service dependency", () => {
     const controller = new SupplierImportController({} as never);
 
     expect(controller).toBeInstanceOf(SupplierImportController);

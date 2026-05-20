@@ -1,10 +1,10 @@
-import { LenfulParser } from './lenful.parser';
+import { LenfulParser } from "./lenful.parser";
 
-describe('LenfulParser', () => {
-  it('exposes supplier identity', () => {
+describe("LenfulParser", () => {
+  it("exposes supplier identity", () => {
     const parser = new LenfulParser();
 
-    expect(parser.supplierCode).toBe('lenful');
-    expect(parser.supplierName).toBe('LENFUL');
+    expect(parser.supplierCode).toBe("lenful");
+    expect(parser.supplierName).toBe("LENFUL");
   });
 });

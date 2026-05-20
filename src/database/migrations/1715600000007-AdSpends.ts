@@ -1,7 +1,7 @@
-import { MigrationInterface, QueryRunner } from 'typeorm';
+import { MigrationInterface, QueryRunner } from "typeorm";
 
 export class AdSpends1715600000007 implements MigrationInterface {
-  name = 'AdSpends1715600000007';
+  name = "AdSpends1715600000007";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
@@ -24,11 +24,19 @@ export class AdSpends1715600000007 implements MigrationInterface {
         CONSTRAINT "PK_ad_spends" PRIMARY KEY ("id")
       )
     `);
-    await queryRunner.query(`ALTER TABLE "ad_spends" ADD COLUMN IF NOT EXISTS "is_deleted" boolean NOT NULL DEFAULT false`);
+    await queryRunner.query(
+      `ALTER TABLE "ad_spends" ADD COLUMN IF NOT EXISTS "is_deleted" boolean NOT NULL DEFAULT false`,
+    );
 
-    await queryRunner.query(`CREATE INDEX IF NOT EXISTS "idx_ad_spends_spend_date" ON "ad_spends" ("spend_date")`);
-    await queryRunner.query(`CREATE INDEX IF NOT EXISTS "idx_ad_spends_channel" ON "ad_spends" ("channel")`);
-    await queryRunner.query(`CREATE INDEX IF NOT EXISTS "idx_ad_spends_platform" ON "ad_spends" ("platform")`);
+    await queryRunner.query(
+      `CREATE INDEX IF NOT EXISTS "idx_ad_spends_spend_date" ON "ad_spends" ("spend_date")`,
+    );
+    await queryRunner.query(
+      `CREATE INDEX IF NOT EXISTS "idx_ad_spends_channel" ON "ad_spends" ("channel")`,
+    );
+    await queryRunner.query(
+      `CREATE INDEX IF NOT EXISTS "idx_ad_spends_platform" ON "ad_spends" ("platform")`,
+    );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {

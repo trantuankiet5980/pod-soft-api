@@ -1,17 +1,28 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import Decimal from 'decimal.js';
-import { In, Repository } from 'typeorm';
-import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto';
-import { OrderItem } from '../orders/entities/order-item.entity';
-import { Order } from '../orders/entities/order.entity';
-import { SupplierSkuCost } from '../suppliers/entities/supplier-sku-cost.entity';
-import { ManualMapPnlItemDto } from './dto/manual-map-pnl-item.dto';
-import { PnlAuditFilterDto } from './dto/pnl-audit-filter.dto';
-import { PnlAuditItemResponseDto, PnlAuditOrderResponseDto, PnlAuditStatus } from './dto/pnl-audit-response.dto';
-import { PnlOrderFilterDto } from './dto/pnl-order-filter.dto';
-import { PnlItemResponseDto, PnlOrderResponseDto } from './dto/pnl-order-response.dto';
-import { PnlItem } from './entities/pnl-item.entity';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import Decimal from "decimal.js";
+import { In, Repository } from "typeorm";
+import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
+import { OrderItem } from "../orders/entities/order-item.entity";
+import { Order } from "../orders/entities/order.entity";
+import { SupplierSkuCost } from "../suppliers/entities/supplier-sku-cost.entity";
+import { ManualMapPnlItemDto } from "./dto/manual-map-pnl-item.dto";
+import { PnlAuditFilterDto } from "./dto/pnl-audit-filter.dto";
+import {
+  PnlAuditItemResponseDto,
+  PnlAuditOrderResponseDto,
+  PnlAuditStatus,
+} from "./dto/pnl-audit-response.dto";
+import { PnlOrderFilterDto } from "./dto/pnl-order-filter.dto";
+import {
+  PnlItemResponseDto,
+  PnlOrderResponseDto,
+} from "./dto/pnl-order-response.dto";
+import { PnlItem } from "./entities/pnl-item.entity";
 
 interface ItemCostAssignment {
   item: OrderItem;
@@ -34,15 +45,21 @@ export class PnlService {
   async recalculateOrder(orderId: number): Promise<void> {
     const order = await this.orderRepository.findOne({
       where: { id: orderId, isDeleted: false },
-      relations: ['items'],
+      relations: ["items"],
     });
     if (!order) return;
 
     const itemRevenue = order.items.reduce((sum, item) => {
       return sum.plus(this.money(item.price).mul(item.quantity));
     }, new Decimal(0));
-    const explicitDiscountTotal = order.items.reduce((sum, item) => sum.plus(this.money(item.discountAllocated)), new Decimal(0));
-    const explicitRefundTotal = order.items.reduce((sum, item) => sum.plus(this.money(item.refundAllocated)), new Decimal(0));
+    const explicitDiscountTotal = order.items.reduce(
+      (sum, item) => sum.plus(this.money(item.discountAllocated)),
+      new Decimal(0),
+    );
+    const explicitRefundTotal = order.items.reduce(
+      (sum, item) => sum.plus(this.money(item.refundAllocated)),
+      new Decimal(0),
+    );
     const costAssignments: ItemCostAssignment[] = [];
     const orderCostDate = this.toDateOnly(order.orderDate);
 
@@ -53,12 +70,20 @@ export class PnlService {
       });
     }
 
-    const costByItemId = new Map(costAssignments.map((assignment) => [assignment.item.id, assignment.cost]));
-    const shippingCostByItemId = this.calculateOrderShippingCosts(costAssignments);
+    const costByItemId = new Map(
+      costAssignments.map((assignment) => [
+        assignment.item.id,
+        assignment.cost,
+      ]),
+    );
+    const shippingCostByItemId =
+      this.calculateOrderShippingCosts(costAssignments);
 
     for (const item of order.items) {
       const revenue = this.money(item.price).mul(item.quantity);
-      const ratio = itemRevenue.gt(0) ? revenue.div(itemRevenue) : new Decimal(0);
+      const ratio = itemRevenue.gt(0)
+        ? revenue.div(itemRevenue)
+        : new Decimal(0);
       const shippingRevenue = this.money(order.shippingPrice).mul(ratio);
       const discountAllocated = explicitDiscountTotal.gt(0)
         ? this.money(item.discountAllocated)
@@ -68,10 +93,14 @@ export class PnlService {
         : this.money(order.refundTotal).mul(ratio);
       const cost = costByItemId.get(item.id) ?? null;
 
-      const productCost = cost ? this.money(cost.baseCost).mul(item.quantity) : new Decimal(0);
+      const productCost = cost
+        ? this.money(cost.baseCost).mul(item.quantity)
+        : new Decimal(0);
       const shippingCost = shippingCostByItemId.get(item.id) ?? new Decimal(0);
 
-      let pnl = await this.pnlItemRepository.findOne({ where: { orderItemId: item.id } });
+      let pnl = await this.pnlItemRepository.findOne({
+        where: { orderItemId: item.id },
+      });
       if (!pnl) {
         pnl = this.pnlItemRepository.create({ orderItemId: item.id });
       }
@@ -114,37 +143,60 @@ export class PnlService {
     }
   }
 
-  async findOrders(filter: PnlOrderFilterDto): Promise<PaginatedResponseDto<PnlOrderResponseDto>> {
+  async findOrders(
+    filter: PnlOrderFilterDto,
+  ): Promise<PaginatedResponseDto<PnlOrderResponseDto>> {
     const { page = 1, limit = 20 } = filter;
-    const query = this.orderRepository.createQueryBuilder('order')
-      .leftJoinAndSelect('order.items', 'items')
-      .where('order.isDeleted = :isDeleted', { isDeleted: false })
-      .andWhere('order.shopifyOrderId IS NOT NULL')
-      .andWhere('order.teeinblueOrderId IS NOT NULL')
+    const query = this.orderRepository
+      .createQueryBuilder("order")
+      .leftJoinAndSelect("order.items", "items")
+      .where("order.isDeleted = :isDeleted", { isDeleted: false })
+      .andWhere("order.shopifyOrderId IS NOT NULL")
+      .andWhere("order.teeinblueOrderId IS NOT NULL")
       .andWhere('"order"."raw_shopify" IS NOT NULL')
       .andWhere('"order"."raw_teeinblue" IS NOT NULL')
       .andWhere(this.matchedShopifyTeeinblueItemExistsSql());
 
     if (filter.search) {
-      query.andWhere('(order.orderCode ILIKE :search OR order.orderName ILIKE :search OR order.shopifyOrderId ILIKE :search)', {
-        search: `%${filter.search}%`,
-      });
+      query.andWhere(
+        "(order.orderCode ILIKE :search OR order.orderName ILIKE :search OR order.shopifyOrderId ILIKE :search)",
+        {
+          search: `%${filter.search}%`,
+        },
+      );
     }
-    if (filter.platformId) query.andWhere('order.platformId = :platformId', { platformId: filter.platformId });
-    if (filter.startDate) query.andWhere('order.orderDate >= :startDate', { startDate: filter.startDate });
-    if (filter.endDate) query.andWhere('order.orderDate <= :endDate', { endDate: filter.endDate });
-    if (filter.supplierSku) query.andWhere('items.supplierSku = :supplierSku', { supplierSku: filter.supplierSku });
+    if (filter.platformId)
+      query.andWhere("order.platformId = :platformId", {
+        platformId: filter.platformId,
+      });
+    if (filter.startDate)
+      query.andWhere("order.orderDate >= :startDate", {
+        startDate: filter.startDate,
+      });
+    if (filter.endDate)
+      query.andWhere("order.orderDate <= :endDate", {
+        endDate: filter.endDate,
+      });
+    if (filter.supplierSku)
+      query.andWhere("items.supplierSku = :supplierSku", {
+        supplierSku: filter.supplierSku,
+      });
 
     const [orders, total] = await query
-      .orderBy('order.orderDate', 'DESC')
+      .orderBy("order.orderDate", "DESC")
       .skip((page - 1) * limit)
       .take(limit)
       .getManyAndCount();
 
     const data = await this.buildPnlOrderResponses(orders);
-    const filteredData = filter.missingCost === undefined
-      ? data
-      : data.filter((order) => filter.missingCost ? order.missingCostCount > 0 : order.missingCostCount === 0);
+    const filteredData =
+      filter.missingCost === undefined
+        ? data
+        : data.filter((order) =>
+            filter.missingCost
+              ? order.missingCostCount > 0
+              : order.missingCostCount === 0,
+          );
 
     return {
       data: filteredData,
@@ -158,43 +210,60 @@ export class PnlService {
   async findOrder(orderId: number): Promise<PnlOrderResponseDto> {
     const order = await this.orderRepository.findOne({
       where: { id: orderId, isDeleted: false },
-      relations: ['items'],
+      relations: ["items"],
     });
-    if (!order) throw new NotFoundException(`Order with ID ${orderId} not found`);
+    if (!order)
+      throw new NotFoundException(`Order with ID ${orderId} not found`);
     const [response] = await this.buildPnlOrderResponses([order]);
     return response;
   }
 
-  async findAuditOrders(filter: PnlAuditFilterDto): Promise<PaginatedResponseDto<PnlAuditOrderResponseDto>> {
+  async findAuditOrders(
+    filter: PnlAuditFilterDto,
+  ): Promise<PaginatedResponseDto<PnlAuditOrderResponseDto>> {
     const { page = 1, limit = 20 } = filter;
-    const query = this.orderRepository.createQueryBuilder('order')
-      .leftJoinAndSelect('order.items', 'items')
-      .where('order.isDeleted = :isDeleted', { isDeleted: false })
-      .andWhere('order.shopifyOrderId IS NOT NULL')
-      .andWhere('order.teeinblueOrderId IS NOT NULL')
+    const query = this.orderRepository
+      .createQueryBuilder("order")
+      .leftJoinAndSelect("order.items", "items")
+      .where("order.isDeleted = :isDeleted", { isDeleted: false })
+      .andWhere("order.shopifyOrderId IS NOT NULL")
+      .andWhere("order.teeinblueOrderId IS NOT NULL")
       .andWhere('"order"."raw_shopify" IS NOT NULL')
       .andWhere('"order"."raw_teeinblue" IS NOT NULL')
       .andWhere(this.matchedShopifyTeeinblueItemExistsSql());
 
     if (filter.search) {
-      query.andWhere('(order.orderCode ILIKE :search OR order.orderName ILIKE :search OR order.shopifyOrderId ILIKE :search OR order.teeinblueOrderId ILIKE :search OR items.supplierSku ILIKE :search OR items.shopifySku ILIKE :search)', {
-        search: `%${filter.search}%`,
-      });
+      query.andWhere(
+        "(order.orderCode ILIKE :search OR order.orderName ILIKE :search OR order.shopifyOrderId ILIKE :search OR order.teeinblueOrderId ILIKE :search OR items.supplierSku ILIKE :search OR items.shopifySku ILIKE :search)",
+        {
+          search: `%${filter.search}%`,
+        },
+      );
     }
-    if (filter.startDate) query.andWhere('order.orderDate >= :startDate', { startDate: filter.startDate });
-    if (filter.endDate) query.andWhere('order.orderDate <= :endDate', { endDate: filter.endDate });
-    if (filter.financialStatus === 'paid_or_partially_paid') {
-      query.andWhere('order.financialStatus IN (:...financialStatuses)', {
-        financialStatuses: ['paid', 'partially_paid'],
+    if (filter.startDate)
+      query.andWhere("order.orderDate >= :startDate", {
+        startDate: filter.startDate,
+      });
+    if (filter.endDate)
+      query.andWhere("order.orderDate <= :endDate", {
+        endDate: filter.endDate,
+      });
+    if (filter.financialStatus === "paid_or_partially_paid") {
+      query.andWhere("order.financialStatus IN (:...financialStatuses)", {
+        financialStatuses: ["paid", "partially_paid"],
       });
     } else if (filter.financialStatus) {
-      query.andWhere('order.financialStatus = :financialStatus', { financialStatus: filter.financialStatus });
+      query.andWhere("order.financialStatus = :financialStatus", {
+        financialStatus: filter.financialStatus,
+      });
     }
     if (filter.fulfillmentStatus) {
-      if (filter.fulfillmentStatus === 'unfulfilled') {
-        query.andWhere('order.fulfillmentStatus IS NULL');
+      if (filter.fulfillmentStatus === "unfulfilled") {
+        query.andWhere("order.fulfillmentStatus IS NULL");
       } else {
-        query.andWhere('order.fulfillmentStatus = :fulfillmentStatus', { fulfillmentStatus: filter.fulfillmentStatus });
+        query.andWhere("order.fulfillmentStatus = :fulfillmentStatus", {
+          fulfillmentStatus: filter.fulfillmentStatus,
+        });
       }
     }
     if (!filter.includeCancelled) {
@@ -220,8 +289,8 @@ export class PnlService {
     }
     if (!filter.includeUnverifiedShopify) {
       query.andWhere('"order"."raw_shopify" IS NOT NULL');
-      query.andWhere('order.totalPrice > 0');
-      query.andWhere('order.refundTotal < order.totalPrice');
+      query.andWhere("order.totalPrice > 0");
+      query.andWhere("order.refundTotal < order.totalPrice");
       query.andWhere(
         `EXISTS (
           SELECT 1
@@ -233,13 +302,14 @@ export class PnlService {
     }
 
     const orders = await query
-      .orderBy('order.orderDate', 'DESC')
-      .addOrderBy('order.id', 'DESC')
+      .orderBy("order.orderDate", "DESC")
+      .addOrderBy("order.id", "DESC")
       .getMany();
 
     let data = await this.buildPnlAuditResponses(orders);
-    if (filter.status) data = data.filter((order) => order.status === filter.status);
-    if (filter.issuesOnly) data = data.filter((order) => order.status !== 'ok');
+    if (filter.status)
+      data = data.filter((order) => order.status === filter.status);
+    if (filter.issuesOnly) data = data.filter((order) => order.status !== "ok");
 
     const total = data.length;
     const pagedData = data.slice((page - 1) * limit, page * limit);
@@ -253,7 +323,9 @@ export class PnlService {
     };
   }
 
-  async recalculateAndFindAuditOrder(orderId: number): Promise<PnlAuditOrderResponseDto> {
+  async recalculateAndFindAuditOrder(
+    orderId: number,
+  ): Promise<PnlAuditOrderResponseDto> {
     await this.recalculateOrder(orderId);
     return this.findAuditOrder(orderId);
   }
@@ -261,23 +333,35 @@ export class PnlService {
   async findAuditOrder(orderId: number): Promise<PnlAuditOrderResponseDto> {
     const order = await this.orderRepository.findOne({
       where: { id: orderId, isDeleted: false },
-      relations: ['items'],
+      relations: ["items"],
     });
-    if (!order) throw new NotFoundException(`Order with ID ${orderId} not found`);
+    if (!order)
+      throw new NotFoundException(`Order with ID ${orderId} not found`);
     const [response] = await this.buildPnlAuditResponses([order]);
     return response;
   }
 
-  async manualMapItem(orderItemId: number, dto: ManualMapPnlItemDto): Promise<PnlAuditOrderResponseDto> {
+  async manualMapItem(
+    orderItemId: number,
+    dto: ManualMapPnlItemDto,
+  ): Promise<PnlAuditOrderResponseDto> {
     const item = await this.orderItemRepository.findOne({
       where: { id: orderItemId },
-      relations: ['order'],
+      relations: ["order"],
     });
-    if (!item || item.order?.isDeleted) throw new NotFoundException(`Order item with ID ${orderItemId} not found`);
+    if (!item || item.order?.isDeleted)
+      throw new NotFoundException(
+        `Order item with ID ${orderItemId} not found`,
+      );
 
-    const supplierSku = this.truncate(this.cleanString(dto.supplierSku) ?? item.supplierSku, 255);
+    const supplierSku = this.truncate(
+      this.cleanString(dto.supplierSku) ?? item.supplierSku,
+      255,
+    );
     if (!supplierSku) {
-      throw new BadRequestException('supplierSku is required when the item has not been mapped yet');
+      throw new BadRequestException(
+        "supplierSku is required when the item has not been mapped yet",
+      );
     }
 
     item.supplierSku = supplierSku;
@@ -285,9 +369,10 @@ export class PnlService {
     item.size = this.cleanString(dto.size) ?? item.size;
     await this.orderItemRepository.save(item);
 
-    const hasCostInput = dto.baseCost !== undefined
-      || dto.shippingCost !== undefined
-      || dto.additionalShippingCost !== undefined;
+    const hasCostInput =
+      dto.baseCost !== undefined ||
+      dto.shippingCost !== undefined ||
+      dto.additionalShippingCost !== undefined;
     if (hasCostInput) {
       await this.upsertManualSupplierCost(item, dto, supplierSku);
     }
@@ -296,18 +381,41 @@ export class PnlService {
     return this.findAuditOrder(item.orderId);
   }
 
-  private async buildPnlOrderResponses(orders: Order[]): Promise<PnlOrderResponseDto[]> {
-    const itemIds = orders.flatMap((order) => order.items.map((item) => item.id));
+  private async buildPnlOrderResponses(
+    orders: Order[],
+  ): Promise<PnlOrderResponseDto[]> {
+    const itemIds = orders.flatMap((order) =>
+      order.items.map((item) => item.id),
+    );
     const pnlItems = itemIds.length
-      ? await this.pnlItemRepository.find({ where: { orderItemId: In(itemIds) } })
+      ? await this.pnlItemRepository.find({
+          where: { orderItemId: In(itemIds) },
+        })
       : [];
     const pnlByItemId = new Map(pnlItems.map((pnl) => [pnl.orderItemId, pnl]));
 
     return orders.map((order) => {
-      const items = order.items.map((item) => this.toPnlItemResponse(item, pnlByItemId.get(item.id)));
-      const revenue = items.reduce((sum, item) => sum + item.revenue + item.shippingRevenue - item.discountAllocated - item.refundAllocated, 0);
+      const items = order.items.map((item) =>
+        this.toPnlItemResponse(item, pnlByItemId.get(item.id)),
+      );
+      const revenue = items.reduce(
+        (sum, item) =>
+          sum +
+          item.revenue +
+          item.shippingRevenue -
+          item.discountAllocated -
+          item.refundAllocated,
+        0,
+      );
       const cost = items.reduce((sum, item) => {
-        return sum + item.productCost + item.shippingCost + item.paymentFee + item.adCost + item.appFee;
+        return (
+          sum +
+          item.productCost +
+          item.shippingCost +
+          item.paymentFee +
+          item.adCost +
+          item.appFee
+        );
       }, 0);
       const profit = items.reduce((sum, item) => sum + item.profit, 0);
 
@@ -321,7 +429,8 @@ export class PnlService {
         revenue: this.roundNumber(revenue),
         cost: this.roundNumber(cost),
         profit: this.roundNumber(profit),
-        missingSupplierSkuCount: order.items.filter((item) => !item.supplierSku).length,
+        missingSupplierSkuCount: order.items.filter((item) => !item.supplierSku)
+          .length,
         missingCostCount: items.filter((item) => item.missingCost).length,
         items,
       };
@@ -338,7 +447,10 @@ export class PnlService {
     )`;
   }
 
-  private toPnlItemResponse(item: OrderItem, pnl?: PnlItem): PnlItemResponseDto {
+  private toPnlItemResponse(
+    item: OrderItem,
+    pnl?: PnlItem,
+  ): PnlItemResponseDto {
     return {
       orderItemId: item.id,
       supplierCostId: pnl?.supplierCostId ?? undefined,
@@ -359,28 +471,62 @@ export class PnlService {
     };
   }
 
-  private async buildPnlAuditResponses(orders: Order[]): Promise<PnlAuditOrderResponseDto[]> {
-    const itemIds = orders.flatMap((order) => order.items.map((item) => item.id));
+  private async buildPnlAuditResponses(
+    orders: Order[],
+  ): Promise<PnlAuditOrderResponseDto[]> {
+    const itemIds = orders.flatMap((order) =>
+      order.items.map((item) => item.id),
+    );
     const pnlItems = itemIds.length
-      ? await this.pnlItemRepository.find({ where: { orderItemId: In(itemIds) } })
+      ? await this.pnlItemRepository.find({
+          where: { orderItemId: In(itemIds) },
+        })
       : [];
     const pnlByItemId = new Map(pnlItems.map((pnl) => [pnl.orderItemId, pnl]));
 
     return orders.map((order) => {
-      const sortedItems = [...order.items].sort((left, right) => left.id - right.id);
-      const items = sortedItems.map((item) => this.toPnlAuditItemResponse(item, pnlByItemId.get(item.id)));
-      const missingSupplierSkuCount = items.filter((item) => item.missingSupplierSku).length;
+      const sortedItems = [...order.items].sort(
+        (left, right) => left.id - right.id,
+      );
+      const items = sortedItems.map((item) =>
+        this.toPnlAuditItemResponse(item, pnlByItemId.get(item.id)),
+      );
+      const missingSupplierSkuCount = items.filter(
+        (item) => item.missingSupplierSku,
+      ).length;
       const missingCostCount = items.filter((item) => item.missingCost).length;
-      const missingPnlCount = sortedItems.filter((item) => !pnlByItemId.has(item.id)).length;
-      const mappedItemCount = items.filter((item) => Boolean(item.supplierSku)).length;
+      const missingPnlCount = sortedItems.filter(
+        (item) => !pnlByItemId.has(item.id),
+      ).length;
+      const mappedItemCount = items.filter((item) =>
+        Boolean(item.supplierSku),
+      ).length;
       const totalRevenue = items.reduce((sum, item) => {
-        return sum + item.revenue + item.shippingRevenue - item.discountAllocated - item.refundAllocated;
+        return (
+          sum +
+          item.revenue +
+          item.shippingRevenue -
+          item.discountAllocated -
+          item.refundAllocated
+        );
       }, 0);
       const totalCost = items.reduce((sum, item) => {
-        return sum + item.productCost + item.shippingCost + item.adCost + item.paymentFee + item.appFee;
+        return (
+          sum +
+          item.productCost +
+          item.shippingCost +
+          item.adCost +
+          item.paymentFee +
+          item.appFee
+        );
       }, 0);
       const profit = items.reduce((sum, item) => sum + item.profit, 0);
-      const status = this.resolveAuditStatus(order, missingSupplierSkuCount, missingCostCount, missingPnlCount);
+      const status = this.resolveAuditStatus(
+        order,
+        missingSupplierSkuCount,
+        missingCostCount,
+        missingPnlCount,
+      );
 
       return {
         orderId: order.id,
@@ -406,10 +552,15 @@ export class PnlService {
     });
   }
 
-  private toPnlAuditItemResponse(item: OrderItem, pnl?: PnlItem): PnlAuditItemResponseDto {
+  private toPnlAuditItemResponse(
+    item: OrderItem,
+    pnl?: PnlItem,
+  ): PnlAuditItemResponseDto {
     const supplierSku = item.supplierSku ?? undefined;
     const missingSupplierSku = !supplierSku;
-    const missingCost = Boolean(supplierSku && (!pnl || pnl.missingCost || !pnl.supplierCostId));
+    const missingCost = Boolean(
+      supplierSku && (!pnl || pnl.missingCost || !pnl.supplierCostId),
+    );
 
     return {
       orderItemId: item.id,
@@ -450,10 +601,10 @@ export class PnlService {
     missingCostCount: number,
     missingPnlCount: number,
   ): PnlAuditStatus {
-    if (missingSupplierSkuCount > 0) return 'missing_mapping';
-    if (missingCostCount > 0) return 'missing_cost';
-    if (missingPnlCount > 0 || !order.teeinblueOrderId) return 'partial';
-    return 'ok';
+    if (missingSupplierSkuCount > 0) return "missing_mapping";
+    if (missingCostCount > 0) return "missing_cost";
+    if (missingPnlCount > 0 || !order.teeinblueOrderId) return "partial";
+    return "ok";
   }
 
   private async upsertManualSupplierCost(
@@ -461,16 +612,41 @@ export class PnlService {
     dto: ManualMapPnlItemDto,
     supplierSku: string,
   ): Promise<void> {
-    const supplierName = this.truncate(this.cleanString(dto.supplierName) ?? 'Manual', 100) ?? 'Manual';
-    const productType = this.truncate(this.cleanString(dto.productType) ?? 'Manual P&L Override', 255) ?? 'Manual P&L Override';
-    const color = this.truncate(this.cleanString(dto.color) ?? item.color ?? undefined, 100);
-    const size = this.truncate(this.cleanString(dto.size) ?? item.size ?? undefined, 100);
-    const currency = this.truncate(this.cleanString(dto.currency) ?? item.order?.currency ?? 'USD', 10) ?? 'USD';
-    const effectiveFrom = dto.effectiveFrom?.split('T')[0] ?? this.toDateOnly(item.order.orderDate);
-    const sourceKey = this.buildSupplierCostSourceKey({ supplierName, supplierSku, productType, color, size });
+    const supplierName =
+      this.truncate(this.cleanString(dto.supplierName) ?? "Manual", 100) ??
+      "Manual";
+    const productType =
+      this.truncate(
+        this.cleanString(dto.productType) ?? "Manual P&L Override",
+        255,
+      ) ?? "Manual P&L Override";
+    const color = this.truncate(
+      this.cleanString(dto.color) ?? item.color ?? undefined,
+      100,
+    );
+    const size = this.truncate(
+      this.cleanString(dto.size) ?? item.size ?? undefined,
+      100,
+    );
+    const currency =
+      this.truncate(
+        this.cleanString(dto.currency) ?? item.order?.currency ?? "USD",
+        10,
+      ) ?? "USD";
+    const effectiveFrom =
+      dto.effectiveFrom?.split("T")[0] ?? this.toDateOnly(item.order.orderDate);
+    const sourceKey = this.buildSupplierCostSourceKey({
+      supplierName,
+      supplierSku,
+      productType,
+      color,
+      size,
+    });
     const versionKey = `${sourceKey}|${effectiveFrom}`;
 
-    let cost = await this.supplierCostRepository.findOne({ where: { versionKey } });
+    let cost = await this.supplierCostRepository.findOne({
+      where: { versionKey },
+    });
     if (!cost) {
       cost = this.supplierCostRepository.create({
         sourceKey,
@@ -487,7 +663,11 @@ export class PnlService {
         effectiveFrom,
         effectiveTo: null,
         active: true,
-        rawSource: { source: 'pnl_audit_manual_map', orderItemId: item.id, orderId: item.orderId },
+        rawSource: {
+          source: "pnl_audit_manual_map",
+          orderItemId: item.id,
+          orderId: item.orderId,
+        },
       });
     } else {
       Object.assign(cost, {
@@ -498,17 +678,25 @@ export class PnlService {
         size,
         baseCost: dto.baseCost ?? cost.baseCost,
         shippingCost: dto.shippingCost ?? cost.shippingCost,
-        additionalShippingCost: dto.additionalShippingCost ?? cost.additionalShippingCost,
+        additionalShippingCost:
+          dto.additionalShippingCost ?? cost.additionalShippingCost,
         currency,
         active: true,
-        rawSource: { ...(cost.rawSource ?? {}), source: 'pnl_audit_manual_map', orderItemId: item.id, orderId: item.orderId },
+        rawSource: {
+          ...(cost.rawSource ?? {}),
+          source: "pnl_audit_manual_map",
+          orderItemId: item.id,
+          orderId: item.orderId,
+        },
       });
     }
 
     await this.supplierCostRepository.save(cost);
   }
 
-  private calculateOrderShippingCosts(assignments: ItemCostAssignment[]): Map<number, Decimal> {
+  private calculateOrderShippingCosts(
+    assignments: ItemCostAssignment[],
+  ): Map<number, Decimal> {
     const shippingByItemId = new Map<number, Decimal>();
     const groups = new Map<string, ItemCostAssignment[]>();
 
@@ -524,7 +712,9 @@ export class PnlService {
 
     for (const group of groups.values()) {
       const sortedGroup = [...group].sort((left, right) => {
-        return this.money(right.cost?.shippingCost).minus(this.money(left.cost?.shippingCost)).toNumber();
+        return this.money(right.cost?.shippingCost)
+          .minus(this.money(left.cost?.shippingCost))
+          .toNumber();
       });
       let firstUnitAssigned = false;
 
@@ -538,7 +728,9 @@ export class PnlService {
         let shippingCost = new Decimal(0);
 
         if (!firstUnitAssigned) {
-          shippingCost = firstItemCost.plus(additionalItemCost.mul(Math.max(quantity - 1, 0)));
+          shippingCost = firstItemCost.plus(
+            additionalItemCost.mul(Math.max(quantity - 1, 0)),
+          );
           firstUnitAssigned = true;
         } else {
           shippingCost = additionalItemCost.mul(quantity);
@@ -552,34 +744,48 @@ export class PnlService {
   }
 
   private shippingGroupKey(cost: SupplierSkuCost): string {
-    return [cost.supplierName, cost.currency].filter(Boolean).join('|').toLowerCase();
+    return [cost.supplierName, cost.currency]
+      .filter(Boolean)
+      .join("|")
+      .toLowerCase();
   }
 
-  private async findBestSupplierCost(item: OrderItem, orderDate: string): Promise<SupplierSkuCost | null> {
+  private async findBestSupplierCost(
+    item: OrderItem,
+    orderDate: string,
+  ): Promise<SupplierSkuCost | null> {
     if (!item.supplierSku) return null;
 
-    const query = this.supplierCostRepository.createQueryBuilder('cost')
-      .where('cost.supplierSku = :supplierSku', { supplierSku: item.supplierSku })
-      .andWhere('cost.effectiveFrom <= :orderDate', { orderDate })
-      .andWhere('(cost.effectiveTo IS NULL OR cost.effectiveTo >= :orderDate)', { orderDate });
+    const query = this.supplierCostRepository
+      .createQueryBuilder("cost")
+      .where("cost.supplierSku = :supplierSku", {
+        supplierSku: item.supplierSku,
+      })
+      .andWhere("cost.effectiveFrom <= :orderDate", { orderDate })
+      .andWhere(
+        "(cost.effectiveTo IS NULL OR cost.effectiveTo >= :orderDate)",
+        { orderDate },
+      );
 
     if (item.color || item.size) {
-      query.orderBy(
-        `CASE
+      query
+        .orderBy(
+          `CASE
           WHEN (:color != '' AND cost.color = :color) AND (:size != '' AND cost.size = :size) THEN 0
           WHEN (:size != '' AND cost.size = :size) THEN 1
           WHEN (:color != '' AND cost.color = :color) THEN 2
           ELSE 3
         END`,
-        'ASC',
-      ).setParameters({
-        color: item.color ?? '',
-        size: item.size ?? '',
-      }).addOrderBy('cost.effectiveFrom', 'DESC')
-        .addOrderBy('cost.id', 'DESC');
+          "ASC",
+        )
+        .setParameters({
+          color: item.color ?? "",
+          size: item.size ?? "",
+        })
+        .addOrderBy("cost.effectiveFrom", "DESC")
+        .addOrderBy("cost.id", "DESC");
     } else {
-      query.orderBy('cost.effectiveFrom', 'DESC')
-        .addOrderBy('cost.id', 'DESC');
+      query.orderBy("cost.effectiveFrom", "DESC").addOrderBy("cost.id", "DESC");
     }
 
     return query.getOne();
@@ -598,7 +804,9 @@ export class PnlService {
       input.productType,
       input.color,
       input.size,
-    ].map((value) => (value ?? '').toString().trim().toLowerCase()).join('|');
+    ]
+      .map((value) => (value ?? "").toString().trim().toLowerCase())
+      .join("|");
   }
 
   private cleanString(value?: string | null): string | undefined {
@@ -606,22 +814,26 @@ export class PnlService {
     return trimmed || undefined;
   }
 
-  private truncate(value: string | undefined, maxLength: number): string | undefined {
+  private truncate(
+    value: string | undefined,
+    maxLength: number,
+  ): string | undefined {
     return value ? value.slice(0, maxLength) : undefined;
   }
 
   private toDateOnly(value: Date | string): string {
     if (value instanceof Date) {
       const year = value.getFullYear();
-      const month = String(value.getMonth() + 1).padStart(2, '0');
-      const day = String(value.getDate()).padStart(2, '0');
+      const month = String(value.getMonth() + 1).padStart(2, "0");
+      const day = String(value.getDate()).padStart(2, "0");
       return `${year}-${month}-${day}`;
     }
-    return value.split('T')[0];
+    return value.split("T")[0];
   }
 
   private money(value: unknown): Decimal {
-    if (value === null || value === undefined || value === '') return new Decimal(0);
+    if (value === null || value === undefined || value === "")
+      return new Decimal(0);
     return new Decimal(String(value));
   }
 

@@ -1,7 +1,7 @@
-import { SuppliersModule } from './suppliers.module';
+import { SuppliersModule } from "./suppliers.module";
 
-describe('SuppliersModule', () => {
-  it('is defined', () => {
+describe("SuppliersModule", () => {
+  it("is defined", () => {
     expect(SuppliersModule).toBeDefined();
   });
 });

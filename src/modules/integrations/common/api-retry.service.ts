@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from "@nestjs/common";
 
 export interface RetryOptions {
   attempts?: number;
@@ -10,7 +10,11 @@ export interface RetryOptions {
 export class ApiRetryService {
   private readonly logger = new Logger(ApiRetryService.name);
 
-  async execute<T>(label: string, handler: () => Promise<T>, options: RetryOptions = {}): Promise<T> {
+  async execute<T>(
+    label: string,
+    handler: () => Promise<T>,
+    options: RetryOptions = {},
+  ): Promise<T> {
     const attempts = options.attempts ?? 3;
     const baseDelayMs = options.baseDelayMs ?? 500;
     const maxDelayMs = options.maxDelayMs ?? 5000;
@@ -24,7 +28,9 @@ export class ApiRetryService {
         if (attempt === attempts) break;
 
         const delay = Math.min(baseDelayMs * 2 ** (attempt - 1), maxDelayMs);
-        this.logger.warn(`${label} failed on attempt ${attempt}/${attempts}; retrying in ${delay}ms`);
+        this.logger.warn(
+          `${label} failed on attempt ${attempt}/${attempts}; retrying in ${delay}ms`,
+        );
         await this.sleep(delay);
       }
     }
