@@ -55,7 +55,7 @@ danger_review:
     # Set this secret in GitLab → Settings → CI/CD → Variables
     # Token needs: api scope, Reporter role or above on the project
     DANGER_GITLAB_API_TOKEN: $DANGER_GITLAB_API_TOKEN
-    DANGER_GITLAB_HOST: $CI_SERVER_URL
+    DANGER_GITLAB_HOST: http://$CI_SERVER_HOST
   allow_failure: true   # Review comments are advisory; don't block the pipeline
   only:
     - merge_requests
