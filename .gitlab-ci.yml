@@ -49,7 +49,7 @@ danger_review:
   script:
     - if [ -z "$DANGER_GITLAB_API_TOKEN" ]; then echo "❌ LỖI: Không tìm thấy biến DANGER_GITLAB_API_TOKEN! Hãy kiểm tra lại trong Settings > CI/CD > Variables và ĐẢM BẢO tắt tùy chọn 'Protect variable' vì MR branch không phải là protected branch."; exit 1; fi
     - npm install --save-dev danger
-    - npx danger ci
+    - DEBUG="*" npx danger ci
   dependencies:
     - install_and_build
   variables:
