@@ -152,7 +152,7 @@ export class CashFlowSummaryService {
         executionTimeMs,
       };
     } catch (error) {
-      this.logger.error("Failed to calculate daily cash summary", error.stack);
+      this.logger.error("Failed to calculate daily cash summary", error instanceof Error ? error.stack : String(error));
       throw error;
     }
   }
