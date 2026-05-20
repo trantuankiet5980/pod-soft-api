@@ -1,8 +1,21 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsArray, IsBoolean, IsDate, IsIn, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { Type } from "class-transformer";
+import {
+  IsArray,
+  IsBoolean,
+  IsDate,
+  IsIn,
+  IsNumber,
+  IsOptional,
+  IsString,
+  ValidateNested,
+} from "class-validator";
 
-export type PnlAuditStatus = 'ok' | 'missing_mapping' | 'missing_cost' | 'partial';
+export type PnlAuditStatus =
+  | "ok"
+  | "missing_mapping"
+  | "missing_cost"
+  | "partial";
 
 export class PnlAuditItemResponseDto {
   @ApiProperty()
@@ -210,7 +223,7 @@ export class PnlAuditOrderResponseDto {
   profit: number;
 
   @ApiProperty()
-  @IsIn(['ok', 'missing_mapping', 'missing_cost', 'partial'])
+  @IsIn(["ok", "missing_mapping", "missing_cost", "partial"])
   status: PnlAuditStatus;
 
   @ApiProperty({ type: [PnlAuditItemResponseDto] })

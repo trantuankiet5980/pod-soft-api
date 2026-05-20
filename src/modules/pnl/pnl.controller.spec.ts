@@ -1,7 +1,7 @@
-import { PnlController } from './pnl.controller';
+import { PnlController } from "./pnl.controller";
 
-describe('PnlController', () => {
-  it('can be constructed with its service dependency', () => {
+describe("PnlController", () => {
+  it("can be constructed with its service dependency", () => {
     const controller = new PnlController({} as never);
 
     expect(controller).toBeInstanceOf(PnlController);

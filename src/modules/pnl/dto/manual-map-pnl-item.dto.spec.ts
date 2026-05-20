@@ -1,7 +1,7 @@
-import { ManualMapPnlItemDto } from './manual-map-pnl-item.dto';
+import { ManualMapPnlItemDto } from "./manual-map-pnl-item.dto";
 
-describe('ManualMapPnlItemDto', () => {
-  it('can be instantiated', () => {
+describe("ManualMapPnlItemDto", () => {
+  it("can be instantiated", () => {
     expect(new ManualMapPnlItemDto()).toBeInstanceOf(ManualMapPnlItemDto);
   });
 });

@@ -1,7 +1,7 @@
-import { SyncModule } from './sync.module';
+import { SyncModule } from "./sync.module";
 
-describe('SyncModule', () => {
-  it('is defined', () => {
+describe("SyncModule", () => {
+  it("is defined", () => {
     expect(SyncModule).toBeDefined();
   });
 });

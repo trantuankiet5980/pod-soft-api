@@ -1,6 +1,12 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsDateString, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import { ApiPropertyOptional } from "@nestjs/swagger";
+import { Type } from "class-transformer";
+import {
+  IsDateString,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Min,
+} from "class-validator";
 
 export class ManualMapPnlItemDto {
   @ApiPropertyOptional()
@@ -8,7 +14,7 @@ export class ManualMapPnlItemDto {
   @IsString()
   supplierSku?: string;
 
-  @ApiPropertyOptional({ default: 'Manual' })
+  @ApiPropertyOptional({ default: "Manual" })
   @IsOptional()
   @IsString()
   supplierName?: string;
@@ -49,7 +55,7 @@ export class ManualMapPnlItemDto {
   @Min(0)
   additionalShippingCost?: number;
 
-  @ApiPropertyOptional({ default: 'USD' })
+  @ApiPropertyOptional({ default: "USD" })
   @IsOptional()
   @IsString()
   currency?: string;

@@ -1,7 +1,7 @@
-import { PnlItem } from './pnl-item.entity';
+import { PnlItem } from "./pnl-item.entity";
 
-describe('PnlItem', () => {
-  it('can store calculated profit values', () => {
+describe("PnlItem", () => {
+  it("can store calculated profit values", () => {
     const entity = new PnlItem();
     entity.profit = 12.34;
     entity.isDeleted = false;

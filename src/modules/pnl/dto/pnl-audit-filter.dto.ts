@@ -1,15 +1,23 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsDate, IsIn, IsOptional, IsString } from 'class-validator';
-import { PaginationDto } from '../../../common/dto/pagination.dto';
+import { ApiPropertyOptional } from "@nestjs/swagger";
+import { Transform, Type } from "class-transformer";
+import { IsBoolean, IsDate, IsIn, IsOptional, IsString } from "class-validator";
+import { PaginationDto } from "../../../common/dto/pagination.dto";
 
 function queryBoolean(value: unknown): boolean | undefined {
-  if (value === undefined || value === null || value === '') return undefined;
-  if (typeof value === 'boolean') return value;
-  return ['true', '1', 'yes', 'on'].includes(String(value).toLowerCase());
+  if (value === undefined || value === null || value === "") return undefined;
+  if (typeof value === "boolean") return value;
+  return ["true", "1", "yes", "on"].includes(String(value).toLowerCase());
 }
 
-function queryBooleanTransform({ obj, key, value }: { obj?: Record<string, unknown>; key: string; value: unknown }): boolean | undefined {
+function queryBooleanTransform({
+  obj,
+  key,
+  value,
+}: {
+  obj?: Record<string, unknown>;
+  key: string;
+  value: unknown;
+}): boolean | undefined {
   return queryBoolean(obj?.[key] ?? value);
 }
 
@@ -28,8 +36,8 @@ export class PnlAuditFilterDto extends PaginationDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsIn(['ok', 'missing_mapping', 'missing_cost', 'partial'])
-  status?: 'ok' | 'missing_mapping' | 'missing_cost' | 'partial';
+  @IsIn(["ok", "missing_mapping", "missing_cost", "partial"])
+  status?: "ok" | "missing_mapping" | "missing_cost" | "partial";
 
   @ApiPropertyOptional()
   @IsOptional()

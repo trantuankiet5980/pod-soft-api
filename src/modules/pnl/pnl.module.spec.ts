@@ -1,7 +1,7 @@
-import { PnlModule } from './pnl.module';
+import { PnlModule } from "./pnl.module";
 
-describe('PnlModule', () => {
-  it('is defined', () => {
+describe("PnlModule", () => {
+  it("is defined", () => {
     expect(PnlModule).toBeDefined();
   });
 });
