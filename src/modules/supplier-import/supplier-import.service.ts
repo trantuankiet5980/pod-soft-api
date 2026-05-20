@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import * as ExcelJS from "exceljs";
+import * as JSZip from "jszip";
 import "multer";
 import { Repository } from "typeorm";
 import { PaginationDto } from "../../common/dto/pagination.dto";
@@ -16,7 +17,6 @@ import { PrintwayParser } from "./parsers/printway.parser";
 import { SupplierParser } from "./parsers/supplier-parser.interface";
 import { SwiftpodParser } from "./parsers/swiftpod.parser";
 import { ZootpopParser } from "./parsers/zootpop.parser";
-import JSZip = require("jszip");
 
 export type SupplierImportMode = "merge" | "replace";
 
