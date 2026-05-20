@@ -5,6 +5,7 @@ import {
 } from "@nestjs/common";
 import { NestFactory, Reflector } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import helmet from "helmet";
 import { AppModule } from "./app.module";
 import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
 
@@ -14,6 +15,8 @@ async function bootstrap() {
     ?.split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
+
+  app.use(helmet());
 
   app.enableCors({
     origin: allowedOrigins?.length ? allowedOrigins : true,
