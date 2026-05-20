@@ -29,6 +29,7 @@ Mỗi khi nhận một yêu cầu, Agent **BẮT BUỘC** thực hiện theo tr�
    c. Chạy: graphify path "<nodeA>" "<nodeB>"     → tìm mối quan hệ giữa 2 thực thể cụ thể
    d. Chỉ mở file src/modules/<tên>/ khi cần xem CHI TIẾT implementation cụ thể
    → KHÔNG đọc toàn bộ src/ — graph trước, source sau (tiết kiệm 70x+ token)
+   ⚠️ graphify-out/ nằm ở ROOT dự án, không phải trong src/
 ```
 
 ### Bước 2 — Phân tích yêu cầu
@@ -158,9 +159,9 @@ Mỗi khi nhận một yêu cầu, Agent **BẮT BUỘC** thực hiện theo tr�
 
 Dự án sử dụng **Graphify** để tạo Knowledge Graph của toàn bộ codebase tại `src/graphify-out/`. Agent **BẮT BUỘC** dùng graph này thay vì đọc thô file source để tiết kiệm token.
 
-### Cấu trúc `src/graphify-out/`
+### Cấu trúc `graphify-out/` (tại ROOT dự án)
 ```
-src/graphify-out/
+graphify-out/           ← nằm ở thư mục gốc, KHÔNG phải trong src/
 ├── graph.json          ← Toàn bộ nodes + edges dạng JSON (dùng cho query/path)
 ├── graph.html          ← Visualize đồ thị (mở bằng browser)
 └── GRAPH_REPORT.md     ← Báo cáo tổng quan: top nodes, communities, architecture
@@ -173,8 +174,8 @@ src/graphify-out/
 | Hỏi về module tổng thể | `graphify query "how does the cash-flow module work?"` |
 | Tìm mối quan hệ 2 class | `graphify path "OrderEntity" "CashFlowService"` |
 | Giải thích 1 node cụ thể | `graphify explain "PnlService"` |
-| Xem tổng quan kiến trúc | Đọc `src/graphify-out/GRAPH_REPORT.md` |
+| Xem tổng quan kiến trúc | Đọc `graphify-out/GRAPH_REPORT.md` |
 
 ### Cập nhật graph sau khi thay đổi code
-- **Tự động**: Git Hooks `post-commit` và `post-checkout` sẽ tự chạy `graphify update src/` sau mỗi commit hoặc pull.
+- **Tự động**: Git Hooks `post-commit` và `post-checkout` sẽ tự chạy `graphify update .` sau mỗi commit hoặc pull.
 - **Thủ công**: `npm run graphify` (nếu cần cập nhật ngay lập tức mà chưa commit).

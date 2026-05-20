@@ -85,7 +85,7 @@ Chạy lệnh sau tại thư mục gốc của dự án:
 npm run graphify
 ```
 
-Lệnh này sẽ phân tích toàn bộ `src/` và tạo ra thư mục `graphify-out/` với:
+Lệnh này (`graphify update .`) sẽ phân tích toàn bộ dự án và tạo ra thư mục **`graphify-out/` tại root** (không phải trong src/) với:
 - `graph.json` — toàn bộ nodes + edges
 - `graph.html` — visualize đồ thị (mở bằng browser)
 - `GRAPH_REPORT.md` — báo cáo tổng quan kiến trúc
