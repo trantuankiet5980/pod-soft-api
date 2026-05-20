@@ -1,4 +1,4 @@
-import { UserRole } from '../../modules/users/entities/user.entity';
+import { UserRole } from "../../modules/users/entities/user.entity";
 
 export interface RequestUser {
   id: number;

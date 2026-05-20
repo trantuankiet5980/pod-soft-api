@@ -1,20 +1,26 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsOptional, IsEnum, MinLength } from 'class-validator';
-import { UserRole } from '../entities/user.entity';
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsEnum,
+  MinLength,
+} from "class-validator";
+import { UserRole } from "../entities/user.entity";
 
 export class CreateUserDto {
-  @ApiProperty({ example: 'johndoe' })
+  @ApiProperty({ example: "johndoe" })
   @IsString()
   @IsNotEmpty()
   username: string;
 
-  @ApiProperty({ example: 'password123' })
+  @ApiProperty({ example: "password123" })
   @IsString()
   @MinLength(6)
   @IsNotEmpty()
   passwordHash: string;
 
-  @ApiPropertyOptional({ example: 'John Doe' })
+  @ApiPropertyOptional({ example: "John Doe" })
   @IsString()
   @IsOptional()
   fullName?: string;

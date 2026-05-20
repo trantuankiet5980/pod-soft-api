@@ -103,6 +103,10 @@ curl -X POST http://localhost:3000/v1/sync/shopify \
   -d '{"updatedAtMin":"2026-05-17T00:00:00.000Z"}'
 ```
 
+Once the application is running, the Swagger UI documentation is available at:
+
+**`http://localhost:8080/v1/docs`**
+
 Manual Teeinblue sync:
 
 ```bash

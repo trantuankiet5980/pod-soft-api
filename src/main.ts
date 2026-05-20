@@ -1,46 +1,57 @@
-import { NestFactory, Reflector } from '@nestjs/core';
-import { AppModule } from './app.module';
-import { ValidationPipe, ClassSerializerInterceptor, VersioningType } from '@nestjs/common';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import {
+  ClassSerializerInterceptor,
+  ValidationPipe,
+  VersioningType,
+} from "@nestjs/common";
+import { NestFactory, Reflector } from "@nestjs/core";
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { AppModule } from "./app.module";
+import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { rawBody: true });
   const allowedOrigins = process.env.ALLOWED_ORIGINS
-    ?.split(',')
+    ?.split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
 
   app.enableCors({
     origin: allowedOrigins?.length ? allowedOrigins : true,
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Shopify-Hmac-Sha256', 'X-Shopify-Topic', 'X-Shopify-Shop-Domain'],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "X-Shopify-Hmac-Sha256",
+      "X-Shopify-Topic",
+      "X-Shopify-Shop-Domain",
+    ],
   });
 
-  app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-
+  app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" });
   app.useGlobalFilters(new HttpExceptionFilter());
 
-  app.useGlobalPipes(new ValidationPipe({
-    whitelist: true,
-    forbidNonWhitelisted: true,
-    transform: true,
-    transformOptions: { enableImplicitConversion: true },
-  }));
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: { enableImplicitConversion: true },
+    }),
+  );
 
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
 
   const config = new DocumentBuilder()
-    .setTitle('OPS Manager API')
-    .setDescription('The API documentation for OPS Manager System')
-    .setVersion('1.0')
+    .setTitle("OPS Manager API")
+    .setDescription("The API documentation for OPS Manager System")
+    .setVersion("1.0")
     .addBearerAuth()
-    .addServer('/v1')
+    .addServer("/v1")
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('v1/docs', app, document, {
+  SwaggerModule.setup("v1/docs", app, document, {
     swaggerOptions: { persistAuthorization: true },
   });
 

@@ -1,13 +1,20 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Order } from './entities/order.entity';
-import { OrderFinance } from './entities/order-finance.entity';
-import { OrderItem } from './entities/order-item.entity';
-import { CreateOrderDto } from './dto/create-order.dto';
-import { UpdateOrderDto } from './dto/update-order.dto';
-import { OrderFilterDto } from './dto/order-filter.dto';
-import { NormalizedOrder, NormalizedOrderItem } from '../integrations/common/platform-adapter.interface';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import {
+  NormalizedOrder,
+  NormalizedOrderItem,
+} from "../integrations/common/platform-adapter.interface";
+import { CreateOrderDto } from "./dto/create-order.dto";
+import { OrderFilterDto } from "./dto/order-filter.dto";
+import { UpdateOrderDto } from "./dto/update-order.dto";
+import { OrderFinance } from "./entities/order-finance.entity";
+import { OrderItem } from "./entities/order-item.entity";
+import { Order } from "./entities/order.entity";
 
 @Injectable()
 export class OrdersService {
@@ -28,31 +35,49 @@ export class OrdersService {
       },
     });
     if (existing) {
-      throw new ConflictException('Order code already exists for this platform');
+      throw new ConflictException(
+        "Order code already exists for this platform",
+      );
     }
     const order = this.orderRepository.create(createOrderDto);
     return this.orderRepository.save(order);
   }
 
   async findAll(filterDto: OrderFilterDto) {
-    const { page = 1, limit = 20, search, platformId, status, startDate, endDate } = filterDto;
-    
-    const query = this.orderRepository.createQueryBuilder('order')
-      .where('order.isDeleted = :isDeleted', { isDeleted: false });
+    const {
+      page = 1,
+      limit = 20,
+      search,
+      platformId,
+      status,
+      startDate,
+      endDate,
+    } = filterDto;
+
+    const query = this.orderRepository
+      .createQueryBuilder("order")
+      .leftJoinAndSelect("order.items", "items")
+      .where("order.isDeleted = :isDeleted", { isDeleted: false });
 
     if (search) {
-      query.andWhere('order.orderCode ILIKE :search OR order.customerName ILIKE :search', { search: `%${search}%` });
+      query.andWhere(
+        "order.orderCode ILIKE :search OR order.customerName ILIKE :search",
+        { search: `%${search}%` },
+      );
     }
-    if (platformId) query.andWhere('order.platformId = :platformId', { platformId });
-    if (status) query.andWhere('order.status = :status', { status });
-    if (startDate) query.andWhere('order.orderDate >= :startDate', { startDate });
-    if (endDate) query.andWhere('order.orderDate <= :endDate', { endDate });
+    if (platformId) {
+      query.andWhere("order.platformId = :platformId", { platformId });
+    }
+    if (status) query.andWhere("order.status = :status", { status });
+    if (startDate) {
+      query.andWhere("order.orderDate >= :startDate", { startDate });
+    }
+    if (endDate) query.andWhere("order.orderDate <= :endDate", { endDate });
 
     const [orders, total] = await query
-      .leftJoinAndSelect('order.items', 'items')
       .skip((page - 1) * limit)
       .take(limit)
-      .orderBy('order.orderDate', 'DESC')
+      .orderBy("order.orderDate", "DESC")
       .getManyAndCount();
 
     return {
@@ -67,7 +92,7 @@ export class OrdersService {
   async findOneOrFail(id: number): Promise<Order> {
     const order = await this.orderRepository.findOne({
       where: { id, isDeleted: false },
-      relations: ['items'],
+      relations: ["items"],
     });
     if (!order) {
       throw new NotFoundException(`Order with ID ${id} not found`);
@@ -91,20 +116,22 @@ export class OrdersService {
   async findByShopifyOrderId(shopifyOrderId: string): Promise<Order | null> {
     return this.orderRepository.findOne({
       where: { shopifyOrderId, isDeleted: false },
-      relations: ['items'],
+      relations: ["items"],
     });
   }
 
-  async findByTeeinblueOrderId(teeinblueOrderId: string): Promise<Order | null> {
+  async findByTeeinblueOrderId(
+    teeinblueOrderId: string,
+  ): Promise<Order | null> {
     return this.orderRepository.findOne({
       where: { teeinblueOrderId, isDeleted: false },
-      relations: ['items'],
+      relations: ["items"],
     });
   }
 
   async upsertShopifyOrder(normalizedOrder: NormalizedOrder): Promise<Order> {
     if (!normalizedOrder.shopifyOrderId) {
-      throw new ConflictException('Shopify order id is required');
+      throw new ConflictException("Shopify order id is required");
     }
 
     let order = await this.findByShopifyOrderId(normalizedOrder.shopifyOrderId);
@@ -130,7 +157,11 @@ export class OrdersService {
       refundTotal: normalizedOrder.refundTotal,
       taxTotal: normalizedOrder.taxTotal,
       orderDate: normalizedOrder.createdAt,
-      status: normalizedOrder.fulfillmentStatus ?? normalizedOrder.financialStatus ?? order.status ?? 'Processing',
+      status:
+        normalizedOrder.fulfillmentStatus ??
+        normalizedOrder.financialStatus ??
+        order.status ??
+        "Processing",
       shopifyUpdatedAt: normalizedOrder.updatedAt,
       lastShopifySyncAt: new Date(),
       rawShopify: normalizedOrder.rawShopify,
@@ -147,7 +178,9 @@ export class OrdersService {
       order = await this.findByShopifyOrderId(normalizedOrder.shopifyOrderId);
     }
     if (!order && normalizedOrder.teeinblueOrderId) {
-      order = await this.findByTeeinblueOrderId(normalizedOrder.teeinblueOrderId);
+      order = await this.findByTeeinblueOrderId(
+        normalizedOrder.teeinblueOrderId,
+      );
     }
     if (!order) {
       order = this.orderRepository.create({
@@ -161,11 +194,13 @@ export class OrdersService {
 
     Object.assign(order, {
       shopifyOrderId: order.shopifyOrderId ?? normalizedOrder.shopifyOrderId,
-      teeinblueOrderId: normalizedOrder.teeinblueOrderId ?? order.teeinblueOrderId,
+      teeinblueOrderId:
+        normalizedOrder.teeinblueOrderId ?? order.teeinblueOrderId,
       orderName: order.orderName ?? normalizedOrder.orderName,
       orderCode: order.orderCode ?? normalizedOrder.orderName,
       financialStatus: order.financialStatus ?? normalizedOrder.financialStatus,
-      fulfillmentStatus: normalizedOrder.fulfillmentStatus ?? order.fulfillmentStatus,
+      fulfillmentStatus:
+        normalizedOrder.fulfillmentStatus ?? order.fulfillmentStatus,
       currency: order.currency ?? normalizedOrder.currency,
       teeinblueUpdatedAt: normalizedOrder.updatedAt,
       lastTeeinblueSyncAt: new Date(),
@@ -178,20 +213,22 @@ export class OrdersService {
   }
 
   async findOrdersNeedingTeeinblue(limit = 50): Promise<Order[]> {
-    return this.orderRepository.createQueryBuilder('order')
-      .leftJoin('order.items', 'items')
-      .where('order.isDeleted = :isDeleted', { isDeleted: false })
-      .andWhere('order.shopifyOrderId IS NOT NULL')
-      .andWhere('(order.teeinblueOrderId IS NULL OR items.supplierSku IS NULL)')
-      .orderBy('order.lastTeeinblueSyncAt', 'ASC', 'NULLS FIRST')
+    return this.orderRepository
+      .createQueryBuilder("order")
+      .leftJoin("order.items", "items")
+      .where("order.isDeleted = :isDeleted", { isDeleted: false })
+      .andWhere("order.shopifyOrderId IS NOT NULL")
+      .andWhere("(order.teeinblueOrderId IS NULL OR items.supplierSku IS NULL)")
+      .orderBy("order.lastTeeinblueSyncAt", "ASC", "NULLS FIRST")
       .take(limit)
       .getMany();
   }
 
   async findOrderIdsBySupplierSku(supplierSku: string): Promise<number[]> {
-    const rows = await this.orderItemRepository.createQueryBuilder('item')
-      .select('DISTINCT item.orderId', 'orderId')
-      .where('item.supplierSku = :supplierSku', { supplierSku })
+    const rows = await this.orderItemRepository
+      .createQueryBuilder("item")
+      .select("DISTINCT item.orderId", "orderId")
+      .where("item.supplierSku = :supplierSku", { supplierSku })
       .getRawMany<{ orderId: number }>();
     return rows.map((row) => Number(row.orderId));
   }
@@ -202,9 +239,12 @@ export class OrdersService {
 
     const orderIds = new Set<number>();
     for (const skuChunk of this.chunkArray(uniqueSkus, 5000)) {
-      const rows = await this.orderItemRepository.createQueryBuilder('item')
-        .select('DISTINCT item.orderId', 'orderId')
-        .where('item.supplierSku IN (:...supplierSkus)', { supplierSkus: skuChunk })
+      const rows = await this.orderItemRepository
+        .createQueryBuilder("item")
+        .select("DISTINCT item.orderId", "orderId")
+        .where("item.supplierSku IN (:...supplierSkus)", {
+          supplierSkus: skuChunk,
+        })
         .getRawMany<{ orderId: number }>();
       rows.forEach((row) => orderIds.add(Number(row.orderId)));
     }
@@ -216,21 +256,28 @@ export class OrdersService {
     await this.findOneOrFail(orderId);
     let finance = await this.financeRepository.findOne({ where: { orderId } });
     if (!finance) {
-      // Create empty finance record if it doesn't exist
       finance = this.financeRepository.create({ orderId });
       await this.financeRepository.save(finance);
     }
     return finance;
   }
 
-  private async upsertShopifyItems(orderId: number, items: NormalizedOrderItem[]): Promise<void> {
+  private async upsertShopifyItems(
+    orderId: number,
+    items: NormalizedOrderItem[],
+  ): Promise<void> {
     for (const item of items) {
       let entity: OrderItem | null = null;
       if (item.shopifyLineItemId) {
-        entity = await this.orderItemRepository.findOne({ where: { shopifyLineItemId: item.shopifyLineItemId } });
+        entity = await this.orderItemRepository.findOne({
+          where: { shopifyLineItemId: item.shopifyLineItemId },
+        });
       }
       if (!entity) {
-        entity = this.orderItemRepository.create({ orderId, shopifyLineItemId: item.shopifyLineItemId });
+        entity = this.orderItemRepository.create({
+          orderId,
+          shopifyLineItemId: item.shopifyLineItemId,
+        });
       }
 
       Object.assign(entity, {
@@ -251,15 +298,20 @@ export class OrdersService {
     }
   }
 
-  private async applyTeeinblueItems(orderId: number, items: NormalizedOrderItem[]): Promise<void> {
+  private async applyTeeinblueItems(
+    orderId: number,
+    items: NormalizedOrderItem[],
+  ): Promise<void> {
     for (const item of items) {
-      const entity = await this.findMatchingTeeinblueItem(orderId, item)
-        ?? this.orderItemRepository.create({ orderId });
+      const entity =
+        (await this.findMatchingTeeinblueItem(orderId, item)) ??
+        this.orderItemRepository.create({ orderId });
 
       Object.assign(entity, {
         orderId,
         shopifyLineItemId: entity.shopifyLineItemId ?? item.shopifyLineItemId,
-        teeinblueLineItemId: item.teeinblueLineItemId ?? entity.teeinblueLineItemId,
+        teeinblueLineItemId:
+          item.teeinblueLineItemId ?? entity.teeinblueLineItemId,
         campaignId: item.campaignId ?? entity.campaignId,
         customizationId: item.customizationId ?? entity.customizationId,
         title: entity.title ?? item.title,
@@ -279,7 +331,10 @@ export class OrdersService {
     }
   }
 
-  private async findMatchingTeeinblueItem(orderId: number, item: NormalizedOrderItem): Promise<OrderItem | null> {
+  private async findMatchingTeeinblueItem(
+    orderId: number,
+    item: NormalizedOrderItem,
+  ): Promise<OrderItem | null> {
     if (item.teeinblueLineItemId) {
       const byTeeinblueLineId = await this.orderItemRepository.findOne({
         where: { orderId, teeinblueLineItemId: item.teeinblueLineItemId },
@@ -295,18 +350,27 @@ export class OrdersService {
     }
 
     if (item.platformSku && item.customizationId) {
-      const byPlatformSkuAndCustomization = await this.orderItemRepository.findOne({
-        where: { orderId, platformSku: item.platformSku, customizationId: item.customizationId },
-      });
+      const byPlatformSkuAndCustomization =
+        await this.orderItemRepository.findOne({
+          where: {
+            orderId,
+            platformSku: item.platformSku,
+            customizationId: item.customizationId,
+          },
+        });
       if (byPlatformSkuAndCustomization) return byPlatformSkuAndCustomization;
     }
 
     const sku = item.platformSku ?? item.teeinblueSku ?? item.supplierSku;
     if (!sku) return null;
 
-    return this.orderItemRepository.createQueryBuilder('item')
-      .where('item.orderId = :orderId', { orderId })
-      .andWhere('(item.shopifySku = :sku OR item.platformSku = :sku OR item.teeinblueSku = :sku OR item.supplierSku = :sku)', { sku })
+    return this.orderItemRepository
+      .createQueryBuilder("item")
+      .where("item.orderId = :orderId", { orderId })
+      .andWhere(
+        "(item.shopifySku = :sku OR item.platformSku = :sku OR item.teeinblueSku = :sku OR item.supplierSku = :sku)",
+        { sku },
+      )
       .getOne();
   }
 

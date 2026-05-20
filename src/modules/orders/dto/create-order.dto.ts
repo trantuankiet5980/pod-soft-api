@@ -1,6 +1,12 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsInt, IsOptional, IsNumber } from 'class-validator';
-import { Type } from 'class-transformer';
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import {
+  IsString,
+  IsNotEmpty,
+  IsInt,
+  IsOptional,
+  IsNumber,
+} from "class-validator";
+import { Type } from "class-transformer";
 
 export class CreateOrderDto {
   @ApiPropertyOptional({ example: 1 })
@@ -8,17 +14,17 @@ export class CreateOrderDto {
   @IsOptional()
   platformId?: number;
 
-  @ApiProperty({ example: 'ORD-123' })
+  @ApiProperty({ example: "ORD-123" })
   @IsString()
   @IsNotEmpty()
   orderCode: string;
 
-  @ApiProperty({ example: '2025-01-01' })
+  @ApiProperty({ example: "2025-01-01" })
   @Type(() => Date)
   @IsNotEmpty()
   orderDate: Date;
 
-  @ApiPropertyOptional({ example: 'John Doe' })
+  @ApiPropertyOptional({ example: "John Doe" })
   @IsString()
   @IsOptional()
   customerName?: string;
@@ -28,7 +34,7 @@ export class CreateOrderDto {
   @IsOptional()
   totalRevenue?: number;
 
-  @ApiPropertyOptional({ example: 'Processing' })
+  @ApiPropertyOptional({ example: "Processing" })
   @IsString()
   @IsOptional()
   status?: string;

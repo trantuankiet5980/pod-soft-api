@@ -1,13 +1,20 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, DeleteDateColumn, OneToMany } from 'typeorm';
-import { ActivityLog } from './activity-log.entity';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  DeleteDateColumn,
+  OneToMany,
+} from "typeorm";
+import { ActivityLog } from "./activity-log.entity";
 
 export enum UserRole {
-  ADMIN = 'Admin',
-  MANAGER = 'Manager',
-  EMPLOYEE = 'Employee',
+  ADMIN = "Admin",
+  MANAGER = "Manager",
+  EMPLOYEE = "Employee",
 }
 
-@Entity('users')
+@Entity("users")
 export class User {
   @PrimaryGeneratedColumn()
   id: number;
@@ -15,22 +22,22 @@ export class User {
   @Column({ unique: true, length: 50 })
   username: string;
 
-  @Column({ name: 'password_hash', type: 'text', select: false })
+  @Column({ name: "password_hash", type: "text", select: false })
   passwordHash: string;
 
-  @Column({ name: 'full_name', length: 100, nullable: true })
+  @Column({ name: "full_name", length: 100, nullable: true })
   fullName: string;
 
-  @Column({ type: 'varchar', length: 20, nullable: true })
+  @Column({ type: "varchar", length: 20, nullable: true })
   role: UserRole;
 
-  @Column({ name: 'is_deleted', default: false })
+  @Column({ name: "is_deleted", default: false })
   isDeleted: boolean;
 
-  @DeleteDateColumn({ name: 'deleted_at' })
+  @DeleteDateColumn({ name: "deleted_at" })
   deletedAt: Date;
 
-  @CreateDateColumn({ name: 'created_at' })
+  @CreateDateColumn({ name: "created_at" })
   createdAt: Date;
 
   @OneToMany(() => ActivityLog, (log) => log.user)
