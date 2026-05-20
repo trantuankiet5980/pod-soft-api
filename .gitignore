@@ -35,3 +35,6 @@ Thumbs.db
 # Misc
 .npm
 NhaCung/
+
+# Graphify Knowledge Graph (auto-generated, do not commit)
+graphify-out/
