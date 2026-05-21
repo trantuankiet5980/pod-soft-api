@@ -12,14 +12,14 @@ interface RawPlannerTask {
   assignments?: Record<
     string,
     | {
-        assignedDateTime?: string;
-        assignedBy?: {
-          user?: {
-            id?: string;
-            displayName?: string | null;
-          };
+      assignedDateTime?: string;
+      assignedBy?: {
+        user?: {
+          id?: string;
+          displayName?: string | null;
         };
-      }
+      };
+    }
     | null
     | undefined
   >;
@@ -249,12 +249,12 @@ interface CacheEntry<T> {
 }
 
 const CACHE_TTL = {
-  CHANNELS: 5 * 60 * 1000,
-  TABS: 5 * 60 * 1000,
-  USERS: 30 * 60 * 1000,
-  TASK_DETAILS: 30 * 1000,
-  PLAN_DETAILS: 5 * 60 * 1000,
-  COVER_URL: 15 * 60 * 1000,
+  CHANNELS: 1 * 60 * 1000,
+  TABS: 1 * 60 * 1000,
+  USERS: 10 * 60 * 1000,
+  TASK_DETAILS: 1 * 1000,
+  PLAN_DETAILS: 1 * 60 * 1000,
+  COVER_URL: 1 * 60 * 1000,
 };
 
 // ── Stage classification helpers ──
@@ -321,7 +321,7 @@ export class TeamsService {
   >();
   private readonly coverUrlCache = new Map<string, CacheEntry<string | null>>();
 
-  constructor(private readonly configService: ConfigService) {}
+  constructor(private readonly configService: ConfigService) { }
 
   // ── Token Management ──
 
@@ -818,9 +818,9 @@ export class TeamsService {
           if (refs.length > 0) {
             let bestRef:
               | [
-                  string,
-                  { alias?: string; type?: string; previewPriority?: string },
-                ]
+                string,
+                { alias?: string; type?: string; previewPriority?: string },
+              ]
               | null = null;
             for (const r of refs) {
               const val = r[1];
@@ -1116,9 +1116,9 @@ export class TeamsService {
             };
             const existingWeight = staff.mainCurrentTask
               ? priorityWeight(
-                  allCards.find((c) => c.id === staff.mainCurrentTask!.id)
-                    ?.priority || null,
-                )
+                allCards.find((c) => c.id === staff.mainCurrentTask!.id)
+                  ?.priority || null,
+              )
               : -1;
             const cardWeight = priorityWeight(card.priority);
 
