@@ -4,8 +4,6 @@
 // Triggered by: GitLab CI on every Merge Request
 // =============================================================================
 
-const { execFileSync } = require("child_process");
-const fs = require("fs");
 const { danger, warn, fail, message, markdown } = require("danger");
 
 // ---------------------------------------------------------------------------
@@ -35,32 +33,6 @@ async function getAddedLines(filePath) {
   }
 }
 
-function getCurrentFileContent(filePath) {
-  try {
-    return fs.readFileSync(filePath, "utf8");
-  } catch (_) {
-    try {
-      return execFileSync("git", ["show", `HEAD:${filePath}`], {
-        encoding: "utf8",
-      });
-    } catch (_) {
-      return "";
-    }
-  }
-}
-
-function dangerFail(category, title, detail, reference) {
-  const refLine = reference ? `\n> Reference: ${reference}` : "";
-  fail(`**[${category}] ${title}**\n${detail}${refLine}`);
-}
-
-function isIntentionalNullableLookup(line) {
-  return (
-    /\bfindOne(By)?\s*\(/.test(line) &&
-    /\b(existing|entity|finance|by[A-Z]\w*)\b|return this\./.test(line)
-  );
-}
-
 // Rule 0.2 — MR title must follow Conventional Commits format
 const conventionalCommitRegex =
   /^(feat|fix|refactor|style|docs|chore|test|perf|ci|build|revert)(\([a-z0-9-]+\))?!?: .+/i;
@@ -84,10 +56,9 @@ if (danger.gitlab) {
 // ---------------------------------------------------------------------------
 // RULE 3 — PR size warning (> 1000 lines changed)
 // ---------------------------------------------------------------------------
-const totalChanges =
-  danger.gitlab && danger.gitlab.mr && danger.gitlab.mr.changes_count
-    ? parseInt(danger.gitlab.mr.changes_count, 10)
-    : 0;
+const totalChanges = danger.gitlab.mr.changes_count
+  ? parseInt(danger.gitlab.mr.changes_count, 10)
+  : 0;
 
 if (totalChanges > 1000) {
   warn(
@@ -102,11 +73,7 @@ if (totalChanges > 1000) {
 // RULE 4 — New src files must have a matching *.spec.ts test file
 // ---------------------------------------------------------------------------
 const newSrcFiles = CREATED_FILES.filter(
-  (f) =>
-    f.startsWith("src/") &&
-    f.endsWith(".ts") &&
-    !f.endsWith(".spec.ts") &&
-    !f.includes("/migrations/")
+  (f) => f.startsWith("src/") && f.endsWith(".ts") && !f.endsWith(".spec.ts")
 );
 
 newSrcFiles.forEach((f) => {
@@ -127,7 +94,8 @@ newSrcFiles.forEach((f) => {
 // ---------------------------------------------------------------------------
 (async () => {
   for (const file of controllerFiles) {
-    const content = getCurrentFileContent(file);
+    const addedLines = await getAddedLines(file);
+    const content = addedLines.join("\n");
 
     const checks = [
       {
@@ -240,21 +208,13 @@ newSrcFiles.forEach((f) => {
   // ---------------------------------------------------------------------------
   for (const file of serviceFiles) {
     const addedLines = await getAddedLines(file);
-    const addedContent = addedLines.join("\n");
-    const currentContent = getCurrentFileContent(file);
-    const findOneLines = addedLines.filter((line) =>
-      /\bfindOne(By)?\s*\(/.test(line)
-    );
-    const onlyNullableLookups =
-      findOneLines.length > 0 &&
-      findOneLines.every((line) => isIntentionalNullableLookup(line));
+    const content = addedLines.join("\n");
 
     if (
-      addedContent &&
-      findOneLines.length > 0 &&
-      !onlyNullableLookups &&
-      !currentContent.includes("NotFoundException") &&
-      !currentContent.includes("findOneOrFail")
+      content &&
+      (content.includes("findOne(") || content.includes("findOneBy(")) &&
+      !content.includes("NotFoundException") &&
+      !content.includes("findOneOrFail")
     ) {
       warn(
         `**[MR-008] Service \`${file}\` may not handle not-found cases properly.**\n\n` +

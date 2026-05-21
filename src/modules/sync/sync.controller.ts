@@ -44,8 +44,8 @@ class FullReconcileBodyDto {
   mode?: "created" | "updated";
 }
 
-@ApiTags("sync")
-@ApiBearerAuth()
+@ApiBearerAuth() // Swagger bearer auth for protected sync endpoints.
+@ApiTags("sync") // Swagger tag for sync endpoints.
 @Controller("sync")
 export class SyncController {
   constructor(private readonly syncService: SyncService) {}
