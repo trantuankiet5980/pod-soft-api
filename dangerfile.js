@@ -33,6 +33,11 @@ async function getAddedLines(filePath) {
   }
 }
 
+function dangerFail(category, title, detail, reference) {
+  const refLine = reference ? `\n> Reference: ${reference}` : "";
+  fail(`**[${category}] ${title}**\n${detail}${refLine}`);
+}
+
 // Rule 0.2 — MR title must follow Conventional Commits format
 const conventionalCommitRegex =
   /^(feat|fix|refactor|style|docs|chore|test|perf|ci|build|revert)(\([a-z0-9-]+\))?!?: .+/i;
@@ -56,9 +61,10 @@ if (danger.gitlab) {
 // ---------------------------------------------------------------------------
 // RULE 3 — PR size warning (> 1000 lines changed)
 // ---------------------------------------------------------------------------
-const totalChanges = danger.gitlab.mr.changes_count
-  ? parseInt(danger.gitlab.mr.changes_count, 10)
-  : 0;
+const totalChanges =
+  danger.gitlab && danger.gitlab.mr && danger.gitlab.mr.changes_count
+    ? parseInt(danger.gitlab.mr.changes_count, 10)
+    : 0;
 
 if (totalChanges > 1000) {
   warn(

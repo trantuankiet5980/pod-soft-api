@@ -34,12 +34,17 @@ describe("normalizeTeeinblueOrder", () => {
       ],
     });
 
+    expect(normalized.platformCode).toBe("teeinblue");
+    expect(normalized.platformOrderId).toBe("987");
+    expect(normalized.platformOrderName).toBe("#1001");
     expect(normalized.shopifyOrderId).toBe("123");
     expect(normalized.teeinblueOrderId).toBe("987");
     expect(normalized.items[0]).toMatchObject({
+      platformLineItemId: "555",
       shopifyLineItemId: "555",
       supplierSku: "BCCS3W0XS",
       platformSku: "wfu_905940_7613088",
+      productImageUrl: "https://design.example/thumb.png",
       designUrl: "https://design.example/file.png",
       thumbnailUrl: "https://design.example/thumb.png",
     });

@@ -1,6 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import axios, { AxiosInstance, InternalAxiosRequestConfig } from "axios";
+import axios, {
+  AxiosInstance,
+  AxiosResponse,
+  InternalAxiosRequestConfig,
+} from "axios";
 import { ApiRetryService } from "../common/api-retry.service";
 import { normalizeShopifyOrder } from "./shopify-normalizer";
 import {
@@ -14,6 +18,14 @@ interface ShopifyClientCredentialsResponse {
   expires_in?: number;
   scope?: string;
   token_type?: string;
+}
+
+export interface ShopifyListOrdersOptions {
+  updatedAtMin?: Date;
+  updatedAtMax?: Date;
+  createdAtMin?: Date;
+  createdAtMax?: Date;
+  limit?: number;
 }
 
 @Injectable()
@@ -60,23 +72,28 @@ export class ShopifyService {
     );
   }
 
-  async listOrders(updatedAtMin?: Date, limit = 50): Promise<ShopifyOrder[]> {
+  async listOrders(
+    options: ShopifyListOrdersOptions = {},
+  ): Promise<ShopifyOrder[]> {
     return this.apiRetryService.execute("Shopify list orders", async () => {
       const fetchByFinancialStatus = async (financialStatus: string) => {
-        const response = await this.client.get<ShopifyOrdersResponse>(
-          "/orders.json",
-          {
-            params: {
-              status: "any",
-              financial_status: financialStatus,
-              limit,
-              ...(updatedAtMin
-                ? { updated_at_min: updatedAtMin.toISOString() }
-                : {}),
+        const orders: ShopifyOrder[] = [];
+        let pageInfo: string | undefined;
+
+        do {
+          const response = await this.client.get<ShopifyOrdersResponse>(
+            "/orders.json",
+            {
+              params: pageInfo
+                ? { limit: options.limit ?? 250, page_info: pageInfo }
+                : this.buildListOrderParams(financialStatus, options),
             },
-          },
-        );
-        return response.data.orders ?? [];
+          );
+          orders.push(...(response.data.orders ?? []));
+          pageInfo = this.getNextPageInfo(response);
+        } while (pageInfo);
+
+        return orders;
       };
 
       const orders = [
@@ -110,6 +127,44 @@ export class ShopifyService {
     const token = await this.getValidAccessToken();
     config.headers.set("X-Shopify-Access-Token", token);
     return config;
+  }
+
+  private buildListOrderParams(
+    financialStatus: string,
+    options: ShopifyListOrdersOptions,
+  ): Record<string, string | number> {
+    return {
+      status: "any",
+      financial_status: financialStatus,
+      limit: options.limit ?? 250,
+      ...(options.updatedAtMin
+        ? { updated_at_min: options.updatedAtMin.toISOString() }
+        : {}),
+      ...(options.updatedAtMax
+        ? { updated_at_max: options.updatedAtMax.toISOString() }
+        : {}),
+      ...(options.createdAtMin
+        ? { created_at_min: options.createdAtMin.toISOString() }
+        : {}),
+      ...(options.createdAtMax
+        ? { created_at_max: options.createdAtMax.toISOString() }
+        : {}),
+    };
+  }
+
+  private getNextPageInfo(
+    response: AxiosResponse<ShopifyOrdersResponse>,
+  ): string | undefined {
+    const linkHeader = response.headers.link;
+    if (typeof linkHeader !== "string") return undefined;
+
+    const nextLink = linkHeader
+      .split(",")
+      .find((part) => part.includes('rel="next"'));
+    const href = nextLink?.match(/<([^>]+)>/)?.[1];
+    if (!href) return undefined;
+
+    return new URL(href).searchParams.get("page_info") ?? undefined;
   }
 
   private async getValidAccessToken(): Promise<string> {

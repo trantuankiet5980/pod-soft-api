@@ -17,6 +17,7 @@ export interface ShopifyLineItem {
   product_id?: number | string;
   variant_id?: number | string;
   properties?: ShopifyProperty[];
+  image?: { src?: string };
   discount_allocations?: ShopifyDiscountAllocation[];
 }
 
@@ -46,8 +47,10 @@ export interface ShopifyFulfillment {
 export interface ShopifyOrder {
   id: number | string;
   name?: string;
+  order_number?: number | string;
   created_at?: string;
   updated_at?: string;
+  processed_at?: string;
   financial_status?: string;
   fulfillment_status?: string;
   currency?: string;
@@ -60,6 +63,27 @@ export interface ShopifyOrder {
   refunds?: ShopifyRefund[];
   fulfillments?: ShopifyFulfillment[];
   line_items?: ShopifyLineItem[];
+  customer?: {
+    first_name?: string;
+    last_name?: string;
+    email?: string;
+  };
+  shipping_address?: {
+    address1?: string;
+    address2?: string;
+    city?: string;
+    province_code?: string;
+    province?: string;
+    zip?: string;
+    country_code?: string;
+    country?: string;
+  };
+  cancelled_at?: string | null;
+  cancel_reason?: string;
+  test?: boolean | string;
+  tags?: string;
+  note?: string;
+  source_name?: string;
 }
 
 export interface ShopifyOrdersResponse {

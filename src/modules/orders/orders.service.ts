@@ -15,6 +15,7 @@ import { UpdateOrderDto } from "./dto/update-order.dto";
 import { OrderFinance } from "./entities/order-finance.entity";
 import { OrderItem } from "./entities/order-item.entity";
 import { Order } from "./entities/order.entity";
+import { Platform } from "../platforms/entities/platform.entity";
 
 @Injectable()
 export class OrdersService {
@@ -25,6 +26,8 @@ export class OrdersService {
     private readonly financeRepository: Repository<OrderFinance>,
     @InjectRepository(OrderItem)
     private readonly orderItemRepository: Repository<OrderItem>,
+    @InjectRepository(Platform)
+    private readonly platformRepository: Repository<Platform>,
   ) {}
 
   async create(createOrderDto: CreateOrderDto): Promise<Order> {
@@ -56,12 +59,25 @@ export class OrdersService {
 
     const query = this.orderRepository
       .createQueryBuilder("order")
+      .leftJoinAndSelect("order.platform", "platform")
       .leftJoinAndSelect("order.items", "items")
       .where("order.isDeleted = :isDeleted", { isDeleted: false });
 
     if (search) {
       query.andWhere(
-        "order.orderCode ILIKE :search OR order.customerName ILIKE :search",
+        `(
+          order.orderCode ILIKE :search
+          OR order.orderName ILIKE :search
+          OR order.platformOrderId ILIKE :search
+          OR order.shopifyOrderId ILIKE :search
+          OR order.teeinblueOrderId ILIKE :search
+          OR order.customerName ILIKE :search
+          OR items.title ILIKE :search
+          OR items.platformSku ILIKE :search
+          OR items.shopifySku ILIKE :search
+          OR items.teeinblueSku ILIKE :search
+          OR items.supplierSku ILIKE :search
+        )`,
         { search: `%${search}%` },
       );
     }
@@ -134,9 +150,16 @@ export class OrdersService {
       throw new ConflictException("Shopify order id is required");
     }
 
+    const platformId = await this.findOrCreatePlatformId(
+      normalizedOrder.platformName,
+    );
     let order = await this.findByShopifyOrderId(normalizedOrder.shopifyOrderId);
     if (!order) {
       order = this.orderRepository.create({
+        platformId,
+        platformCode: normalizedOrder.platformCode,
+        platformOrderId: normalizedOrder.platformOrderId,
+        platformOrderName: normalizedOrder.platformOrderName,
         shopifyOrderId: normalizedOrder.shopifyOrderId,
         orderCode: normalizedOrder.orderName,
         orderDate: normalizedOrder.createdAt,
@@ -144,8 +167,14 @@ export class OrdersService {
     }
 
     Object.assign(order, {
+      platformId,
+      platformCode: normalizedOrder.platformCode,
+      platformOrderId: normalizedOrder.platformOrderId,
+      platformOrderName: normalizedOrder.platformOrderName,
       orderCode: normalizedOrder.orderName,
       orderName: normalizedOrder.orderName,
+      customerName: normalizedOrder.customerName ?? order.customerName,
+      shippingAddress: normalizedOrder.shippingAddress ?? order.shippingAddress,
       financialStatus: normalizedOrder.financialStatus,
       fulfillmentStatus: normalizedOrder.fulfillmentStatus,
       currency: normalizedOrder.currency,
@@ -157,11 +186,10 @@ export class OrdersService {
       refundTotal: normalizedOrder.refundTotal,
       taxTotal: normalizedOrder.taxTotal,
       orderDate: normalizedOrder.createdAt,
-      status:
-        normalizedOrder.fulfillmentStatus ??
-        normalizedOrder.financialStatus ??
-        order.status ??
-        "Processing",
+      status: this.deriveOrderStatus(order, normalizedOrder),
+      platformUpdatedAt: normalizedOrder.updatedAt,
+      lastPlatformSyncAt: new Date(),
+      rawPlatform: normalizedOrder.rawPlatform,
       shopifyUpdatedAt: normalizedOrder.updatedAt,
       lastShopifySyncAt: new Date(),
       rawShopify: normalizedOrder.rawShopify,
@@ -183,7 +211,14 @@ export class OrdersService {
       );
     }
     if (!order) {
+      const platformId = await this.findOrCreatePlatformId(
+        normalizedOrder.platformName,
+      );
       order = this.orderRepository.create({
+        platformId,
+        platformCode: normalizedOrder.platformCode,
+        platformOrderId: normalizedOrder.platformOrderId,
+        platformOrderName: normalizedOrder.platformOrderName,
         shopifyOrderId: normalizedOrder.shopifyOrderId,
         teeinblueOrderId: normalizedOrder.teeinblueOrderId,
         orderCode: normalizedOrder.orderName,
@@ -196,12 +231,20 @@ export class OrdersService {
       shopifyOrderId: order.shopifyOrderId ?? normalizedOrder.shopifyOrderId,
       teeinblueOrderId:
         normalizedOrder.teeinblueOrderId ?? order.teeinblueOrderId,
+      platformCode: order.platformCode ?? normalizedOrder.platformCode,
+      platformOrderId: order.platformOrderId ?? normalizedOrder.platformOrderId,
+      platformOrderName:
+        order.platformOrderName ?? normalizedOrder.platformOrderName,
       orderName: order.orderName ?? normalizedOrder.orderName,
       orderCode: order.orderCode ?? normalizedOrder.orderName,
       financialStatus: order.financialStatus ?? normalizedOrder.financialStatus,
       fulfillmentStatus:
         normalizedOrder.fulfillmentStatus ?? order.fulfillmentStatus,
       currency: order.currency ?? normalizedOrder.currency,
+      status: this.deriveOrderStatus(order, normalizedOrder, true),
+      platformUpdatedAt: order.platformUpdatedAt ?? normalizedOrder.updatedAt,
+      lastPlatformSyncAt: order.lastPlatformSyncAt ?? new Date(),
+      rawPlatform: order.rawPlatform ?? normalizedOrder.rawPlatform,
       teeinblueUpdatedAt: normalizedOrder.updatedAt,
       lastTeeinblueSyncAt: new Date(),
       rawTeeinblue: normalizedOrder.rawTeeinblue,
@@ -273,15 +316,23 @@ export class OrdersService {
           where: { shopifyLineItemId: item.shopifyLineItemId },
         });
       }
+      if (!entity && item.platformLineItemId) {
+        entity = await this.orderItemRepository.findOne({
+          where: { orderId, platformLineItemId: item.platformLineItemId },
+        });
+      }
       if (!entity) {
         entity = this.orderItemRepository.create({
           orderId,
+          platformLineItemId: item.platformLineItemId,
           shopifyLineItemId: item.shopifyLineItemId,
         });
       }
 
       Object.assign(entity, {
         orderId,
+        platformLineItemId:
+          item.platformLineItemId ?? entity.platformLineItemId,
         shopifyLineItemId: item.shopifyLineItemId ?? entity.shopifyLineItemId,
         title: item.title ?? entity.title,
         quantity: item.quantity,
@@ -289,8 +340,10 @@ export class OrdersService {
         shopifySku: item.shopifySku ?? entity.shopifySku,
         platformSku: item.platformSku ?? entity.platformSku,
         variantId: item.variantId ?? entity.variantId,
+        productImageUrl: item.productImageUrl ?? entity.productImageUrl,
         discountAllocated: item.discountAllocated ?? 0,
         refundAllocated: item.refundAllocated ?? 0,
+        rawPlatform: item.rawPlatform ?? entity.rawPlatform,
         rawShopify: item.rawShopify,
       });
 
@@ -309,6 +362,8 @@ export class OrdersService {
 
       Object.assign(entity, {
         orderId,
+        platformLineItemId:
+          entity.platformLineItemId ?? item.platformLineItemId,
         shopifyLineItemId: entity.shopifyLineItemId ?? item.shopifyLineItemId,
         teeinblueLineItemId:
           item.teeinblueLineItemId ?? entity.teeinblueLineItemId,
@@ -322,8 +377,10 @@ export class OrdersService {
         variantId: item.variantId ?? entity.variantId,
         color: item.color ?? entity.color,
         size: item.size ?? entity.size,
+        productImageUrl: item.productImageUrl ?? entity.productImageUrl,
         designUrl: item.designUrl ?? entity.designUrl,
         thumbnailUrl: item.thumbnailUrl ?? entity.thumbnailUrl,
+        rawPlatform: entity.rawPlatform ?? item.rawPlatform,
         rawTeeinblue: item.rawTeeinblue,
       });
 
@@ -349,6 +406,13 @@ export class OrdersService {
       if (byShopifyLineId) return byShopifyLineId;
     }
 
+    if (item.platformLineItemId) {
+      const byPlatformLineId = await this.orderItemRepository.findOne({
+        where: { orderId, platformLineItemId: item.platformLineItemId },
+      });
+      if (byPlatformLineId) return byPlatformLineId;
+    }
+
     if (item.platformSku && item.customizationId) {
       const byPlatformSkuAndCustomization =
         await this.orderItemRepository.findOne({
@@ -372,6 +436,54 @@ export class OrdersService {
         { sku },
       )
       .getOne();
+  }
+
+  private async findOrCreatePlatformId(platformName: string): Promise<number> {
+    const existing = await this.platformRepository.findOne({
+      where: { platformName },
+    });
+    if (existing) return existing.id;
+
+    const platform = this.platformRepository.create({ platformName });
+    return (await this.platformRepository.save(platform)).id;
+  }
+
+  private deriveOrderStatus(
+    order: Order,
+    normalizedOrder: NormalizedOrder,
+    teeinblueMatched = false,
+  ): string {
+    const financialStatus = normalizedOrder.financialStatus?.toLowerCase();
+    const fulfillmentStatus = normalizedOrder.fulfillmentStatus?.toLowerCase();
+    const raw = normalizedOrder.rawPlatform ?? normalizedOrder.rawShopify ?? {};
+
+    if (raw.cancelled_at) return "Cancelled";
+    if (financialStatus === "refunded") return "Refunded";
+    if (fulfillmentStatus === "fulfilled" || fulfillmentStatus === "shipped") {
+      return "Fulfilled";
+    }
+    if (
+      teeinblueMatched ||
+      normalizedOrder.teeinblueOrderId ||
+      order.teeinblueOrderId
+    ) {
+      return "Ready To Fulfill";
+    }
+    if (financialStatus === "paid" || financialStatus === "partially_paid") {
+      return "Awaiting Teeinblue";
+    }
+    return this.titleStatus(
+      normalizedOrder.fulfillmentStatus ??
+        normalizedOrder.financialStatus ??
+        order.status ??
+        "Processing",
+    );
+  }
+
+  private titleStatus(value: string): string {
+    return value
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (letter) => letter.toUpperCase());
   }
 
   private chunkArray<T>(items: T[], size: number): T[][] {

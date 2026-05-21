@@ -18,6 +18,29 @@ import { SyncState } from "./entities/sync-state.entity";
 const SHOPIFY_BACKUP_STATE = "shopify_backup";
 const TEEINBLUE_STATE = "teeinblue_list";
 
+export interface ShopifySyncSummary {
+  synced: number;
+  enqueuedTeeinblue: number;
+  skippedTeeinblue: number;
+}
+
+export interface TeeinblueSyncSummary {
+  listed: number;
+  detailed: number;
+  pendingProcessed: number;
+}
+
+export interface FullReconcileSummary {
+  shopify: ShopifySyncSummary;
+  teeinblue: TeeinblueSyncSummary;
+}
+
+interface ReconcileRangeOptions {
+  startDate: Date;
+  endDate: Date;
+  mode: "created" | "updated";
+}
+
 @Injectable()
 export class SyncService {
   // Optional sync queue lookups intentionally do not throw NotFoundException.
@@ -35,14 +58,21 @@ export class SyncService {
     private readonly syncRequestRepository: Repository<SyncRequest>,
   ) {}
 
-  async syncShopify(updatedAtMin?: Date): Promise<{
-    synced: number;
-    enqueuedTeeinblue: number;
-    skippedTeeinblue: number;
-  }> {
+  async syncShopify(updatedAtMin?: Date): Promise<ShopifySyncSummary> {
     const fallbackUpdatedAtMin =
       updatedAtMin ?? (await this.getBackupUpdatedAtMin());
-    const orders = await this.shopifyService.listOrders(fallbackUpdatedAtMin);
+    const orders = await this.shopifyService.listOrders({
+      updatedAtMin: fallbackUpdatedAtMin,
+    });
+    const result = await this.importShopifyOrders(orders);
+
+    await this.updateSyncState(SHOPIFY_BACKUP_STATE, new Date(), null);
+    return result;
+  }
+
+  private async importShopifyOrders(
+    orders: Awaited<ReturnType<ShopifyService["listOrders"]>>,
+  ): Promise<ShopifySyncSummary> {
     let synced = 0;
     let enqueuedTeeinblue = 0;
     let skippedTeeinblue = 0;
@@ -63,7 +93,6 @@ export class SyncService {
       }
     }
 
-    await this.updateSyncState(SHOPIFY_BACKUP_STATE, new Date(), null);
     return { synced, enqueuedTeeinblue, skippedTeeinblue };
   }
 
@@ -87,11 +116,7 @@ export class SyncService {
     return { orderId: order.id, synced: true, enqueuedTeeinblue: true };
   }
 
-  async syncTeeinblue(): Promise<{
-    listed: number;
-    detailed: number;
-    pendingProcessed: number;
-  }> {
+  async syncTeeinblue(): Promise<TeeinblueSyncSummary> {
     const summaries = await this.teeinblueService.listOrders(50);
     const detailConcurrency =
       this.configService.get<number>("teeinblue.detailConcurrency") ?? 3;
@@ -192,16 +217,27 @@ export class SyncService {
     );
   }
 
-  async fullReconcile(days = 7): Promise<{
-    shopify: {
-      synced: number;
-      enqueuedTeeinblue: number;
-      skippedTeeinblue: number;
-    };
-    teeinblue: { listed: number; detailed: number; pendingProcessed: number };
-  }> {
+  async fullReconcile(days = 7): Promise<FullReconcileSummary> {
     const updatedAtMin = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
     const shopify = await this.syncShopify(updatedAtMin);
+    const teeinblue = await this.syncTeeinblue();
+    return { shopify, teeinblue };
+  }
+
+  async reconcileRange(
+    options: ReconcileRangeOptions,
+  ): Promise<FullReconcileSummary> {
+    const shopifyOrders =
+      options.mode === "updated"
+        ? await this.shopifyService.listOrders({
+            updatedAtMin: options.startDate,
+            updatedAtMax: options.endDate,
+          })
+        : await this.shopifyService.listOrders({
+            createdAtMin: options.startDate,
+            createdAtMax: options.endDate,
+          });
+    const shopify = await this.importShopifyOrders(shopifyOrders);
     const teeinblue = await this.syncTeeinblue();
     return { shopify, teeinblue };
   }
