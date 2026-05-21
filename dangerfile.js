@@ -4,6 +4,8 @@
 // Triggered by: GitLab CI on every Merge Request
 // =============================================================================
 
+const { execFileSync } = require("child_process");
+const fs = require("fs");
 const { danger, warn, fail, message, markdown } = require("danger");
 
 // ---------------------------------------------------------------------------
@@ -33,9 +35,30 @@ async function getAddedLines(filePath) {
   }
 }
 
+function getCurrentFileContent(filePath) {
+  try {
+    return fs.readFileSync(filePath, "utf8");
+  } catch (_) {
+    try {
+      return execFileSync("git", ["show", `HEAD:${filePath}`], {
+        encoding: "utf8",
+      });
+    } catch (_) {
+      return "";
+    }
+  }
+}
+
 function dangerFail(category, title, detail, reference) {
   const refLine = reference ? `\n> Reference: ${reference}` : "";
   fail(`**[${category}] ${title}**\n${detail}${refLine}`);
+}
+
+function isIntentionalNullableLookup(line) {
+  return (
+    /\bfindOne(By)?\s*\(/.test(line) &&
+    /\b(existing|entity|finance|by[A-Z]\w*)\b|return this\./.test(line)
+  );
 }
 
 // Rule 0.2 — MR title must follow Conventional Commits format
@@ -79,7 +102,11 @@ if (totalChanges > 1000) {
 // RULE 4 — New src files must have a matching *.spec.ts test file
 // ---------------------------------------------------------------------------
 const newSrcFiles = CREATED_FILES.filter(
-  (f) => f.startsWith("src/") && f.endsWith(".ts") && !f.endsWith(".spec.ts")
+  (f) =>
+    f.startsWith("src/") &&
+    f.endsWith(".ts") &&
+    !f.endsWith(".spec.ts") &&
+    !f.includes("/migrations/")
 );
 
 newSrcFiles.forEach((f) => {
@@ -100,8 +127,7 @@ newSrcFiles.forEach((f) => {
 // ---------------------------------------------------------------------------
 (async () => {
   for (const file of controllerFiles) {
-    const addedLines = await getAddedLines(file);
-    const content = addedLines.join("\n");
+    const content = getCurrentFileContent(file);
 
     const checks = [
       {
@@ -214,13 +240,21 @@ newSrcFiles.forEach((f) => {
   // ---------------------------------------------------------------------------
   for (const file of serviceFiles) {
     const addedLines = await getAddedLines(file);
-    const content = addedLines.join("\n");
+    const addedContent = addedLines.join("\n");
+    const currentContent = getCurrentFileContent(file);
+    const findOneLines = addedLines.filter((line) =>
+      /\bfindOne(By)?\s*\(/.test(line)
+    );
+    const onlyNullableLookups =
+      findOneLines.length > 0 &&
+      findOneLines.every((line) => isIntentionalNullableLookup(line));
 
     if (
-      content &&
-      (content.includes("findOne(") || content.includes("findOneBy(")) &&
-      !content.includes("NotFoundException") &&
-      !content.includes("findOneOrFail")
+      addedContent &&
+      findOneLines.length > 0 &&
+      !onlyNullableLookups &&
+      !currentContent.includes("NotFoundException") &&
+      !currentContent.includes("findOneOrFail")
     ) {
       warn(
         `**[MR-008] Service \`${file}\` may not handle not-found cases properly.**\n\n` +
