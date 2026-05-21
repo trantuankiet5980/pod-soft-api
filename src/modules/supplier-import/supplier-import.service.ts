@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import * as ExcelJS from "exceljs";
+import * as JSZip from "jszip";
 import "multer";
 import { Repository } from "typeorm";
 import { PaginationDto } from "../../common/dto/pagination.dto";
@@ -8,6 +9,7 @@ import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { ImportHistory } from "../import-history/entities/import-history.entity";
 import { SupplierCostService } from "../suppliers/supplier-cost.service";
 import { DreamshipParser } from "./parsers/dreamship.parser";
+import { FalconprintParser } from "./parsers/falconprint.parser";
 import { FlashpodParser } from "./parsers/flashpod.parser";
 import { LenfulParser } from "./parsers/lenful.parser";
 import { MerchizeParser } from "./parsers/merchize.parser";
@@ -29,6 +31,7 @@ export class SupplierImportService {
   ) {
     const parserList: SupplierParser[] = [
       new DreamshipParser(),
+      new FalconprintParser(),
       new FlashpodParser(),
       new LenfulParser(),
       new MerchizeParser(),
@@ -64,8 +67,7 @@ export class SupplierImportService {
     await this.importHistoryRepository.save(history);
 
     try {
-      const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(file.buffer as never);
+      const workbook = await this.loadWorkbook(file.buffer);
       const result = parser.parse(workbook);
       if (result.rows.length === 0) {
         throw new BadRequestException(
@@ -104,6 +106,35 @@ export class SupplierImportService {
     }
 
     return this.importHistoryRepository.save(history);
+  }
+
+  private async loadWorkbook(buffer: Buffer): Promise<ExcelJS.Workbook> {
+    const workbook = new ExcelJS.Workbook();
+    try {
+      await workbook.xlsx.load(buffer as never);
+      return workbook;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (!message.toLowerCase().includes("anchors")) throw error;
+
+      const sanitizedBuffer = await this.stripDrawingParts(buffer);
+      const sanitizedWorkbook = new ExcelJS.Workbook();
+      await sanitizedWorkbook.xlsx.load(
+        sanitizedBuffer as never,
+        { ignoreNodes: ["drawing", "picture"] } as never,
+      );
+      return sanitizedWorkbook;
+    }
+  }
+
+  private async stripDrawingParts(buffer: Buffer): Promise<Buffer> {
+    const zip = await JSZip.loadAsync(buffer);
+    zip.forEach((path) => {
+      if (path.startsWith("xl/drawings/") || path.startsWith("xl/media/")) {
+        zip.remove(path);
+      }
+    });
+    return zip.generateAsync({ type: "nodebuffer" });
   }
 
   async findAll(

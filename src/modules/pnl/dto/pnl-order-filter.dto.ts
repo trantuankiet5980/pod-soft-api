@@ -35,6 +35,11 @@ export class PnlOrderFilterDto extends PaginationDto {
 
   @ApiPropertyOptional()
   @IsOptional()
+  @IsString()
+  platform?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
   @Type(() => Boolean)
   @IsBoolean()
   missingCost?: boolean;

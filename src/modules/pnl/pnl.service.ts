@@ -22,11 +22,32 @@ import {
   PnlItemResponseDto,
   PnlOrderResponseDto,
 } from "./dto/pnl-order-response.dto";
+import {
+  PnlSummaryPlatformDto,
+  PnlSummaryResponseDto,
+  PnlSummarySkuDto,
+  PnlSummarySupplierDto,
+  PnlSummaryTotalsDto,
+  PnlSummaryTrendDto,
+} from "./dto/pnl-summary-response.dto";
 import { PnlItem } from "./entities/pnl-item.entity";
 
 interface ItemCostAssignment {
   item: OrderItem;
   cost: SupplierSkuCost | null;
+}
+
+interface PnlAggregateBucket {
+  orderIds: Set<number>;
+  itemCount: number;
+  revenue: Decimal;
+  productCost: Decimal;
+  adCost: Decimal;
+  shippingCost: Decimal;
+  platformFee: Decimal;
+  grossProfit: Decimal;
+  netProfit: Decimal;
+  title?: string;
 }
 
 @Injectable()
@@ -147,40 +168,7 @@ export class PnlService {
     filter: PnlOrderFilterDto,
   ): Promise<PaginatedResponseDto<PnlOrderResponseDto>> {
     const { page = 1, limit = 20 } = filter;
-    const query = this.orderRepository
-      .createQueryBuilder("order")
-      .leftJoinAndSelect("order.items", "items")
-      .where("order.isDeleted = :isDeleted", { isDeleted: false })
-      .andWhere("order.shopifyOrderId IS NOT NULL")
-      .andWhere("order.teeinblueOrderId IS NOT NULL")
-      .andWhere('"order"."raw_shopify" IS NOT NULL')
-      .andWhere('"order"."raw_teeinblue" IS NOT NULL')
-      .andWhere(this.matchedShopifyTeeinblueItemExistsSql());
-
-    if (filter.search) {
-      query.andWhere(
-        "(order.orderCode ILIKE :search OR order.orderName ILIKE :search OR order.shopifyOrderId ILIKE :search)",
-        {
-          search: `%${filter.search}%`,
-        },
-      );
-    }
-    if (filter.platformId)
-      query.andWhere("order.platformId = :platformId", {
-        platformId: filter.platformId,
-      });
-    if (filter.startDate)
-      query.andWhere("order.orderDate >= :startDate", {
-        startDate: filter.startDate,
-      });
-    if (filter.endDate)
-      query.andWhere("order.orderDate <= :endDate", {
-        endDate: filter.endDate,
-      });
-    if (filter.supplierSku)
-      query.andWhere("items.supplierSku = :supplierSku", {
-        supplierSku: filter.supplierSku,
-      });
+    const query = this.createPnlOrdersQuery(filter);
 
     const [orders, total] = await query
       .orderBy("order.orderDate", "DESC")
@@ -204,6 +192,131 @@ export class PnlService {
       page,
       limit,
       totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  async findSummary(filter: PnlOrderFilterDto): Promise<PnlSummaryResponseDto> {
+    const orders = await this.createPnlOrdersQuery(filter)
+      .orderBy("order.orderDate", "ASC")
+      .addOrderBy("order.id", "ASC")
+      .getMany();
+
+    const itemIds = orders.flatMap((order) =>
+      order.items.map((item) => item.id),
+    );
+    const pnlItems = itemIds.length
+      ? await this.pnlItemRepository.find({
+          where: { orderItemId: In(itemIds) },
+          relations: ["supplierCost"],
+        })
+      : [];
+    const pnlByItemId = new Map(pnlItems.map((pnl) => [pnl.orderItemId, pnl]));
+
+    const totals = this.emptySummaryBucket();
+    const trends = new Map<string, PnlAggregateBucket>();
+    const platforms = new Map<string, PnlAggregateBucket>();
+    const skus = new Map<string, PnlAggregateBucket>();
+    const suppliers = new Map<string, PnlAggregateBucket>();
+    const issueOrderIds = {
+      missingCost: new Set<number>(),
+      missingSupplierSku: new Set<number>(),
+      missingAds: new Set<number>(),
+      negativeProfit: new Set<number>(),
+    };
+    let missingCostItems = 0;
+    let missingSupplierSkuItems = 0;
+
+    for (const order of orders) {
+      const date = this.toDateOnly(order.orderDate);
+      const platform = this.resolvePlatformName(order);
+      const trendBucket = this.getBucket(trends, date);
+      const platformBucket = this.getBucket(platforms, platform);
+      let orderAdCost = new Decimal(0);
+      let orderProfit = new Decimal(0);
+
+      for (const item of order.items) {
+        const pnl = pnlByItemId.get(item.id);
+        const revenue = this.money(pnl?.revenue)
+          .plus(this.money(pnl?.shippingRevenue))
+          .minus(this.money(pnl?.discountAllocated))
+          .minus(this.money(pnl?.refundAllocated));
+        const productCost = this.money(pnl?.productCost);
+        const adCost = this.money(pnl?.adCost);
+        const shippingCost = this.money(pnl?.shippingCost);
+        const platformFee = this.money(pnl?.paymentFee).plus(
+          this.money(pnl?.appFee),
+        );
+        const grossProfit = revenue.minus(productCost).minus(shippingCost);
+        const netProfit = this.money(pnl?.profit);
+        const supplierSku =
+          item.supplierSku ||
+          item.shopifySku ||
+          item.platformSku ||
+          "Missing SKU";
+        const supplierName =
+          pnl?.supplierCost?.supplierName ??
+          (item.supplierSku ? "Unmatched Cost" : "Missing SKU");
+
+        const buckets = [
+          totals,
+          trendBucket,
+          platformBucket,
+          this.getBucket(skus, supplierSku),
+          this.getBucket(suppliers, supplierName),
+        ];
+
+        for (const bucket of buckets) {
+          this.addItemToSummaryBucket(bucket, order.id, {
+            revenue,
+            productCost,
+            adCost,
+            shippingCost,
+            platformFee,
+            grossProfit,
+            netProfit,
+            title: item.title ?? undefined,
+          });
+        }
+
+        if (!item.supplierSku) {
+          missingSupplierSkuItems += 1;
+          issueOrderIds.missingSupplierSku.add(order.id);
+        }
+        if (
+          item.supplierSku &&
+          (!pnl || pnl.missingCost || !pnl.supplierCostId)
+        ) {
+          missingCostItems += 1;
+          issueOrderIds.missingCost.add(order.id);
+        }
+
+        orderAdCost = orderAdCost.plus(adCost);
+        orderProfit = orderProfit.plus(netProfit);
+      }
+
+      if (orderAdCost.eq(0)) issueOrderIds.missingAds.add(order.id);
+      if (orderProfit.lt(0)) issueOrderIds.negativeProfit.add(order.id);
+    }
+
+    return {
+      totals: this.toSummaryTotals(totals),
+      issues: {
+        missingCostOrders: issueOrderIds.missingCost.size,
+        missingCostItems,
+        missingSupplierSkuOrders: issueOrderIds.missingSupplierSku.size,
+        missingSupplierSkuItems,
+        missingAdsOrders: issueOrderIds.missingAds.size,
+        negativeProfitOrders: issueOrderIds.negativeProfit.size,
+      },
+      trends: [...trends.entries()].map(([date, bucket]) =>
+        this.toSummaryTrend(date, bucket),
+      ),
+      platforms: [...platforms.entries()].map(([platform, bucket]) =>
+        this.toSummaryPlatform(platform, bucket),
+      ),
+      topSkus: this.toSummarySkus(skus, "desc"),
+      bottomSkus: this.toSummarySkus(skus, "asc"),
+      suppliers: this.toSummarySuppliers(suppliers),
     };
   }
 
@@ -379,6 +492,237 @@ export class PnlService {
 
     await this.recalculateOrder(item.orderId);
     return this.findAuditOrder(item.orderId);
+  }
+
+  private createPnlOrdersQuery(filter: PnlOrderFilterDto) {
+    const query = this.orderRepository
+      .createQueryBuilder("order")
+      .leftJoinAndSelect("order.items", "items")
+      .leftJoinAndSelect("order.platform", "platform")
+      .where("order.isDeleted = :isDeleted", { isDeleted: false })
+      .andWhere("order.shopifyOrderId IS NOT NULL")
+      .andWhere("order.teeinblueOrderId IS NOT NULL")
+      .andWhere('"order"."raw_shopify" IS NOT NULL')
+      .andWhere('"order"."raw_teeinblue" IS NOT NULL')
+      .andWhere(this.matchedShopifyTeeinblueItemExistsSql());
+
+    if (filter.search) {
+      query.andWhere(
+        `(
+          order.orderCode ILIKE :search
+          OR order.orderName ILIKE :search
+          OR order.shopifyOrderId ILIKE :search
+          OR order.teeinblueOrderId ILIKE :search
+          OR items.title ILIKE :search
+          OR items.supplierSku ILIKE :search
+          OR items.shopifySku ILIKE :search
+          OR items.teeinblueSku ILIKE :search
+          OR items.platformSku ILIKE :search
+        )`,
+        {
+          search: `%${filter.search}%`,
+        },
+      );
+    }
+    if (filter.platformId)
+      query.andWhere("order.platformId = :platformId", {
+        platformId: filter.platformId,
+      });
+    if (filter.platform && filter.platform.toLowerCase() !== "all platforms") {
+      const platform = filter.platform.toLowerCase();
+      if (platform === "shopify")
+        query.andWhere("order.shopifyOrderId IS NOT NULL");
+      else
+        query.andWhere("LOWER(platform.platformName) = :platform", {
+          platform,
+        });
+    }
+    if (filter.startDate)
+      query.andWhere("order.orderDate >= :startDate", {
+        startDate: this.toDateOnly(filter.startDate),
+      });
+    if (filter.endDate)
+      query.andWhere("order.orderDate <= :endDate", {
+        endDate: this.toDateOnly(filter.endDate),
+      });
+    if (filter.supplierSku)
+      query.andWhere("items.supplierSku = :supplierSku", {
+        supplierSku: filter.supplierSku,
+      });
+
+    return query;
+  }
+
+  private emptySummaryBucket(): PnlAggregateBucket {
+    return {
+      orderIds: new Set<number>(),
+      itemCount: 0,
+      revenue: new Decimal(0),
+      productCost: new Decimal(0),
+      adCost: new Decimal(0),
+      shippingCost: new Decimal(0),
+      platformFee: new Decimal(0),
+      grossProfit: new Decimal(0),
+      netProfit: new Decimal(0),
+    };
+  }
+
+  private getBucket(
+    map: Map<string, PnlAggregateBucket>,
+    key: string,
+  ): PnlAggregateBucket {
+    const bucket = map.get(key);
+    if (bucket) return bucket;
+
+    const nextBucket = this.emptySummaryBucket();
+    map.set(key, nextBucket);
+    return nextBucket;
+  }
+
+  private addItemToSummaryBucket(
+    bucket: PnlAggregateBucket,
+    orderId: number,
+    values: {
+      revenue: Decimal;
+      productCost: Decimal;
+      adCost: Decimal;
+      shippingCost: Decimal;
+      platformFee: Decimal;
+      grossProfit: Decimal;
+      netProfit: Decimal;
+      title?: string;
+    },
+  ): void {
+    bucket.orderIds.add(orderId);
+    bucket.itemCount += 1;
+    bucket.revenue = bucket.revenue.plus(values.revenue);
+    bucket.productCost = bucket.productCost.plus(values.productCost);
+    bucket.adCost = bucket.adCost.plus(values.adCost);
+    bucket.shippingCost = bucket.shippingCost.plus(values.shippingCost);
+    bucket.platformFee = bucket.platformFee.plus(values.platformFee);
+    bucket.grossProfit = bucket.grossProfit.plus(values.grossProfit);
+    bucket.netProfit = bucket.netProfit.plus(values.netProfit);
+    bucket.title = bucket.title ?? values.title;
+  }
+
+  private toSummaryTotals(bucket: PnlAggregateBucket): PnlSummaryTotalsDto {
+    const totalCost = bucket.productCost
+      .plus(bucket.adCost)
+      .plus(bucket.shippingCost)
+      .plus(bucket.platformFee);
+    return {
+      orderCount: bucket.orderIds.size,
+      itemCount: bucket.itemCount,
+      revenue: this.toNumber(bucket.revenue),
+      productCost: this.toNumber(bucket.productCost),
+      adCost: this.toNumber(bucket.adCost),
+      shippingCost: this.toNumber(bucket.shippingCost),
+      platformFee: this.toNumber(bucket.platformFee),
+      grossProfit: this.toNumber(bucket.grossProfit),
+      netProfit: this.toNumber(bucket.netProfit),
+      totalCost: this.toNumber(totalCost),
+      acos: this.percent(bucket.adCost, bucket.revenue),
+      roas: bucket.adCost.gt(0)
+        ? this.toNumber(bucket.revenue.div(bucket.adCost))
+        : 0,
+      roi: this.percent(bucket.netProfit, totalCost),
+      netMargin: this.percent(bucket.netProfit, bucket.revenue),
+    };
+  }
+
+  private toSummaryTrend(
+    date: string,
+    bucket: PnlAggregateBucket,
+  ): PnlSummaryTrendDto {
+    return {
+      date,
+      orderCount: bucket.orderIds.size,
+      revenue: this.toNumber(bucket.revenue),
+      adCost: this.toNumber(bucket.adCost),
+      grossProfit: this.toNumber(bucket.grossProfit),
+      netProfit: this.toNumber(bucket.netProfit),
+      acos: this.percent(bucket.adCost, bucket.revenue),
+      netMargin: this.percent(bucket.netProfit, bucket.revenue),
+    };
+  }
+
+  private toSummaryPlatform(
+    platform: string,
+    bucket: PnlAggregateBucket,
+  ): PnlSummaryPlatformDto {
+    const totalCost = bucket.productCost
+      .plus(bucket.adCost)
+      .plus(bucket.shippingCost)
+      .plus(bucket.platformFee);
+    return {
+      platform,
+      orderCount: bucket.orderIds.size,
+      revenue: this.toNumber(bucket.revenue),
+      totalCost: this.toNumber(totalCost),
+      netProfit: this.toNumber(bucket.netProfit),
+      acos: this.percent(bucket.adCost, bucket.revenue),
+      netMargin: this.percent(bucket.netProfit, bucket.revenue),
+    };
+  }
+
+  private toSummarySkus(
+    map: Map<string, PnlAggregateBucket>,
+    direction: "asc" | "desc",
+  ): PnlSummarySkuDto[] {
+    return [...map.entries()]
+      .map(([supplierSku, bucket]) => {
+        const totalCost = bucket.productCost
+          .plus(bucket.adCost)
+          .plus(bucket.shippingCost)
+          .plus(bucket.platformFee);
+        return {
+          supplierSku,
+          title: bucket.title ?? "Untitled item",
+          orderCount: bucket.orderIds.size,
+          itemCount: bucket.itemCount,
+          revenue: this.toNumber(bucket.revenue),
+          totalCost: this.toNumber(totalCost),
+          netProfit: this.toNumber(bucket.netProfit),
+          netMargin: this.percent(bucket.netProfit, bucket.revenue),
+        };
+      })
+      .sort((left, right) =>
+        direction === "desc"
+          ? right.netProfit - left.netProfit
+          : left.netProfit - right.netProfit,
+      )
+      .slice(0, 10);
+  }
+
+  private toSummarySuppliers(
+    map: Map<string, PnlAggregateBucket>,
+  ): PnlSummarySupplierDto[] {
+    return [...map.entries()]
+      .map(([supplierName, bucket]) => {
+        const totalCost = bucket.productCost
+          .plus(bucket.adCost)
+          .plus(bucket.shippingCost)
+          .plus(bucket.platformFee);
+        return {
+          supplierName,
+          orderCount: bucket.orderIds.size,
+          itemCount: bucket.itemCount,
+          revenue: this.toNumber(bucket.revenue),
+          totalCost: this.toNumber(totalCost),
+          netProfit: this.toNumber(bucket.netProfit),
+          netMargin: this.percent(bucket.netProfit, bucket.revenue),
+        };
+      })
+      .sort((left, right) => right.netProfit - left.netProfit)
+      .slice(0, 10);
+  }
+
+  private resolvePlatformName(order: Order): string {
+    if (order.shopifyOrderId) return "Shopify";
+    const platform = order.platform as unknown as
+      | { name?: string; platformName?: string }
+      | undefined;
+    return platform?.platformName ?? platform?.name ?? "Unknown";
   }
 
   private async buildPnlOrderResponses(
@@ -839,6 +1183,11 @@ export class PnlService {
 
   private toNumber(value: Decimal): number {
     return Number(value.toDecimalPlaces(2).toString());
+  }
+
+  private percent(part: Decimal, total: Decimal): number {
+    if (total.lte(0)) return 0;
+    return this.toNumber(part.div(total).mul(100));
   }
 
   private roundNumber(value: number): number {
