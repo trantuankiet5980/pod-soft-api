@@ -71,6 +71,7 @@ export function normalizeTeeinblueOrder(
       const printArea = firstPrintArea(lineItem);
 
       return {
+        platformLineItemId: toStringId(lineItem.platform_linked_id),
         shopifyLineItemId: toStringId(lineItem.platform_linked_id),
         teeinblueLineItemId: toStringId(lineItem.id),
         campaignId: toStringId(lineItem.campaign_id),
@@ -84,14 +85,20 @@ export function normalizeTeeinblueOrder(
         variantId: toStringId(lineItem.variant?.id),
         color: lineItem.variant?.color,
         size: lineItem.variant?.size,
+        productImageUrl: printArea.thumbnailUrl ?? printArea.designUrl,
         designUrl: printArea.designUrl,
         thumbnailUrl: printArea.thumbnailUrl,
+        rawPlatform: lineItem as unknown as Record<string, unknown>,
         rawTeeinblue: lineItem as unknown as Record<string, unknown>,
       };
     },
   );
 
   return {
+    platformCode: "teeinblue",
+    platformName: "Teeinblue",
+    platformOrderId: String(order.id),
+    platformOrderName: order.order_name ?? String(order.id),
     shopifyOrderId: toStringId(order.platform_order_id),
     teeinblueOrderId: String(order.id),
     orderName: order.order_name ?? String(order.id),
@@ -106,6 +113,7 @@ export function normalizeTeeinblueOrder(
     taxTotal: 0,
     createdAt: order.created_at ? new Date(order.created_at) : new Date(),
     updatedAt: order.updated_at ? new Date(order.updated_at) : undefined,
+    rawPlatform: order as unknown as Record<string, unknown>,
     rawTeeinblue: order as unknown as Record<string, unknown>,
     items,
   };

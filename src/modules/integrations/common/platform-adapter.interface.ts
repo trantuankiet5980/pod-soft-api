@@ -1,4 +1,5 @@
 export interface NormalizedOrderItem {
+  platformLineItemId?: string;
   shopifyLineItemId?: string;
   teeinblueLineItemId?: string;
   campaignId?: string;
@@ -13,18 +14,26 @@ export interface NormalizedOrderItem {
   variantId?: string;
   color?: string;
   size?: string;
+  productImageUrl?: string;
   designUrl?: string;
   thumbnailUrl?: string;
   discountAllocated?: number;
   refundAllocated?: number;
+  rawPlatform?: Record<string, unknown>;
   rawShopify?: Record<string, unknown>;
   rawTeeinblue?: Record<string, unknown>;
 }
 
 export interface NormalizedOrder {
+  platformCode: string;
+  platformName: string;
+  platformOrderId?: string;
+  platformOrderName?: string;
   shopifyOrderId?: string;
   teeinblueOrderId?: string;
   orderName: string;
+  customerName?: string;
+  shippingAddress?: string;
   financialStatus?: string;
   fulfillmentStatus?: string;
   currency?: string;
@@ -36,6 +45,7 @@ export interface NormalizedOrder {
   taxTotal: number;
   createdAt: Date;
   updatedAt?: Date;
+  rawPlatform?: Record<string, unknown>;
   rawShopify?: Record<string, unknown>;
   rawTeeinblue?: Record<string, unknown>;
   items: NormalizedOrderItem[];

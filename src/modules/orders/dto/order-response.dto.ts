@@ -43,6 +43,11 @@ export class OrderItemResponseDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  platformLineItemId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   shopifyLineItemId?: string;
 
   @ApiPropertyOptional()
@@ -92,6 +97,11 @@ export class OrderItemResponseDto {
   @IsOptional()
   @IsString()
   thumbnailUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  productImageUrl?: string;
 }
 
 export class OrderResponseDto {
@@ -103,6 +113,21 @@ export class OrderResponseDto {
   @IsOptional()
   @IsNumber()
   platformId: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  platformCode?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  platformOrderId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  platformOrderName?: string;
 
   @ApiProperty()
   @IsString()
@@ -116,6 +141,11 @@ export class OrderResponseDto {
   @IsOptional()
   @IsString()
   customerName: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  shippingAddress?: string;
 
   @ApiProperty()
   @IsNumber()
@@ -158,6 +188,16 @@ export class OrderResponseDto {
   @ApiProperty()
   @IsDate()
   createdAt: Date;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDate()
+  platformUpdatedAt?: Date;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDate()
+  lastPlatformSyncAt?: Date;
 
   @ApiPropertyOptional({ type: OrderFinanceResponseDto })
   @IsOptional()
