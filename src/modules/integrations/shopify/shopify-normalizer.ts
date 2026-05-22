@@ -19,6 +19,60 @@ function parseDate(value: string | undefined): Date {
   return value ? new Date(value) : new Date();
 }
 
+function readProperty(
+  properties: ShopifyLineItem["properties"],
+  keys: string[],
+): string | undefined {
+  const normalizedKeys = keys.map((key) => key.toLowerCase());
+  const match = properties?.find((property) => {
+    const name = property.name?.toLowerCase();
+    return !!name && normalizedKeys.includes(name);
+  });
+  if (!match || match.value === null || match.value === undefined) {
+    return undefined;
+  }
+  return String(match.value);
+}
+
+function getShopifyLineItemImage(
+  lineItem: ShopifyLineItem,
+): string | undefined {
+  return (
+    lineItem.image?.src ||
+    readProperty(lineItem.properties, [
+      "_preview",
+      "preview",
+      "image",
+      "product image",
+      "customization preview",
+      "design preview",
+    ])
+  );
+}
+
+function customerName(order: ShopifyOrder): string | undefined {
+  const parts = [
+    order.customer?.first_name,
+    order.customer?.last_name,
+    order.customer?.email,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" ") : undefined;
+}
+
+function shippingAddress(order: ShopifyOrder): string | undefined {
+  const address = order.shipping_address;
+  if (!address) return undefined;
+  const parts = [
+    address.address1,
+    address.address2,
+    address.city,
+    address.province_code ?? address.province,
+    address.zip,
+    address.country_code ?? address.country,
+  ].filter(Boolean);
+  return parts.length ? parts.join(", ") : undefined;
+}
+
 function sumLineDiscounts(lineItem: ShopifyLineItem): number {
   return (lineItem.discount_allocations ?? []).reduce(
     (sum, allocation) => sum + toNumber(allocation.amount),
@@ -67,6 +121,7 @@ export function normalizeShopifyOrder(order: ShopifyOrder): NormalizedOrder {
       const lineItemId = toStringId(lineItem.id);
 
       return {
+        platformLineItemId: lineItemId,
         shopifyLineItemId: lineItemId,
         title: [lineItem.title, lineItem.variant_title]
           .filter(Boolean)
@@ -76,16 +131,24 @@ export function normalizeShopifyOrder(order: ShopifyOrder): NormalizedOrder {
         shopifySku: lineItem.sku || undefined,
         platformSku: lineItem.sku || undefined,
         variantId: toStringId(lineItem.variant_id),
+        productImageUrl: getShopifyLineItemImage(lineItem),
         discountAllocated: sumLineDiscounts(lineItem),
         refundAllocated: lineItemId ? (refundByLine.get(lineItemId) ?? 0) : 0,
+        rawPlatform: lineItem as unknown as Record<string, unknown>,
         rawShopify: lineItem as unknown as Record<string, unknown>,
       };
     },
   );
 
   return {
+    platformCode: "shopify",
+    platformName: "Shopify",
+    platformOrderId: String(order.id),
+    platformOrderName: order.name ?? String(order.order_number ?? order.id),
     shopifyOrderId: String(order.id),
     orderName: order.name ?? String(order.id),
+    customerName: customerName(order),
+    shippingAddress: shippingAddress(order),
     financialStatus: order.financial_status,
     fulfillmentStatus: order.fulfillment_status ?? undefined,
     currency: order.currency,
@@ -97,6 +160,7 @@ export function normalizeShopifyOrder(order: ShopifyOrder): NormalizedOrder {
     taxTotal: toNumber(order.total_tax),
     createdAt: parseDate(order.created_at),
     updatedAt: order.updated_at ? new Date(order.updated_at) : undefined,
+    rawPlatform: order as unknown as Record<string, unknown>,
     rawShopify: order as unknown as Record<string, unknown>,
     items,
   };

@@ -19,6 +19,9 @@ import { Order } from "./order.entity";
 @Index("idx_order_items_supplier_sku", ["supplierSku"], {
   where: "supplier_sku IS NOT NULL",
 })
+@Index("idx_order_items_platform_line", ["orderId", "platformLineItemId"], {
+  where: "platform_line_item_id IS NOT NULL",
+})
 export class OrderItem {
   @PrimaryGeneratedColumn()
   id: number;
@@ -32,6 +35,9 @@ export class OrderItem {
 
   @Column({ name: "shopify_line_item_id", length: 100, nullable: true })
   shopifyLineItemId: string;
+
+  @Column({ name: "platform_line_item_id", length: 100, nullable: true })
+  platformLineItemId: string;
 
   @Column({ name: "teeinblue_line_item_id", length: 100, nullable: true })
   teeinblueLineItemId: string;
@@ -78,6 +84,9 @@ export class OrderItem {
   @Column({ name: "thumbnail_url", type: "text", nullable: true })
   thumbnailUrl: string;
 
+  @Column({ name: "product_image_url", type: "text", nullable: true })
+  productImageUrl: string;
+
   @Column({
     name: "discount_allocated",
     type: "decimal",
@@ -101,6 +110,9 @@ export class OrderItem {
 
   @Column({ name: "raw_teeinblue", type: "jsonb", nullable: true })
   rawTeeinblue: Record<string, unknown>;
+
+  @Column({ name: "raw_platform", type: "jsonb", nullable: true })
+  rawPlatform: Record<string, unknown>;
 
   @Column({ name: "is_deleted", default: false })
   isDeleted: boolean;

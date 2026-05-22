@@ -1,11 +1,17 @@
-import { Body, Controller, Param, Post } from "@nestjs/common";
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Param,
+  Post,
+} from "@nestjs/common";
 import {
   ApiBearerAuth,
   ApiOperation,
   ApiPropertyOptional,
   ApiTags,
 } from "@nestjs/swagger";
-import { IsDateString, IsOptional, IsInt } from "class-validator";
+import { IsDateString, IsIn, IsInt, IsOptional } from "class-validator";
 import { Public } from "../../common/decorators/public.decorator";
 import { SyncService } from "./sync.service";
 
@@ -21,10 +27,25 @@ class FullReconcileBodyDto {
   @IsOptional()
   @IsInt()
   days?: number;
+
+  @ApiPropertyOptional({ example: "2026-01-01" })
+  @IsOptional()
+  @IsDateString()
+  startDate?: string;
+
+  @ApiPropertyOptional({ example: "2026-01-31" })
+  @IsOptional()
+  @IsDateString()
+  endDate?: string;
+
+  @ApiPropertyOptional({ enum: ["created", "updated"], default: "created" })
+  @IsOptional()
+  @IsIn(["created", "updated"])
+  mode?: "created" | "updated";
 }
 
-@ApiTags("sync")
-@ApiBearerAuth()
+@ApiBearerAuth() // Swagger bearer auth for protected sync endpoints.
+@ApiTags("sync") // Swagger tag for sync endpoints.
 @Controller("sync")
 export class SyncController {
   constructor(private readonly syncService: SyncService) {}
@@ -65,8 +86,41 @@ export class SyncController {
 
   @Post("reconcile")
   @Public()
-  @ApiOperation({ summary: "Run full reconcile for recent days" })
+  @ApiOperation({ summary: "Run reconcile for recent days or a date range" })
   fullReconcile(@Body() body: FullReconcileBodyDto) {
+    if (body.startDate || body.endDate) {
+      if (!body.startDate || !body.endDate) {
+        throw new BadRequestException(
+          "startDate and endDate are required for date range reconcile",
+        );
+      }
+      const startDate = this.parseRangeStart(body.startDate);
+      const endDate = this.parseRangeEnd(body.endDate);
+      if (startDate > endDate) {
+        throw new BadRequestException("startDate must be before endDate");
+      }
+      return this.syncService.reconcileRange({
+        startDate,
+        endDate,
+        mode: body.mode ?? "created",
+      });
+    }
     return this.syncService.fullReconcile(body.days ?? 7);
+  }
+
+  private parseRangeStart(value: string): Date {
+    return this.isDateOnly(value)
+      ? new Date(`${value}T00:00:00.000Z`)
+      : new Date(value);
+  }
+
+  private parseRangeEnd(value: string): Date {
+    return this.isDateOnly(value)
+      ? new Date(`${value}T23:59:59.999Z`)
+      : new Date(value);
+  }
+
+  private isDateOnly(value: string): boolean {
+    return /^\d{4}-\d{2}-\d{2}$/.test(value);
   }
 }

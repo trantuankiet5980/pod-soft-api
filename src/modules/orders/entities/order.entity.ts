@@ -29,6 +29,9 @@ import { OrderItem } from "./order-item.entity";
 @Index("idx_orders_teeinblue_order_id", ["teeinblueOrderId"], {
   where: "teeinblue_order_id IS NOT NULL",
 })
+@Index("idx_orders_platform_order_id", ["platformCode", "platformOrderId"], {
+  where: "platform_order_id IS NOT NULL",
+})
 export class Order {
   @PrimaryGeneratedColumn()
   id: number;
@@ -39,6 +42,15 @@ export class Order {
   @ManyToOne(() => Platform)
   @JoinColumn({ name: "platform_id" })
   platform: Platform;
+
+  @Column({ name: "platform_code", length: 50, nullable: true })
+  platformCode: string;
+
+  @Column({ name: "platform_order_id", length: 100, nullable: true })
+  platformOrderId: string;
+
+  @Column({ name: "platform_order_name", length: 100, nullable: true })
+  platformOrderName: string;
 
   @Column({ name: "order_code", length: 100 })
   orderCode: string;
@@ -66,6 +78,9 @@ export class Order {
 
   @Column({ name: "customer_name", length: 255, nullable: true })
   customerName: string;
+
+  @Column({ name: "shipping_address", type: "text", nullable: true })
+  shippingAddress: string;
 
   @Column({
     name: "total_revenue",
@@ -144,6 +159,15 @@ export class Order {
 
   @Column({ name: "last_teeinblue_sync_at", type: "timestamp", nullable: true })
   lastTeeinblueSyncAt: Date;
+
+  @Column({ name: "platform_updated_at", type: "timestamp", nullable: true })
+  platformUpdatedAt: Date;
+
+  @Column({ name: "last_platform_sync_at", type: "timestamp", nullable: true })
+  lastPlatformSyncAt: Date;
+
+  @Column({ name: "raw_platform", type: "jsonb", nullable: true })
+  rawPlatform: Record<string, unknown>;
 
   @Column({ name: "raw_shopify", type: "jsonb", nullable: true })
   rawShopify: Record<string, unknown>;
