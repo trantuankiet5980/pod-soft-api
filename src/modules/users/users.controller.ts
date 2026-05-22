@@ -27,8 +27,6 @@ import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { Roles } from "../../common/decorators/roles.decorator";
 import { UserRole } from "./entities/user.entity";
 
-import { Public } from "../../common/decorators/public.decorator";
-
 @ApiTags("users")
 @ApiCookieAuth()
 @Controller("users")
@@ -46,7 +44,9 @@ export class UsersController {
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.MANAGER)
-  @ApiOperation({ summary: "Get all users with search & pagination (Admin, Manager only)" })
+  @ApiOperation({
+    summary: "Get all users with search & pagination (Admin, Manager only)",
+  })
   @ApiResponse({ status: 200, type: PaginatedResponseDto<UserResponseDto> })
   async findAll(@Query() paginationDto: PaginationDto) {
     const result = await this.usersService.findAll(paginationDto);
