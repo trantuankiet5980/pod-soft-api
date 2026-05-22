@@ -1,53 +1,53 @@
-import { Controller, Post, Body, Get, UseGuards } from "@nestjs/common";
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiBearerAuth,
-} from "@nestjs/swagger";
-import { AuthService } from "./auth.service";
-import { UsersService } from "../users/users.service";
-import { LoginDto } from "./dto/login.dto";
-import { TokensResponseDto } from "./dto/tokens-response.dto";
+import { Controller, Post, Get, Res, UseGuards, Req, HttpCode, HttpStatus } from "@nestjs/common";
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiCookieAuth } from "@nestjs/swagger";
 import { Public } from "../../common/decorators/public.decorator";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
-import { RequestUser } from "../../common/types/request-user.interface";
 import { UserResponseDto } from "../users/dto/user-response.dto";
 import { plainToInstance } from "class-transformer";
-import { AuthGuard } from "@nestjs/passport";
+import { LocalAuthGuard } from "./guards/local-auth.guard";
+import { LoginDto } from "./dto/login.dto";
+import { Request, Response } from "express";
 
 @ApiTags("auth")
 @Controller("auth")
 export class AuthController {
-  constructor(
-    private readonly authService: AuthService,
-    private readonly usersService: UsersService,
-  ) {}
-
   @Public()
+  @UseGuards(LocalAuthGuard)
   @Post("login")
-  @ApiOperation({ summary: "Login and get tokens" })
-  @ApiResponse({ status: 201, type: TokensResponseDto })
-  async login(@Body() dto: LoginDto): Promise<TokensResponseDto> {
-    return this.authService.login(dto);
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Login using username and password" })
+  @ApiBody({ type: LoginDto })
+  @ApiResponse({ status: 200, description: "Successfully logged in" })
+  async login(@Req() req: Request) {
+    const userDto = plainToInstance(UserResponseDto, req.user);
+    return { user: userDto };
   }
 
-  @Public()
-  @UseGuards(AuthGuard("jwt-refresh"))
-  @Post("refresh")
-  @ApiBearerAuth()
-  @ApiOperation({ summary: "Refresh tokens using refresh token" })
-  @ApiResponse({ status: 201, type: TokensResponseDto })
-  async refresh(@CurrentUser() user: RequestUser): Promise<TokensResponseDto> {
-    return this.authService.refreshToken(user);
+  @Post("logout")
+  @ApiCookieAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Logout and destroy session" })
+  @ApiResponse({ status: 200, description: "Successfully logged out" })
+  async logout(@Req() req: Request, @Res() res: Response) {
+    return new Promise<void>((resolve, reject) => {
+      req.logout((err) => {
+        if (err) return reject(err);
+        req.session.destroy((err2) => {
+          if (err2) return reject(err2);
+          // Expire connect.sid cookie trên browser ngay lập tức
+          res.clearCookie('connect.sid', { path: '/' });
+          res.json({ message: 'Logged out successfully' });
+          resolve();
+        });
+      });
+    });
   }
 
   @Get("me")
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @ApiOperation({ summary: "Get current user profile" })
   @ApiResponse({ status: 200, type: UserResponseDto })
-  async getProfile(@CurrentUser() user: RequestUser): Promise<UserResponseDto> {
-    const fullUser = await this.usersService.findOneOrFail(user.id);
-    return plainToInstance(UserResponseDto, fullUser);
+  async getProfile(@CurrentUser() user: any): Promise<UserResponseDto> {
+    return plainToInstance(UserResponseDto, user); 
   }
 }

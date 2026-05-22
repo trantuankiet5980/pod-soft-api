@@ -1,41 +1,32 @@
 import { Module } from "@nestjs/common";
-
-import { JwtModule } from "@nestjs/jwt";
 import { PassportModule } from "@nestjs/passport";
-import { ConfigModule, ConfigService } from "@nestjs/config";
 import { AuthService } from "./auth.service";
 import { AuthController } from "./auth.controller";
 import { UsersModule } from "../users/users.module";
-import { JwtStrategy } from "./strategies/jwt.strategy";
-import { JwtRefreshStrategy } from "./strategies/jwt-refresh.strategy";
+import { LocalStrategy } from "./strategies/local.strategy";
+import { SessionSerializer } from "./serializers/session.serializer";
+import { APP_GUARD } from "@nestjs/core";
+import { AuthenticatedGuard } from "./guards/authenticated.guard";
+import { RolesGuard } from "./guards/roles.guard";
 
 @Module({
   imports: [
     UsersModule,
-    PassportModule,
-    JwtModule.registerAsync({
-      imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => ({
-        secret: configService.get<string>("jwt.secret"),
-      }),
-      inject: [ConfigService],
-    }),
+    PassportModule.register({ session: true }),
   ],
   controllers: [AuthController],
   providers: [
     AuthService,
-    JwtStrategy,
-    JwtRefreshStrategy,
-    /*
+    LocalStrategy,
+    SessionSerializer,
     {
       provide: APP_GUARD,
-      useClass: JwtAuthGuard,
+      useClass: AuthenticatedGuard,
     },
     {
       provide: APP_GUARD,
       useClass: RolesGuard,
     },
-    */
   ],
 })
 export class AuthModule {}

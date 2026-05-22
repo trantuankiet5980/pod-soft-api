@@ -22,6 +22,12 @@ export class User {
   @Column({ unique: true, length: 50 })
   username: string;
 
+  @Column({ unique: true, length: 100, nullable: true })
+  email: string;
+
+  @Column({ name: "avatar_url", type: "text", nullable: true })
+  avatarUrl: string;
+
   @Column({ name: "password_hash", type: "text", select: false })
   passwordHash: string;
 

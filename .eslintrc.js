@@ -5,7 +5,7 @@ module.exports = {
         tsconfigRootDir: __dirname,
         sourceType: 'module',
     },
-    plugins: ['@typescript-eslint'], // Sửa lại chỗ này
+    plugins: ['@typescript-eslint'],
     extends: [
         'plugin:@typescript-eslint/recommended',
         'plugin:prettier/recommended',
@@ -21,5 +21,7 @@ module.exports = {
         '@typescript-eslint/explicit-function-return-type': 'off',
         '@typescript-eslint/explicit-module-boundary-types': 'off',
         '@typescript-eslint/no-explicit-any': 'off',
+        // Tắt prettier formatting trong lint — dùng npm run format riêng nếu cần
+        'prettier/prettier': 'off',
     },
 };
