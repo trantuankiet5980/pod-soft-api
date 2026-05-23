@@ -8,11 +8,14 @@ describe("NavItem", () => {
     entity.href = "/manager/dashboard";
     entity.icon = "LayoutDashboard";
     entity.view = "manager";
+    entity.isDeleted = false;
 
     expect(entity.key).toBe("dashboard");
     expect(entity.label).toBe("Dashboard");
     expect(entity.href).toBe("/manager/dashboard");
     expect(entity.icon).toBe("LayoutDashboard");
     expect(entity.view).toBe("manager");
+    expect(entity.isDeleted).toBe(false);
   });
 });
+
