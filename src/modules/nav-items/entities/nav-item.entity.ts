@@ -17,7 +17,7 @@ export class NavItem {
   @Column()
   icon: string;
 
-  @Column({ type: 'enum', enum: ['manager', 'employee'] })
+  @Column({ type: 'varchar', length: 20 })
   view: 'manager' | 'employee';
 
   @Column({ type: 'jsonb', nullable: true })
