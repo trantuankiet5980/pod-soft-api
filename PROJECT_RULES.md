@@ -41,6 +41,7 @@ This document contains all coding standards, rules, and security guidelines for 
 - HTTP Methods: GET (list/one), POST (create), PUT (full update), PATCH (partial update), DELETE (remove).
 - Versioning: Use URI versioning (e.g., `/v1/users`).
 - Swagger: Every endpoint MUST have `@ApiOperation()`, `@ApiResponse()`, and `@ApiTags()`. DTO properties MUST use `@ApiProperty()`.
+- **Datetime Serialization**: All API input and output datetime fields MUST always be standardized to ISO 8601 strings (UTC format `YYYY-MM-DDTHH:mm:ss.sssZ` or `YYYY-MM-DD` for daily date metrics). Input DTOs MUST enforce this via `@IsDateString()` or `@Type(() => Date) @IsDate()`. Output DTOs/Entities MUST guarantee that JS `Date` objects are serialized into standard ISO strings, preventing custom formats that bypass standard serialization.
 
 ### 2.3. Services
 - Throw NestJS built-in exceptions (`NotFoundException`, `BadRequestException`, etc.). Never throw raw `Error`.
