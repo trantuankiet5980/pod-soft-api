@@ -1,4 +1,12 @@
-import { Injectable, Logger, HttpException, HttpStatus } from "@nestjs/common";
+import {
+  Injectable,
+  Logger,
+  HttpException,
+  HttpStatus,
+  Inject,
+} from "@nestjs/common";
+import { CACHE_MANAGER } from "@nestjs/cache-manager";
+import type { Cache } from "cache-manager";
 import { ConfigService } from "@nestjs/config";
 import type {
   TrelloWorkspace,
@@ -27,7 +35,10 @@ export class TrelloService {
   private readonly apiKey: string;
   private readonly token: string;
 
-  constructor(private readonly configService: ConfigService) {
+  constructor(
+    private readonly configService: ConfigService,
+    @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
+  ) {
     this.apiKey = this.configService.get<string>("trello.apiKey", "");
     this.token = this.configService.get<string>("trello.token", "");
 
@@ -36,6 +47,30 @@ export class TrelloService {
         "TRELLO_API_KEY or TRELLO_TOKEN is missing. Trello API calls will fail.",
       );
     }
+  }
+
+  // ── Cache helper ──
+
+  /**
+   * Wraps a fetcher function with in-memory cache.
+   * @param key   Unique cache key
+   * @param ttl   Time-to-live in milliseconds
+   * @param fetcher  Async function that fetches fresh data
+   */
+  private async withCache<T>(
+    key: string,
+    ttl: number,
+    fetcher: () => Promise<T>,
+  ): Promise<T> {
+    const cached = await this.cacheManager.get<T>(key);
+    if (cached !== undefined && cached !== null) {
+      this.logger.debug(`[CACHE HIT] ${key}`);
+      return cached;
+    }
+    this.logger.debug(`[CACHE MISS] ${key}`);
+    const data = await fetcher();
+    await this.cacheManager.set(key, data, ttl);
+    return data;
   }
 
   // ── Base Trello API helper ──
@@ -261,6 +296,14 @@ export class TrelloService {
   // ── Public API Methods ──
 
   async fetchWorkspaces(): Promise<TrelloWorkspace[]> {
+    return this.withCache<TrelloWorkspace[]>(
+      "trello:workspaces",
+      5 * 60 * 1000, // 5 phút
+      () => this._fetchWorkspaces(),
+    );
+  }
+
+  private async _fetchWorkspaces(): Promise<TrelloWorkspace[]> {
     interface RawOrg {
       id: string;
       name: string;
@@ -347,6 +390,14 @@ export class TrelloService {
   }
 
   async fetchAllBoards(): Promise<TrelloBoard[]> {
+    return this.withCache<TrelloBoard[]>(
+      "trello:boards:all",
+      5 * 60 * 1000, // 5 phút
+      () => this._fetchAllBoards(),
+    );
+  }
+
+  private async _fetchAllBoards(): Promise<TrelloBoard[]> {
     interface RawBoard {
       id: string;
       name: string;
@@ -388,6 +439,16 @@ export class TrelloService {
   }
 
   async fetchBoardsByWorkspace(workspaceId: string): Promise<TrelloBoard[]> {
+    return this.withCache<TrelloBoard[]>(
+      `trello:boards:ws:${workspaceId}`,
+      5 * 60 * 1000, // 5 phút
+      () => this._fetchBoardsByWorkspace(workspaceId),
+    );
+  }
+
+  private async _fetchBoardsByWorkspace(
+    workspaceId: string,
+  ): Promise<TrelloBoard[]> {
     interface RawBoard {
       id: string;
       name: string;
@@ -446,6 +507,16 @@ export class TrelloService {
   }
 
   async fetchBoardDetail(boardId: string): Promise<TrelloBoardDetailResponse> {
+    return this.withCache<TrelloBoardDetailResponse>(
+      `trello:board:detail:${boardId}`,
+      2 * 60 * 1000, // 2 phút
+      () => this._fetchBoardDetail(boardId),
+    );
+  }
+
+  private async _fetchBoardDetail(
+    boardId: string,
+  ): Promise<TrelloBoardDetailResponse> {
     const [boardInfo, rawLists, rawCards, members] = await Promise.all([
       this.trelloFetch<{ id: string; name: string; desc: string; url: string }>(
         `/boards/${boardId}`,
@@ -498,6 +569,16 @@ export class TrelloService {
   }
 
   async fetchBoardReport(boardId: string): Promise<TrelloReportResponse> {
+    return this.withCache<TrelloReportResponse>(
+      `trello:board:report:${boardId}`,
+      2 * 60 * 1000, // 2 phút
+      () => this._fetchBoardReport(boardId),
+    );
+  }
+
+  private async _fetchBoardReport(
+    boardId: string,
+  ): Promise<TrelloReportResponse> {
     let actions: RawTrelloAction[] = [];
     try {
       actions = await this.trelloFetch<RawTrelloAction[]>(
@@ -670,6 +751,16 @@ export class TrelloService {
   }
 
   async fetchCommandCenterReport(
+    boardId: string,
+  ): Promise<CommandCenterReport> {
+    return this.withCache<CommandCenterReport>(
+      `trello:board:cc:${boardId}`,
+      2 * 60 * 1000, // 2 phút
+      () => this._fetchCommandCenterReport(boardId),
+    );
+  }
+
+  private async _fetchCommandCenterReport(
     boardId: string,
   ): Promise<CommandCenterReport> {
     let actions: RawTrelloAction[] = [];
@@ -926,20 +1017,29 @@ export class TrelloService {
   // ── Card-level endpoints ──
 
   async fetchCardDetails(cardId: string): Promise<Record<string, unknown>> {
-    return this.trelloFetch<Record<string, unknown>>(`/cards/${cardId}`, {
-      fields: "all",
-      members: "true",
-      member_fields: "fullName,username,avatarUrl",
-      checklists: "all",
-      actions: "all",
-      labels: "true",
-      attachments: "true",
-      attachment_fields: "all",
-    });
+    return this.withCache<Record<string, unknown>>(
+      `trello:card:${cardId}`,
+      60 * 1000, // 1 phút
+      () =>
+        this.trelloFetch<Record<string, unknown>>(`/cards/${cardId}`, {
+          fields: "all",
+          members: "true",
+          member_fields: "fullName,username,avatarUrl",
+          checklists: "all",
+          actions: "all",
+          labels: "true",
+          attachments: "true",
+          attachment_fields: "all",
+        }),
+    );
   }
 
   async fetchCardActions(cardId: string): Promise<RawTrelloAction[]> {
-    return this.trelloFetch<RawTrelloAction[]>(`/cards/${cardId}/actions`);
+    return this.withCache<RawTrelloAction[]>(
+      `trello:card:actions:${cardId}`,
+      60 * 1000, // 1 phút
+      () => this.trelloFetch<RawTrelloAction[]>(`/cards/${cardId}/actions`),
+    );
   }
 
   // ── Image Proxy ──
