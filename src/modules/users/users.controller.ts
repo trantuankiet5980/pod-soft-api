@@ -30,7 +30,7 @@ import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { RequestUser } from "../../common/types/request-user.interface";
 import { UserRole } from "./entities/user.entity";
 
-@ApiTags("users")
+@ApiTags("Users")
 @ApiCookieAuth()
 @ApiBearerAuth()
 @Controller("users")
