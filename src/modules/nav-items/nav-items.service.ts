@@ -12,8 +12,11 @@ export class NavItemsService {
     private navItemRepository: Repository<NavItem>,
   ) {}
 
-  async findAll(): Promise<NavItem[]> {
-    return this.navItemRepository.find({ order: { id: 'ASC' } });
+  async findAll(view?: 'manager' | 'employee'): Promise<NavItem[]> {
+    return this.navItemRepository.find({
+      where: view ? { view } : undefined,
+      order: { id: 'ASC' },
+    });
   }
 
   async create(createDto: CreateNavItemDto): Promise<NavItem> {

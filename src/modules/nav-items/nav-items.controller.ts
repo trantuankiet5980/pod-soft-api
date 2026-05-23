@@ -1,8 +1,8 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, Query } from '@nestjs/common';
 import { NavItemsService } from './nav-items.service';
 import { CreateNavItemDto } from './dto/create-nav-item.dto';
 import { UpdateNavItemDto } from './dto/update-nav-item.dto';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '../users/entities/user.entity';
 
@@ -13,9 +13,10 @@ export class NavItemsController {
   constructor(private readonly navItemsService: NavItemsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Get all navigation items' })
-  findAll() {
-    return this.navItemsService.findAll();
+  @ApiOperation({ summary: 'Get navigation items, optionally filtered by view' })
+  @ApiQuery({ name: 'view', enum: ['manager', 'employee'], required: false })
+  findAll(@Query('view') view?: 'manager' | 'employee') {
+    return this.navItemsService.findAll(view);
   }
 
   @Post()
@@ -39,3 +40,4 @@ export class NavItemsController {
     return this.navItemsService.remove(id);
   }
 }
+

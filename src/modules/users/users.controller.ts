@@ -16,6 +16,7 @@ import {
   ApiOperation,
   ApiResponse,
   ApiCookieAuth,
+  ApiBearerAuth,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
 import { UsersService } from "./users.service";
@@ -31,6 +32,7 @@ import { UserRole } from "./entities/user.entity";
 
 @ApiTags("users")
 @ApiCookieAuth()
+@ApiBearerAuth()
 @Controller("users")
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
