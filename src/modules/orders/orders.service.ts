@@ -453,8 +453,12 @@ export class OrdersService {
     normalizedOrder: NormalizedOrder,
     teeinblueMatched = false,
   ): string {
-    const financialStatus = normalizedOrder.financialStatus?.toLowerCase();
-    const fulfillmentStatus = normalizedOrder.fulfillmentStatus?.toLowerCase();
+    const financialStatus = typeof normalizedOrder.financialStatus === "string"
+      ? normalizedOrder.financialStatus.toLowerCase()
+      : undefined;
+    const fulfillmentStatus = typeof normalizedOrder.fulfillmentStatus === "string"
+      ? normalizedOrder.fulfillmentStatus.toLowerCase()
+      : undefined;
     const raw = normalizedOrder.rawPlatform ?? normalizedOrder.rawShopify ?? {};
 
     if (raw.cancelled_at) return "Cancelled";
@@ -473,15 +477,17 @@ export class OrdersService {
       return "Awaiting Teeinblue";
     }
     return this.titleStatus(
-      normalizedOrder.fulfillmentStatus ??
-        normalizedOrder.financialStatus ??
-        order.status ??
-        "Processing",
+      typeof normalizedOrder.fulfillmentStatus === "string"
+        ? normalizedOrder.fulfillmentStatus
+        : typeof normalizedOrder.financialStatus === "string"
+        ? normalizedOrder.financialStatus
+        : order.status ?? "Processing",
     );
   }
 
-  private titleStatus(value: string): string {
-    return value
+  private titleStatus(value: unknown): string {
+    const str = typeof value === "string" ? value : String(value ?? "");
+    return str
       .replace(/_/g, " ")
       .replace(/\b\w/g, (letter) => letter.toUpperCase());
   }

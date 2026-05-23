@@ -38,6 +38,7 @@
     "axios": "^1.16.1",
     "bcrypt": "^5.1.0",
     "class-transformer": "^0.5.1",
+    "cron-parser": "^4.9.0",
     "class-validator": "^0.14.0",
     "connect-pg-simple": "^10.0.0",
     "decimal.js": "^10.6.0",
