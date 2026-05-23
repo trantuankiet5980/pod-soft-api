@@ -25,6 +25,8 @@ import { UserResponseDto } from "./dto/user-response.dto";
 import { PaginationDto } from "../../common/dto/pagination.dto";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { Roles } from "../../common/decorators/roles.decorator";
+import { CurrentUser } from "../../common/decorators/current-user.decorator";
+import { RequestUser } from "../../common/types/request-user.interface";
 import { UserRole } from "./entities/user.entity";
 
 @ApiTags("users")
@@ -92,5 +94,23 @@ export class UsersController {
   @ApiResponse({ status: 200 })
   async getActivityLogs(@Param("id", ParseIntPipe) id: number) {
     return this.usersService.getActivityLogs(id);
+  }
+
+  @Get("me/nav-preferences")
+  @ApiOperation({ summary: "Get current user navigation preferences" })
+  @ApiResponse({ status: 200 })
+  async getNavPreference(@CurrentUser() user: RequestUser): Promise<{ manager: string[]; employee: string[] }> {
+    return this.usersService.getNavPreference(user.id);
+  }
+
+  @Patch("me/nav-preferences")
+  @ApiOperation({ summary: "Update current user navigation preferences" })
+  @ApiResponse({ status: 204 })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async updateNavPreference(
+    @CurrentUser() user: RequestUser,
+    @Body("navOrder") navOrder: { manager: string[]; employee: string[] },
+  ): Promise<void> {
+    await this.usersService.updateNavPreference(user.id, navOrder);
   }
 }

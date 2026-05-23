@@ -5,8 +5,11 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   OneToMany,
+  OneToOne,
+  JoinColumn,
 } from "typeorm";
 import { ActivityLog } from "./activity-log.entity";
+import { UserNavPreference } from "./user-nav-preference.entity";
 
 export enum UserRole {
   ADMIN = "Admin",
@@ -48,4 +51,7 @@ export class User {
 
   @OneToMany(() => ActivityLog, (log) => log.user)
   activityLogs: ActivityLog[];
+
+  @OneToOne(() => UserNavPreference, (pref) => pref.user)
+  navPreference: UserNavPreference;
 }

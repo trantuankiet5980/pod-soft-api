@@ -11,6 +11,7 @@ import { CashFlowModule } from "./modules/cash-flow/cash-flow.module";
 import { CompanyOverheadsModule } from "./modules/company-overheads/company-overheads.module";
 import { ImportHistoryModule } from "./modules/import-history/import-history.module";
 import { IntegrationsModule } from "./modules/integrations/integrations.module";
+import { NavItemsModule } from "./modules/nav-items/nav-items.module";
 import { OrdersModule } from "./modules/orders/orders.module";
 import { PlatformsModule } from "./modules/platforms/platforms.module";
 import { PnlModule } from "./modules/pnl/pnl.module";
@@ -64,6 +65,7 @@ import { TeamsModule } from "./modules/teams/teams.module";
     TeamsModule,
     TrelloModule,
     CompanyOverheadsModule,
+    NavItemsModule,
   ],
   controllers: [],
   providers: [],
