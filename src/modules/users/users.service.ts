@@ -28,6 +28,16 @@ export class UsersService {
     if (existing) {
       throw new ConflictException("Username already exists");
     }
+
+    if (createUserDto.email) {
+      const emailTaken = await this.userRepository.findOne({
+        where: { email: createUserDto.email },
+      });
+      if (emailTaken) {
+        throw new ConflictException("Email already exists");
+      }
+    }
+
     const hashedPassword = await bcrypt.hash(createUserDto.passwordHash, 12);
     const user = this.userRepository.create({
       ...createUserDto,
@@ -44,7 +54,7 @@ export class UsersService {
 
     if (search) {
       query.andWhere(
-        "user.username ILIKE :search OR user.fullName ILIKE :search",
+        "(user.username ILIKE :search OR user.fullName ILIKE :search OR user.email ILIKE :search)",
         { search: `%${search}%` },
       );
     }

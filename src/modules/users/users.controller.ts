@@ -15,7 +15,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiResponse,
-  ApiBearerAuth,
+  ApiCookieAuth,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
 import { UsersService } from "./users.service";
@@ -27,11 +27,8 @@ import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { Roles } from "../../common/decorators/roles.decorator";
 import { UserRole } from "./entities/user.entity";
 
-import { Public } from "../../common/decorators/public.decorator";
-
 @ApiTags("users")
-@ApiBearerAuth()
-@Public()
+@ApiCookieAuth()
 @Controller("users")
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
@@ -46,7 +43,10 @@ export class UsersController {
   }
 
   @Get()
-  @ApiOperation({ summary: "Get all users" })
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({
+    summary: "Get all users with search & pagination (Admin, Manager only)",
+  })
   @ApiResponse({ status: 200, type: PaginatedResponseDto<UserResponseDto> })
   async findAll(@Query() paginationDto: PaginationDto) {
     const result = await this.usersService.findAll(paginationDto);

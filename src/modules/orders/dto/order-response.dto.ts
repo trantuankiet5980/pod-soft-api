@@ -102,6 +102,23 @@ export class OrderItemResponseDto {
   @IsOptional()
   @IsString()
   productImageUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  supplierName?: string;
+
+  @ApiPropertyOptional()
+  @Expose()
+  @IsOptional()
+  @IsNumber()
+  baseCost?: number;
+
+  @ApiPropertyOptional()
+  @Expose()
+  @IsOptional()
+  @IsNumber()
+  shippingCost?: number;
 }
 
 export class OrderResponseDto {

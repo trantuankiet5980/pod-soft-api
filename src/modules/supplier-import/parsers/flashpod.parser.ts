@@ -23,7 +23,7 @@ export class FlashpodParser implements SupplierParser {
       const row = worksheet.getRow(rowNumber);
       currentProductType = cellText(row.getCell(2).value) || currentProductType;
       currentProductName = cellText(row.getCell(4).value) || currentProductName;
-      const supplierSku = cellText(row.getCell(5).value);
+      const supplierSku = cellText(row.getCell(8).value);
       if (!supplierSku) continue;
       const baseCost =
         money(row.getCell(10).value) || money(row.getCell(9).value);

@@ -42,7 +42,7 @@ import { TeamsModule } from "./modules/teams/teams.module";
         type: "postgres",
         url: configService.get<string>("database.url"),
         autoLoadEntities: true,
-        synchronize: true, // Set to true to apply entity changes
+        synchronize: false, // Schema managed by migrations — do NOT enable in production
         logging: process.env.NODE_ENV === "development",
       }),
       inject: [ConfigService],
