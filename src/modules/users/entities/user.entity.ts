@@ -6,7 +6,6 @@ import {
   DeleteDateColumn,
   OneToMany,
   OneToOne,
-  JoinColumn,
 } from "typeorm";
 import { ActivityLog } from "./activity-log.entity";
 import { UserNavPreference } from "./user-nav-preference.entity";
