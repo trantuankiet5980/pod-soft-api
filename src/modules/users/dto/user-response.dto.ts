@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Exclude, Expose } from "class-transformer";
-import { UserRole, Department } from "../entities/user.entity";
+import { UserRole } from "../entities/user.entity";
+import { Department } from "../entities/department.entity";
 
 @Exclude()
 export class UserResponseDto {
@@ -41,8 +42,9 @@ export class UserResponseDto {
   citizenId: string;
 
   @Expose()
-  @ApiProperty({ enum: Department })
-  department: Department;
+  @Expose()
+  @ApiPropertyOptional({ type: () => Department })
+  department: Department | null;
 
   @Expose()
   @ApiProperty()

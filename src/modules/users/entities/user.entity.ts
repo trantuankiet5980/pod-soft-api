@@ -23,12 +23,7 @@ export enum UserRole {
   EMPLOYEE = "Employee",
 }
 
-export enum Department {
-  MARKETPLACES = "MartketPlaces",
-  STORE = "Store",
-  IT = "IT",
-  DESIGN = "Design",
-}
+
 
 @Entity("users")
 export class User {
@@ -83,8 +78,12 @@ export class User {
   @Column({ name: "citizen_id", type: "varchar", length: 20, default: "" })
   citizenId: string;
 
-  @Column({ type: "enum", enum: Department, default: Department.IT })
+  @ManyToOne(() => Department, (dept) => dept.users, { nullable: true })
+  @JoinColumn({ name: "department_id" })
   department: Department;
+
+  @Column({ name: "department_id", nullable: true })
+  departmentId: number | null;
 
   @Column({ type: "varchar", length: 100, default: "" })
   position: string;
