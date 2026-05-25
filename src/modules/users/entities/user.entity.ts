@@ -6,9 +6,9 @@ import {
   DeleteDateColumn,
   OneToMany,
   OneToOne,
+  ManyToOne,
   ManyToMany,
   JoinTable,
-  ManyToOne,
   JoinColumn,
 } from "typeorm";
 import { ActivityLog } from "./activity-log.entity";
@@ -21,6 +21,13 @@ export enum UserRole {
   ADMIN = "Admin",
   MANAGER = "Manager",
   EMPLOYEE = "Employee",
+}
+
+export enum Department {
+  MARKETPLACES = "MartketPlaces",
+  STORE = "Store",
+  IT = "IT",
+  DESIGN = "Design",
 }
 
 @Entity("users")
@@ -67,12 +74,27 @@ export class User {
   @Column({ name: "bank_account_name", type: "varchar", length: 100, nullable: true })
   bankAccountName: string | null;
 
-  @ManyToOne(() => Department, (dept) => dept.users, { nullable: true })
-  @JoinColumn({ name: "department_id" })
+  @Column({ name: "date_of_birth", type: "date", nullable: true })
+  dateOfBirth: Date | null;
+
+  @Column({ type: "varchar", length: 255, nullable: true })
+  address: string | null;
+
+  @Column({ name: "citizen_id", type: "varchar", length: 20, default: "" })
+  citizenId: string;
+
+  @Column({ type: "enum", enum: Department, default: Department.IT })
   department: Department;
 
-  @Column({ name: "department_id", nullable: true })
-  departmentId: number | null;
+  @Column({ type: "varchar", length: 100, default: "" })
+  position: string;
+
+  @Column({ name: "supervisor_id", type: "int", nullable: true })
+  supervisorId: number | null;
+
+  @ManyToOne(() => User, { nullable: true })
+  @JoinColumn({ name: "supervisor_id" })
+  supervisor: User;
 
   @ManyToMany(() => Group, (group) => group.users)
   groups: Group[];

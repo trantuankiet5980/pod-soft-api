@@ -23,4 +23,8 @@ export class PermissionResponseDto {
   @Expose()
   @ApiProperty({ enum: SystemAction, example: SystemAction.VIEW })
   action: SystemAction;
+
+  @Expose()
+  @ApiProperty({ example: "View Admin Dashboard" })
+  description: string;
 }
