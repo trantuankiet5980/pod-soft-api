@@ -9,8 +9,10 @@ import { RolesController } from "./controllers/roles.controller";
 import { GroupsController } from "./controllers/groups.controller";
 import { PermissionsController } from "./controllers/permissions.controller";
 
+import { User } from "../users/entities/user.entity";
+
 @Module({
-  imports: [TypeOrmModule.forFeature([Permission, Role, Group])],
+  imports: [TypeOrmModule.forFeature([Permission, Role, Group, User])],
   providers: [RolesService, GroupsService],
   controllers: [RolesController, GroupsController, PermissionsController],
   exports: [TypeOrmModule, RolesService, GroupsService],

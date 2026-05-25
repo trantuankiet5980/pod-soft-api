@@ -59,24 +59,25 @@ export const PERMISSION_COORDINATES: ReadonlyArray<{
   site: SystemSite;
   module: number;
   feature: SystemFeature;
+  baseDescription: string;
 }> = [
   // ── Admin Site ──
-  { site: SystemSite.ADMIN, module: AdminModule.DASHBOARD,        feature: SystemFeature.DEFAULT },
-  { site: SystemSite.ADMIN, module: AdminModule.OPERATION_CENTER,  feature: SystemFeature.TRELLO },
-  { site: SystemSite.ADMIN, module: AdminModule.OPERATION_CENTER,  feature: SystemFeature.MS_TEAM },
-  { site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT,  feature: SystemFeature.DEFAULT },
-  { site: SystemSite.ADMIN, module: AdminModule.PNL_MANAGEMENT,    feature: SystemFeature.DEFAULT },
-  { site: SystemSite.ADMIN, module: AdminModule.CASH_FLOW,         feature: SystemFeature.DEFAULT },
-  { site: SystemSite.ADMIN, module: AdminModule.SETTING,           feature: SystemFeature.ACCOUNT_MANAGEMENT },
-  { site: SystemSite.ADMIN, module: AdminModule.SETTING,           feature: SystemFeature.PLATFORM_MANAGEMENT },
-  { site: SystemSite.ADMIN, module: AdminModule.SETTING,           feature: SystemFeature.DESTINATION_ACCOUNTS },
-  { site: SystemSite.ADMIN, module: AdminModule.SETTING,           feature: SystemFeature.AUDIT_REPORT },
+  { site: SystemSite.ADMIN, module: AdminModule.DASHBOARD,        feature: SystemFeature.DEFAULT, baseDescription: "Admin Dashboard" },
+  { site: SystemSite.ADMIN, module: AdminModule.OPERATION_CENTER,  feature: SystemFeature.TRELLO, baseDescription: "Admin Operation Center (Trello)" },
+  { site: SystemSite.ADMIN, module: AdminModule.OPERATION_CENTER,  feature: SystemFeature.MS_TEAM, baseDescription: "Admin Operation Center (MS Team)" },
+  { site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT,  feature: SystemFeature.DEFAULT, baseDescription: "Admin Order Management" },
+  { site: SystemSite.ADMIN, module: AdminModule.PNL_MANAGEMENT,    feature: SystemFeature.DEFAULT, baseDescription: "Admin P&L Management" },
+  { site: SystemSite.ADMIN, module: AdminModule.CASH_FLOW,         feature: SystemFeature.DEFAULT, baseDescription: "Admin Cash Flow" },
+  { site: SystemSite.ADMIN, module: AdminModule.SETTING,           feature: SystemFeature.ACCOUNT_MANAGEMENT, baseDescription: "Admin Settings (Account Management)" },
+  { site: SystemSite.ADMIN, module: AdminModule.SETTING,           feature: SystemFeature.PLATFORM_MANAGEMENT, baseDescription: "Admin Settings (Platform Management)" },
+  { site: SystemSite.ADMIN, module: AdminModule.SETTING,           feature: SystemFeature.DESTINATION_ACCOUNTS, baseDescription: "Admin Settings (Destination Accounts)" },
+  { site: SystemSite.ADMIN, module: AdminModule.SETTING,           feature: SystemFeature.AUDIT_REPORT, baseDescription: "Admin Settings (Audit Report)" },
 
   // ── Staff Site ──
-  { site: SystemSite.STAFF, module: StaffModule.ORDER,        feature: SystemFeature.DEFAULT },
-  { site: SystemSite.STAFF, module: StaffModule.COST_CENTER,   feature: SystemFeature.DEFAULT },
-  { site: SystemSite.STAFF, module: StaffModule.PNL,           feature: SystemFeature.DEFAULT },
-  { site: SystemSite.STAFF, module: StaffModule.TRANSACTIONS,  feature: SystemFeature.DEFAULT },
+  { site: SystemSite.STAFF, module: StaffModule.ORDER,        feature: SystemFeature.DEFAULT, baseDescription: "Staff Orders" },
+  { site: SystemSite.STAFF, module: StaffModule.COST_CENTER,   feature: SystemFeature.DEFAULT, baseDescription: "Staff Cost Center" },
+  { site: SystemSite.STAFF, module: StaffModule.PNL,           feature: SystemFeature.DEFAULT, baseDescription: "Staff P&L" },
+  { site: SystemSite.STAFF, module: StaffModule.TRANSACTIONS,  feature: SystemFeature.DEFAULT, baseDescription: "Staff Transactions" },
 ] as const;
 
 // ─── Entity ───────────────────────────────────────────────────────────────────
@@ -97,5 +98,8 @@ export class Permission {
 
   @Column({ type: "int" })
   action: SystemAction;
+
+  @Column({ type: "varchar", length: 255 })
+  description: string;
 }
 
