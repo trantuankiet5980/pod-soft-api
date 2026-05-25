@@ -5,10 +5,12 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   OneToMany,
+  OneToOne,
   ManyToMany,
   JoinTable,
 } from "typeorm";
 import { ActivityLog } from "./activity-log.entity";
+import { UserNavPreference } from "./user-nav-preference.entity";
 import { Group } from "../../authorization/entities/group.entity";
 import { Role } from "../../authorization/entities/role.entity";
 
@@ -75,4 +77,7 @@ export class User {
 
   @OneToMany(() => ActivityLog, (log) => log.user)
   activityLogs: ActivityLog[];
+
+  @OneToOne(() => UserNavPreference, (pref) => pref.user)
+  navPreference: UserNavPreference;
 }

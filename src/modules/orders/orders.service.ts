@@ -96,6 +96,32 @@ export class OrdersService {
       .orderBy("order.orderDate", "DESC")
       .getManyAndCount();
 
+    const getSku = (item: any) => item.supplierSku || item.shopifySku || item.platformSku || item.teeinblueSku;
+    const skus = Array.from(new Set(orders.flatMap(o => o.items.map(getSku)).filter(Boolean)));
+    if (skus.length > 0) {
+      const supplierCosts = await this.orderRepository.manager.query(`
+        SELECT DISTINCT ON (supplier_sku) supplier_sku, supplier_name, base_cost, shipping_cost 
+        FROM supplier_sku_costs 
+        WHERE supplier_sku = ANY($1)
+        ORDER BY supplier_sku, effective_from DESC
+      `, [skus]);
+      const costMap = new Map();
+      for (const row of supplierCosts) {
+        costMap.set(row.supplier_sku, { supplierName: row.supplier_name, baseCost: Number(row.base_cost), shippingCost: Number(row.shipping_cost || 0) });
+      }
+      for (const order of orders) {
+        for (const item of order.items) {
+          const sku = getSku(item);
+          if (sku && costMap.has(sku)) {
+            const costInfo = costMap.get(sku);
+            (item as any).supplierName = costInfo.supplierName;
+            (item as any).baseCost = costInfo.baseCost;
+            (item as any).shippingCost = costInfo.shippingCost;
+          }
+        }
+      }
+    }
+
     return {
       data: orders,
       total,
@@ -113,6 +139,31 @@ export class OrdersService {
     if (!order) {
       throw new NotFoundException(`Order #${id} not found`);
     }
+
+    const getSku = (item: any) => item.supplierSku || item.shopifySku || item.platformSku || item.teeinblueSku;
+    const skus = Array.from(new Set(order.items.map(getSku).filter(Boolean)));
+    if (skus.length > 0) {
+      const supplierCosts = await this.orderRepository.manager.query(`
+        SELECT DISTINCT ON (supplier_sku) supplier_sku, supplier_name, base_cost, shipping_cost 
+        FROM supplier_sku_costs 
+        WHERE supplier_sku = ANY($1)
+        ORDER BY supplier_sku, effective_from DESC
+      `, [skus]);
+      const costMap = new Map();
+      for (const row of supplierCosts) {
+        costMap.set(row.supplier_sku, { supplierName: row.supplier_name, baseCost: Number(row.base_cost), shippingCost: Number(row.shipping_cost || 0) });
+      }
+      for (const item of order.items) {
+        const sku = getSku(item);
+        if (sku && costMap.has(sku)) {
+          const costInfo = costMap.get(sku);
+          (item as any).supplierName = costInfo.supplierName;
+          (item as any).baseCost = costInfo.baseCost;
+          (item as any).shippingCost = costInfo.shippingCost;
+        }
+      }
+    }
+
     return order;
   }
 
@@ -453,12 +504,8 @@ export class OrdersService {
     normalizedOrder: NormalizedOrder,
     teeinblueMatched = false,
   ): string {
-    const financialStatus = typeof normalizedOrder.financialStatus === "string"
-      ? normalizedOrder.financialStatus.toLowerCase()
-      : undefined;
-    const fulfillmentStatus = typeof normalizedOrder.fulfillmentStatus === "string"
-      ? normalizedOrder.fulfillmentStatus.toLowerCase()
-      : undefined;
+    const financialStatus = normalizedOrder.financialStatus != null ? String(normalizedOrder.financialStatus).toLowerCase() : undefined;
+    const fulfillmentStatus = normalizedOrder.fulfillmentStatus != null ? String(normalizedOrder.fulfillmentStatus).toLowerCase() : undefined;
     const raw = normalizedOrder.rawPlatform ?? normalizedOrder.rawShopify ?? {};
 
     if (raw.cancelled_at) return "Cancelled";
