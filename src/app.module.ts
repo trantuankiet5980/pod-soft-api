@@ -24,6 +24,7 @@ import { UsersModule } from "./modules/users/users.module";
 import { TeamsModule } from "./modules/teams/teams.module";
 import { CronJobsModule } from "./modules/cron-jobs/cron-jobs.module";
 import { AuthorizationModule } from "./modules/authorization/authorization.module";
+import { SystemLogsModule } from "./modules/system-logs/system-logs.module";
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { AuthorizationModule } from "./modules/authorization/authorization.modul
     CronJobsModule,
     AuthorizationModule,
     NavItemsModule,
+    SystemLogsModule,
   ],
   controllers: [],
   providers: [],
