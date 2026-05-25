@@ -19,16 +19,21 @@ export class NavItemsService {
     });
   }
 
+  async findOne(id: number): Promise<NavItem> {
+    const item = await this.navItemRepository.findOne({ where: { id } });
+    if (!item) {
+      throw new NotFoundException(`Nav item with id ${id} not found`);
+    }
+    return item;
+  }
+
   async create(createDto: CreateNavItemDto): Promise<NavItem> {
     const item = this.navItemRepository.create(createDto);
     return this.navItemRepository.save(item);
   }
 
   async update(id: number, updateDto: UpdateNavItemDto): Promise<NavItem> {
-    const item = await this.navItemRepository.findOne({ where: { id } });
-    if (!item) {
-      throw new NotFoundException(`Nav item with id ${id} not found`);
-    }
+    const item = await this.findOne(id);
     this.navItemRepository.merge(item, updateDto);
     return this.navItemRepository.save(item);
   }
