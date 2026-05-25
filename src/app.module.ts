@@ -22,6 +22,7 @@ import { TrelloModule } from "./modules/trello/trello.module";
 import { UsersModule } from "./modules/users/users.module";
 import { TeamsModule } from "./modules/teams/teams.module";
 import { CronJobsModule } from "./modules/cron-jobs/cron-jobs.module";
+import { AuthorizationModule } from "./modules/authorization/authorization.module";
 
 @Module({
   imports: [
@@ -66,6 +67,7 @@ import { CronJobsModule } from "./modules/cron-jobs/cron-jobs.module";
     TrelloModule,
     CompanyOverheadsModule,
     CronJobsModule,
+    AuthorizationModule,
   ],
   controllers: [],
   providers: [],

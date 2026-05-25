@@ -1,6 +1,6 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
-import { DataSource, Repository } from "typeorm";
+import { DataSource } from "typeorm";
 import { ConfigService } from "@nestjs/config";
 import { CronJobsService } from "./cron-jobs.service";
 import { CronWork } from "./entities/cron-work.entity";
@@ -9,9 +9,6 @@ import { CashFlowSummaryService } from "../cash-flow/cash-flow-summary.service";
 
 describe("CronJobsService", () => {
   let service: CronJobsService;
-  let cronWorkRepo: Repository<CronWork>;
-  let dataSource: DataSource;
-  let configService: ConfigService;
 
   const mockQueryBuilder = {
     where: jest.fn().mockReturnThis(),
@@ -78,9 +75,6 @@ describe("CronJobsService", () => {
     }).compile();
 
     service = module.get<CronJobsService>(CronJobsService);
-    cronWorkRepo = module.get<Repository<CronWork>>(getRepositoryToken(CronWork));
-    dataSource = module.get<DataSource>(DataSource);
-    configService = module.get<ConfigService>(ConfigService);
   });
 
   afterEach(() => {

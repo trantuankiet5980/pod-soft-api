@@ -2,7 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Cron } from "@nestjs/schedule";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, Not, Repository } from "typeorm";
+import { DataSource, Repository } from "typeorm";
 import * as cronParser from "cron-parser";
 import * as fs from "fs";
 import * as path from "path";

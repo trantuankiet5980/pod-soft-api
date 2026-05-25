@@ -5,8 +5,12 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   OneToMany,
+  ManyToMany,
+  JoinTable,
 } from "typeorm";
 import { ActivityLog } from "./activity-log.entity";
+import { Group } from "../../authorization/entities/group.entity";
+import { Role } from "../../authorization/entities/role.entity";
 
 export enum UserRole {
   ADMIN = "Admin",
@@ -45,6 +49,29 @@ export class User {
 
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;
+
+  @Column({ name: "is_super_admin", type: "boolean", default: false })
+  isSuperAdmin: boolean;
+
+  @Column({ name: "bank_name", type: "varchar", length: 100, nullable: true })
+  bankName: string | null;
+
+  @Column({ name: "bank_account_number", type: "varchar", length: 50, nullable: true })
+  bankAccountNumber: string | null;
+
+  @Column({ name: "bank_account_name", type: "varchar", length: 100, nullable: true })
+  bankAccountName: string | null;
+
+  @ManyToMany(() => Group, (group) => group.users)
+  groups: Group[];
+
+  @ManyToMany(() => Role)
+  @JoinTable({
+    name: "user_roles",
+    joinColumn: { name: "user_id", referencedColumnName: "id" },
+    inverseJoinColumn: { name: "role_id", referencedColumnName: "id" },
+  })
+  roles: Role[];
 
   @OneToMany(() => ActivityLog, (log) => log.user)
   activityLogs: ActivityLog[];
