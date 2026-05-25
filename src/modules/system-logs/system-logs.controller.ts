@@ -1,6 +1,7 @@
-import { Controller, Get } from "@nestjs/common";
+import { Controller, Get, Query } from "@nestjs/common";
 import { SystemLogsService } from "./system-logs.service";
 import { ApiTags, ApiOperation, ApiCookieAuth, ApiBearerAuth } from "@nestjs/swagger";
+import { PaginationDto } from "../../common/dto/pagination.dto";
 
 @ApiTags("System Logs")
 @ApiCookieAuth()
@@ -11,7 +12,7 @@ export class SystemLogsController {
 
   @Get()
   @ApiOperation({ summary: "Get all system logs" })
-  findAll() {
-    return this.systemLogsService.findAll();
+  findAll(@Query() paginationDto: PaginationDto) {
+    return this.systemLogsService.findAll(paginationDto);
   }
 }

@@ -6,6 +6,7 @@ import {
   ManyToOne,
   JoinColumn,
   Index,
+  DeleteDateColumn,
 } from "typeorm";
 import { User } from "../../users/entities/user.entity";
 
@@ -34,4 +35,10 @@ export class SystemLog {
 
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;
+
+  @Column({ name: 'is_deleted', default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: 'deleted_at' })
+  deletedAt: Date;
 }

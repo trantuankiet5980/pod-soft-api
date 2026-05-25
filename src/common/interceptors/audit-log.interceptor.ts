@@ -3,6 +3,7 @@ import {
   NestInterceptor,
   ExecutionContext,
   CallHandler,
+  Logger,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Observable } from 'rxjs';
@@ -53,7 +54,7 @@ export class AuditLogInterceptor implements NestInterceptor {
             auditLogMeta.feature,
             action,
           ).catch(err => {
-             console.error('Failed to write audit log', err);
+             new Logger(AuditLogInterceptor.name).error('Failed to write audit log', err);
           });
         }
       }),

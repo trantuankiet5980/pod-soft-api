@@ -34,11 +34,11 @@ import { UserRole } from "./entities/user.entity";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
+@Controller("users")
 @ApiTags("Users")
 @ApiCookieAuth()
 @ApiBearerAuth()
 @UseInterceptors(AuditLogInterceptor)
-@Controller("users")
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 

@@ -8,8 +8,8 @@ import { UserRole } from '../users/entities/user.entity';
 import { AuditLog } from '../../common/decorators/audit-log.decorator';
 import { AuditLogInterceptor } from '../../common/interceptors/audit-log.interceptor';
 
-@ApiTags('Nav Items')
 @Controller('nav-items')
+@ApiTags('Nav Items')
 @ApiBearerAuth()
 @UseInterceptors(AuditLogInterceptor)
 export class NavItemsController {
