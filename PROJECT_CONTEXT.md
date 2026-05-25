@@ -21,6 +21,7 @@ This project follows a modular, domain-driven design structure:
 - **`platforms`**: Management of Sales Platforms (Admin only) with Swagger-documented CRUD.
 - **`orders`**: Order tracking and associated financial details (P&L).
 - **`accounts`**: Bank / Destination accounts management.
+- **`assets`**: Physical asset and resource management, including depreciation tracking and assignment history.
 - **`cash-flow`**: Multi-dimensional cash flow tracking, ledger records, holding reason management, and automated daily cash summarization services.
 - **`pnl`**: Core Profit & Loss aggregation engine computing net profits, dynamic product costs, gate transactions, currency exchange, and sales platform fee metrics.
 - **`ad-spends`**: Track and record daily ad spends across multiple channels and campaigns, feeding directly into the P&L engine.
