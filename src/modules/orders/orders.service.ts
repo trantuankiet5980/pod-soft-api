@@ -524,15 +524,17 @@ export class OrdersService {
       return "Awaiting Teeinblue";
     }
     return this.titleStatus(
-      normalizedOrder.fulfillmentStatus ??
-        normalizedOrder.financialStatus ??
-        order.status ??
-        "Processing",
+      typeof normalizedOrder.fulfillmentStatus === "string"
+        ? normalizedOrder.fulfillmentStatus
+        : typeof normalizedOrder.financialStatus === "string"
+        ? normalizedOrder.financialStatus
+        : order.status ?? "Processing",
     );
   }
 
-  private titleStatus(value: string): string {
-    return value
+  private titleStatus(value: unknown): string {
+    const str = typeof value === "string" ? value : String(value ?? "");
+    return str
       .replace(/_/g, " ")
       .replace(/\b\w/g, (letter) => letter.toUpperCase());
   }

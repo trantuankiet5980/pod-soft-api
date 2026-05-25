@@ -7,6 +7,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { User } from "./entities/user.entity";
 import { ActivityLog } from "./entities/activity-log.entity";
+import { Permission } from "../authorization/entities/permission.entity";
 import { UserNavPreference } from "./entities/user-nav-preference.entity";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
@@ -129,6 +130,18 @@ export class UsersService {
     return this.activityLogRepository.save(log);
   }
 
+  async getUserPermissions(userId: number): Promise<Permission[]> {
+    return this.userRepository.manager
+      .createQueryBuilder(Permission, "p")
+      .innerJoin("role_permissions", "rp", "rp.permission_id = p.id")
+      .innerJoin("roles", "r", "r.id = rp.role_id")
+      .leftJoin("user_roles", "ur", "ur.role_id = r.id AND ur.user_id = :userId", { userId })
+      .leftJoin("group_roles", "gr", "gr.role_id = r.id")
+      .leftJoin("user_groups", "ug", "ug.group_id = gr.group_id AND ug.user_id = :userId", { userId })
+      .where("ur.user_id IS NOT NULL OR ug.user_id IS NOT NULL")
+      .getMany();
+  }
+  
   async getNavPreference(userId: number): Promise<{ manager: string[]; employee: string[] }> {
     await this.findOneOrFail(userId);
     const pref = await this.navPreferenceRepository.findOne({

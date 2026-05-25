@@ -111,6 +111,7 @@ Mỗi khi nhận một yêu cầu, Agent **BẮT BUỘC** thực hiện theo tr�
 | ✅ File .spec.ts bắt buộc | Mọi service và controller mới phải có file test đi kèm |
 | ✅ Đọc context trước khi viết | Không đoán mò hiện trạng — đọc PROJECT_CONTEXT.md trước |
 | ✅ Cập nhật context sau khi làm | PROJECT_CONTEXT.md phải luôn phản ánh đúng hiện trạng mới nhất |
+| ✅ Đảm bảo Datetime ISO | Mọi trường ngày tháng (input/output) qua API phải luôn là ISO string (UTC format hoặc YYYY-MM-DD). Cấm tự viết logic tuần tự hóa tùy biến làm sai chuẩn này. |
 
 ---
 

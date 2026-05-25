@@ -1,9 +1,6 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { AuthService } from "./auth.service";
 import { UsersService } from "../users/users.service";
-import { JwtService } from "@nestjs/jwt";
-import { ConfigService } from "@nestjs/config";
-import { UnauthorizedException } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
 import { UserRole } from "../users/entities/user.entity";
 
@@ -12,34 +9,27 @@ jest.mock("bcrypt");
 describe("AuthService", () => {
   let service: AuthService;
   let mockUsersService: jest.Mocked<Partial<UsersService>>;
-  let mockJwtService: jest.Mocked<Partial<JwtService>>;
-  let mockConfigService: jest.Mocked<Partial<ConfigService>>;
 
   beforeEach(async () => {
     mockUsersService = {
       findByUsername: jest.fn(),
-      findOneOrFail: jest.fn(),
-    };
-    mockJwtService = {
-      signAsync: jest.fn().mockResolvedValue("token"),
-    };
-    mockConfigService = {
-      getOrThrow: jest.fn().mockReturnValue("secret"),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
         { provide: UsersService, useValue: mockUsersService },
-        { provide: JwtService, useValue: mockJwtService },
-        { provide: ConfigService, useValue: mockConfigService },
       ],
     }).compile();
 
     service = module.get<AuthService>(AuthService);
   });
 
-  it("should return tokens on successful login", async () => {
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("should return the user if validation is successful", async () => {
     const mockUser: any = {
       id: 1,
       username: "test",
@@ -49,20 +39,33 @@ describe("AuthService", () => {
     (mockUsersService.findByUsername as jest.Mock).mockResolvedValue(mockUser);
     (bcrypt.compare as jest.Mock).mockResolvedValue(true);
 
-    const result = await service.login({
-      username: "test",
-      password: "password123",
-    });
+    const result = await service.validateUser("test", "password123");
 
-    expect(result).toHaveProperty("accessToken", "token");
-    expect(result).toHaveProperty("refreshToken", "token");
+    expect(result).toEqual(mockUser);
+    expect(mockUsersService.findByUsername).toHaveBeenCalledWith("test");
+    expect(bcrypt.compare).toHaveBeenCalledWith("password123", "hashed");
   });
 
-  it("should throw UnauthorizedException on invalid credentials", async () => {
+  it("should return null if user is not found", async () => {
     (mockUsersService.findByUsername as jest.Mock).mockResolvedValue(null);
 
-    await expect(
-      service.login({ username: "test", password: "wrong" }),
-    ).rejects.toThrow(UnauthorizedException);
+    const result = await service.validateUser("test", "password123");
+
+    expect(result).toBeNull();
+  });
+
+  it("should return null if password compare fails", async () => {
+    const mockUser: any = {
+      id: 1,
+      username: "test",
+      passwordHash: "hashed",
+      role: UserRole.ADMIN,
+    };
+    (mockUsersService.findByUsername as jest.Mock).mockResolvedValue(mockUser);
+    (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+
+    const result = await service.validateUser("test", "wrongPassword");
+
+    expect(result).toBeNull();
   });
 });

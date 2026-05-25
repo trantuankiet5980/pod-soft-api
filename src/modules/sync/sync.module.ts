@@ -6,7 +6,6 @@ import { PnlModule } from "../pnl/pnl.module";
 import { SyncRequest } from "./entities/sync-request.entity";
 import { SyncState } from "./entities/sync-state.entity";
 import { SyncController } from "./sync.controller";
-import { SyncCronService } from "./sync-cron.service";
 import { SyncService } from "./sync.service";
 import { WebhooksController } from "./webhooks.controller";
 
@@ -18,7 +17,7 @@ import { WebhooksController } from "./webhooks.controller";
     PnlModule,
   ],
   controllers: [SyncController, WebhooksController],
-  providers: [SyncService, SyncCronService],
+  providers: [SyncService],
   exports: [SyncService],
 })
 export class SyncModule {}
