@@ -22,7 +22,8 @@
     "migration:generate": "npm run typeorm -- migration:generate -d src/database/data-source.ts",
     "migration:run": "npm run typeorm -- migration:run -d src/database/data-source.ts",
     "migration:revert": "npm run typeorm -- migration:revert -d src/database/data-source.ts",
-    "graphify": "graphify update ."
+    "graphify": "graphify update .",
+    "db:schema": "node show-db-schema.js"
   },
   "dependencies": {
     "@nestjs/cache-manager": "^3.1.2",
@@ -39,6 +40,7 @@
     "bcrypt": "^5.1.0",
     "cache-manager": "^7.2.8",
     "class-transformer": "^0.5.1",
+    "cron-parser": "^4.9.0",
     "class-validator": "^0.14.0",
     "connect-pg-simple": "^10.0.0",
     "decimal.js": "^10.6.0",

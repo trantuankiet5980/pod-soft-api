@@ -1,9 +1,4 @@
-import { SyncCronService } from "./sync-cron.service";
-
-describe("SyncCronService", () => {
-  it("can be constructed with sync and config dependencies", () => {
-    const service = new SyncCronService({} as never, {} as never);
-
-    expect(service).toBeInstanceOf(SyncCronService);
-  });
+// Deprecated: SyncCronService has been removed and replaced by the Unified Scheduler.
+describe("SyncCronService (Deprecated)", () => {
+  it("is deprecated", () => {});
 });

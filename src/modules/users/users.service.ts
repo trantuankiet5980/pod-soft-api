@@ -7,6 +7,8 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { User } from "./entities/user.entity";
 import { ActivityLog } from "./entities/activity-log.entity";
+import { Permission } from "../authorization/entities/permission.entity";
+import { UserNavPreference } from "./entities/user-nav-preference.entity";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
 import { PaginationDto } from "../../common/dto/pagination.dto";
@@ -19,6 +21,8 @@ export class UsersService {
     private readonly userRepository: Repository<User>,
     @InjectRepository(ActivityLog)
     private readonly activityLogRepository: Repository<ActivityLog>,
+    @InjectRepository(UserNavPreference)
+    private readonly navPreferenceRepository: Repository<UserNavPreference>,
   ) {}
 
   async create(createUserDto: CreateUserDto): Promise<User> {
@@ -124,5 +128,40 @@ export class UsersService {
   ): Promise<ActivityLog> {
     const log = this.activityLogRepository.create({ userId, actionText });
     return this.activityLogRepository.save(log);
+  }
+
+  async getUserPermissions(userId: number): Promise<Permission[]> {
+    return this.userRepository.manager
+      .createQueryBuilder(Permission, "p")
+      .innerJoin("role_permissions", "rp", "rp.permission_id = p.id")
+      .innerJoin("roles", "r", "r.id = rp.role_id")
+      .leftJoin("user_roles", "ur", "ur.role_id = r.id AND ur.user_id = :userId", { userId })
+      .leftJoin("group_roles", "gr", "gr.role_id = r.id")
+      .leftJoin("user_groups", "ug", "ug.group_id = gr.group_id AND ug.user_id = :userId", { userId })
+      .where("ur.user_id IS NOT NULL OR ug.user_id IS NOT NULL")
+      .getMany();
+  }
+  
+  async getNavPreference(userId: number): Promise<{ manager: string[]; employee: string[] }> {
+    await this.findOneOrFail(userId);
+    const pref = await this.navPreferenceRepository.findOne({
+      where: { userId },
+    });
+    return pref ? pref.navOrder : { manager: [], employee: [] };
+  }
+
+  async updateNavPreference(userId: number, navOrder: { manager: string[]; employee: string[] }): Promise<void> {
+    await this.findOneOrFail(userId);
+    let pref = await this.navPreferenceRepository.findOne({
+      where: { userId },
+    });
+
+    if (pref) {
+      pref.navOrder = navOrder;
+    } else {
+      pref = this.navPreferenceRepository.create({ userId, navOrder });
+    }
+
+    await this.navPreferenceRepository.save(pref);
   }
 }

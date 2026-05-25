@@ -11,6 +11,7 @@ import { CashFlowModule } from "./modules/cash-flow/cash-flow.module";
 import { CompanyOverheadsModule } from "./modules/company-overheads/company-overheads.module";
 import { ImportHistoryModule } from "./modules/import-history/import-history.module";
 import { IntegrationsModule } from "./modules/integrations/integrations.module";
+import { NavItemsModule } from "./modules/nav-items/nav-items.module";
 import { OrdersModule } from "./modules/orders/orders.module";
 import { PlatformsModule } from "./modules/platforms/platforms.module";
 import { PnlModule } from "./modules/pnl/pnl.module";
@@ -22,6 +23,8 @@ import { TrelloModule } from "./modules/trello/trello.module";
 import { UsersModule } from "./modules/users/users.module";
 import { TeamsModule } from "./modules/teams/teams.module";
 import { AssetsModule } from "./modules/assets/assets.module";
+import { CronJobsModule } from "./modules/cron-jobs/cron-jobs.module";
+import { AuthorizationModule } from "./modules/authorization/authorization.module";
 
 @Module({
   imports: [
@@ -66,6 +69,9 @@ import { AssetsModule } from "./modules/assets/assets.module";
     TrelloModule,
     CompanyOverheadsModule,
     AssetsModule,
+    CronJobsModule,
+    AuthorizationModule,
+    NavItemsModule,
   ],
   controllers: [],
   providers: [],

@@ -23,6 +23,6 @@ import { CashFlowDashboardService } from "./cash-flow-dashboard.service";
     CashFlowSummaryService,
     CashFlowDashboardService,
   ],
-  exports: [CashFlowService],
+  exports: [CashFlowService, CashFlowSummaryService],
 })
 export class CashFlowModule {}

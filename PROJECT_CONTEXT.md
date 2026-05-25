@@ -30,6 +30,7 @@ This project follows a modular, domain-driven design structure:
 - **`integrations`**: Platform connector module containing custom normalizers and services for syncing external shop orders (specifically Shopify & Teeinblue).
 - **`sync`**: Event-driven and scheduled order synchronization with integrations, webhooks reception (Shopify/Teeinblue), and manual sync controller triggers.
 - **`import-history`**: Logs for batch file uploads.
+- **`cron-jobs`**: Database-driven Unified Scheduler executing dynamic cron tasks, with Pessimistic Locking (SKIP LOCKED) to prevent race conditions in horizontal scaling, dynamic execution mapping, retry backoff, and execution limits.
 
 ## 🔐 Roles & Permissions
 The system uses a 3-level Role-Based Access Control (RBAC):
@@ -56,3 +57,4 @@ We have successfully implemented and finalized the core business logic, automate
 3. **Automated Cash Flow Dashboarding**: Programmed daily cron schedules to calculate daily cash summaries, ledger tracking, and transactional insights.
 4. **CI/CD Review Automation (Danger JS)**: Consolidated pipeline checks into a strict Danger JS setup, providing immediate feedback in GitLab Merge Requests.
 5. **Technical Refactoring**: Upgraded TypeScript compiler to version 6.0.3 and standardized Entity initialization settings.
+6. **Database-Driven Unified Scheduler**: Replaced static, file-based cron schedules with a dynamic `cron_works` database queue, running through a single 5-minute orchestrator. Built with enterprise-grade PostgreSQL concurrency protection (`FOR UPDATE SKIP LOCKED`), dynamic error tracing, custom retry backoff (`retry_count * 5` minutes), and execution limits (`max_runs`).
