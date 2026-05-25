@@ -21,6 +21,7 @@ import { TasksModule } from "./modules/tasks/tasks.module";
 import { TrelloModule } from "./modules/trello/trello.module";
 import { UsersModule } from "./modules/users/users.module";
 import { TeamsModule } from "./modules/teams/teams.module";
+import { AssetsModule } from "./modules/assets/assets.module";
 
 @Module({
   imports: [
@@ -64,6 +65,7 @@ import { TeamsModule } from "./modules/teams/teams.module";
     TeamsModule,
     TrelloModule,
     CompanyOverheadsModule,
+    AssetsModule,
   ],
   controllers: [],
   providers: [],
