@@ -1,12 +1,22 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsString, IsNotEmpty, IsOptional, IsNumber, IsEnum } from "class-validator";
-import { AssetStatus } from "../entities/asset.entity";
+import { AssetStatus } from "../enums/asset.enum";
 
 export class AssignAssetDto {
-  @ApiProperty()
+  @ApiPropertyOptional()
   @IsNumber()
-  @IsNotEmpty()
-  userId: number;
+  @IsOptional()
+  userId?: number;
+
+  @ApiPropertyOptional()
+  @IsNumber()
+  @IsOptional()
+  departmentId?: number;
+
+  @ApiPropertyOptional()
+  @IsNumber()
+  @IsOptional()
+  quantity?: number;
 
   @ApiPropertyOptional()
   @IsString()
@@ -15,6 +25,16 @@ export class AssignAssetDto {
 }
 
 export class RevokeAssetDto {
+  @ApiPropertyOptional()
+  @IsNumber()
+  @IsOptional()
+  userId?: number;
+
+  @ApiPropertyOptional()
+  @IsNumber()
+  @IsOptional()
+  quantity?: number;
+
   @ApiPropertyOptional()
   @IsString()
   @IsOptional()
@@ -26,6 +46,11 @@ export class UpdateAssetStatusDto {
   @IsEnum(AssetStatus)
   @IsNotEmpty()
   status: AssetStatus;
+
+  @ApiPropertyOptional()
+  @IsNumber()
+  @IsOptional()
+  quantity?: number;
 
   @ApiPropertyOptional()
   @IsString()

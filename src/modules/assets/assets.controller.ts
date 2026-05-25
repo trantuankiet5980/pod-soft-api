@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Req, ParseIntPipe } from "@nestjs/common";
+import { Controller, Get, Post, Body, Patch, Param, Req, ParseIntPipe, Query } from "@nestjs/common";
 import { ApiTags, ApiOperation, ApiCookieAuth } from "@nestjs/swagger";
 import { AssetsService } from "./assets.service";
 import { CreateAssetDto } from "./dto/create-asset.dto";
@@ -15,7 +15,7 @@ export class AssetsController {
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.MANAGER)
-  @ApiOperation({ summary: "Create a new asset" })
+  @ApiOperation({ summary: "Create a new asset batch" })
   create(@Body() createAssetDto: CreateAssetDto, @Req() req: any) {
     return this.assetsService.createAsset(createAssetDto, req.user.id);
   }
@@ -23,18 +23,46 @@ export class AssetsController {
   @Get()
   @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.EMPLOYEE)
   @ApiOperation({ summary: "Get all assets" })
-  findAll() {
-    return this.assetsService.findAllAssets();
+  findAll(@Query() query: any) {
+    return this.assetsService.findAllAssets(query);
   }
 
-  @Patch(":id/assign")
+  @Get("dashboard/summary")
   @Roles(UserRole.ADMIN, UserRole.MANAGER)
-  @ApiOperation({ summary: "Assign an asset to a user" })
+  @ApiOperation({ summary: "Get dashboard summary" })
+  getDashboardSummary() {
+    return this.assetsService.getDashboardSummary();
+  }
+
+  @Get("dashboard/by-department")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "Get dashboard by department" })
+  getDashboardByDepartment() {
+    return this.assetsService.getDashboardByDepartment();
+  }
+
+  @Get("alerts")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "Get asset alerts" })
+  getAlerts() {
+    return []; // Handled inside summary for now, but placeholder for separate call
+  }
+
+  @Get(":id")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.EMPLOYEE)
+  @ApiOperation({ summary: "Get asset details by ID" })
+  findOne(@Param("id", ParseIntPipe) id: number) {
+    return this.assetsService.getAssetById(id);
+  }
+
+  @Post(":id/assign")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "Assign an asset to a user/department" })
   assign(@Param("id", ParseIntPipe) id: number, @Body() assignDto: AssignAssetDto, @Req() req: any) {
     return this.assetsService.assignAsset(id, assignDto, req.user.id);
   }
 
-  @Patch(":id/revoke")
+  @Post(":id/revoke")
   @Roles(UserRole.ADMIN, UserRole.MANAGER)
   @ApiOperation({ summary: "Revoke an asset from a user" })
   revoke(@Param("id", ParseIntPipe) id: number, @Body() revokeDto: RevokeAssetDto, @Req() req: any) {
@@ -43,14 +71,14 @@ export class AssetsController {
 
   @Patch(":id/status")
   @Roles(UserRole.ADMIN, UserRole.MANAGER)
-  @ApiOperation({ summary: "Update asset status" })
+  @ApiOperation({ summary: "Update asset quantity status" })
   updateStatus(@Param("id", ParseIntPipe) id: number, @Body() statusDto: UpdateAssetStatusDto, @Req() req: any) {
     return this.assetsService.updateStatus(id, statusDto, req.user.id);
   }
 
   @Get(":id/history")
   @Roles(UserRole.ADMIN, UserRole.MANAGER)
-  @ApiOperation({ summary: "Get asset history" })
+  @ApiOperation({ summary: "Get asset full history" })
   getHistory(@Param("id", ParseIntPipe) id: number) {
     return this.assetsService.getAssetHistory(id);
   }

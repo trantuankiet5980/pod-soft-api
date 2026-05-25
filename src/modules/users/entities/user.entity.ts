@@ -8,11 +8,14 @@ import {
   OneToOne,
   ManyToMany,
   JoinTable,
+  ManyToOne,
+  JoinColumn,
 } from "typeorm";
 import { ActivityLog } from "./activity-log.entity";
 import { UserNavPreference } from "./user-nav-preference.entity";
 import { Group } from "../../authorization/entities/group.entity";
 import { Role } from "../../authorization/entities/role.entity";
+import { Department } from "./department.entity";
 
 export enum UserRole {
   ADMIN = "Admin",
@@ -63,6 +66,13 @@ export class User {
 
   @Column({ name: "bank_account_name", type: "varchar", length: 100, nullable: true })
   bankAccountName: string | null;
+
+  @ManyToOne(() => Department, (dept) => dept.users, { nullable: true })
+  @JoinColumn({ name: "department_id" })
+  department: Department;
+
+  @Column({ name: "department_id", nullable: true })
+  departmentId: number | null;
 
   @ManyToMany(() => Group, (group) => group.users)
   groups: Group[];
