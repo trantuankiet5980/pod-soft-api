@@ -11,6 +11,7 @@ import { CashFlowModule } from "./modules/cash-flow/cash-flow.module";
 import { CompanyOverheadsModule } from "./modules/company-overheads/company-overheads.module";
 import { ImportHistoryModule } from "./modules/import-history/import-history.module";
 import { IntegrationsModule } from "./modules/integrations/integrations.module";
+import { LayoutConfigModule } from "./modules/layout-config/layout-config.module";
 import { NavItemsModule } from "./modules/nav-items/nav-items.module";
 import { OrdersModule } from "./modules/orders/orders.module";
 import { PlatformsModule } from "./modules/platforms/platforms.module";
@@ -61,6 +62,7 @@ import { SystemLogsModule } from "./modules/system-logs/system-logs.module";
     CashFlowModule,
     ImportHistoryModule,
     IntegrationsModule,
+    LayoutConfigModule,
     PnlModule,
     SuppliersModule,
     SupplierImportModule,
