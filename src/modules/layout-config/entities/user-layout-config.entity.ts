@@ -1,12 +1,12 @@
 import {
   Column,
   CreateDateColumn,
+  DeleteDateColumn,
   Entity,
   Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
-  Unique,
   UpdateDateColumn,
 } from "typeorm";
 import { User } from "../../users/entities/user.entity";
@@ -19,11 +19,11 @@ export interface LayoutComponentConfig {
 }
 
 @Entity("user_layout_configs")
-@Unique("uq_user_layout_configs_user_screen_scope", [
+@Index("uq_user_layout_configs_user_screen_scope", [
   "userId",
   "screenKey",
   "scopeKey",
-])
+], { unique: true, where: "is_deleted = false" })
 @Index("idx_user_layout_configs_user_screen", ["userId", "screenKey"])
 export class UserLayoutConfig {
   @PrimaryGeneratedColumn("uuid")
@@ -50,6 +50,12 @@ export class UserLayoutConfig {
 
   @Column({ default: 1 })
   version: number;
+
+  @Column({ name: "is_deleted", default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: "deleted_at" })
+  deletedAt: Date | null;
 
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;

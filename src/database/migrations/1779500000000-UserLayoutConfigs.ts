@@ -14,11 +14,17 @@ export class UserLayoutConfigs1779500000000 implements MigrationInterface {
         "layout" jsonb NOT NULL DEFAULT '[]'::jsonb,
         "meta" jsonb,
         "version" integer NOT NULL DEFAULT 1,
+        "is_deleted" boolean NOT NULL DEFAULT false,
+        "deleted_at" TIMESTAMP,
         "created_at" TIMESTAMP NOT NULL DEFAULT now(),
         "updated_at" TIMESTAMP NOT NULL DEFAULT now(),
-        CONSTRAINT "uq_user_layout_configs_user_screen_scope" UNIQUE ("user_id", "screen_key", "scope_key"),
         CONSTRAINT "pk_user_layout_configs" PRIMARY KEY ("id")
       )
+    `);
+    await queryRunner.query(`
+      CREATE UNIQUE INDEX "uq_user_layout_configs_user_screen_scope"
+      ON "user_layout_configs" ("user_id", "screen_key", "scope_key")
+      WHERE is_deleted = false
     `);
     await queryRunner.query(`
       CREATE INDEX "idx_user_layout_configs_user_screen"
@@ -38,6 +44,8 @@ export class UserLayoutConfigs1779500000000 implements MigrationInterface {
         "scope_key" character varying(80) NOT NULL DEFAULT 'default',
         "layout_snapshot" jsonb NOT NULL,
         "changed_by" character varying(50) NOT NULL DEFAULT 'user',
+        "is_deleted" boolean NOT NULL DEFAULT false,
+        "deleted_at" TIMESTAMP,
         "created_at" TIMESTAMP NOT NULL DEFAULT now(),
         CONSTRAINT "pk_user_layout_history" PRIMARY KEY ("id")
       )
@@ -66,6 +74,9 @@ export class UserLayoutConfigs1779500000000 implements MigrationInterface {
       DROP INDEX "idx_user_layout_history_user_screen_created"
     `);
     await queryRunner.query(`DROP TABLE "user_layout_history"`);
+    await queryRunner.query(`
+      DROP INDEX "uq_user_layout_configs_user_screen_scope"
+    `);
     await queryRunner.query(`
       DROP INDEX "idx_user_layout_configs_user_screen"
     `);

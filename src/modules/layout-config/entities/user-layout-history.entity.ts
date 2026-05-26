@@ -1,6 +1,7 @@
 import {
   Column,
   CreateDateColumn,
+  DeleteDateColumn,
   Entity,
   Index,
   JoinColumn,
@@ -38,6 +39,12 @@ export class UserLayoutHistory {
 
   @Column({ name: "changed_by", length: 50, default: "user" })
   changedBy: string;
+
+  @Column({ name: "is_deleted", default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: "deleted_at" })
+  deletedAt: Date | null;
 
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;

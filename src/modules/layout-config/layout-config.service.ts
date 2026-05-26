@@ -28,6 +28,7 @@ export class LayoutConfigService {
         userId,
         screenKey: normalized.screenKey,
         scopeKey: normalized.scopeKey,
+        isDeleted: false,
       },
     });
 
@@ -51,6 +52,7 @@ export class LayoutConfigService {
         userId,
         screenKey: normalized.screenKey,
         scopeKey: normalized.scopeKey,
+        isDeleted: false,
       },
     });
 
@@ -95,6 +97,7 @@ export class LayoutConfigService {
         userId,
         screenKey: normalized.screenKey,
         scopeKey: normalized.scopeKey,
+        isDeleted: false,
       },
     });
 
@@ -109,7 +112,9 @@ export class LayoutConfigService {
         changedBy: "reset",
       }),
     );
-    await this.layoutConfigRepository.remove(saved);
+    saved.isDeleted = true;
+    saved.deletedAt = new Date();
+    await this.layoutConfigRepository.save(saved);
 
     return [];
   }
