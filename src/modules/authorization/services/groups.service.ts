@@ -47,6 +47,8 @@ export class GroupsService {
 
     const qb = this.groupRepository
       .createQueryBuilder("group")
+      .leftJoinAndSelect("group.roles", "roles")
+      .leftJoinAndSelect("group.users", "users")
       .orderBy("group.createdAt", "DESC");
 
     if (search) {

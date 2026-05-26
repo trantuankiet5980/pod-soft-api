@@ -14,4 +14,4 @@ import { SystemLogsModule } from "../system-logs/system-logs.module";
   providers: [UsersService],
   exports: [UsersService],
 })
-export class UsersModule {}
+export class UsersModule { }
