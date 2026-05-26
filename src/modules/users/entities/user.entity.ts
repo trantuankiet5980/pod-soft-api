@@ -23,8 +23,6 @@ export enum UserRole {
   EMPLOYEE = "Employee",
 }
 
-
-
 @Entity("users")
 export class User {
   @PrimaryGeneratedColumn()
