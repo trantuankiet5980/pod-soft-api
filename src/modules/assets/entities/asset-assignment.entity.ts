@@ -4,6 +4,7 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  DeleteDateColumn,
   ManyToOne,
   JoinColumn,
 } from "typeorm";
@@ -58,4 +59,10 @@ export class AssetAssignment {
 
   @UpdateDateColumn({ name: "updated_at" })
   updatedAt: Date;
+
+  @Column({ name: "is_deleted", default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: "deleted_at" })
+  deletedAt: Date;
 }
