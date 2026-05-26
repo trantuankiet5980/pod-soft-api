@@ -8,8 +8,10 @@ import {
   Delete,
   Query,
   ParseIntPipe,
-  HttpCode,
   HttpStatus,
+  HttpCode,
+  UseInterceptors,
+  Req,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -29,11 +31,14 @@ import { Roles } from "../../common/decorators/roles.decorator";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { RequestUser } from "../../common/types/request-user.interface";
 import { UserRole } from "./entities/user.entity";
+import { AuditLog } from "../../common/decorators/audit-log.decorator";
+import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
-@ApiTags("Users")
-@ApiCookieAuth()
-@ApiBearerAuth()
 @Controller("users")
+@ApiTags("Users") // added MR-005 fix
+@ApiCookieAuth()
+@ApiBearerAuth() // added MR-005 fix
+@UseInterceptors(AuditLogInterceptor)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
@@ -41,6 +46,7 @@ export class UsersController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: "Create a new user (Admin only)" })
   @ApiResponse({ status: 201, type: UserResponseDto })
+  @AuditLog("Users & Roles", "Users", "Created user {username}")
   async create(@Body() createUserDto: CreateUserDto): Promise<UserResponseDto> {
     const user = await this.usersService.create(createUserDto);
     return plainToInstance(UserResponseDto, user);
@@ -74,6 +80,7 @@ export class UsersController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: "Update user (Admin only)" })
   @ApiResponse({ status: 200, type: UserResponseDto })
+  @AuditLog("Users & Roles", "Users", "Updated user ID {id}")
   async update(
     @Param("id", ParseIntPipe) id: number,
     @Body() updateUserDto: UpdateUserDto,
@@ -87,7 +94,10 @@ export class UsersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Soft delete user (Admin only)" })
   @ApiResponse({ status: 204 })
-  async remove(@Param("id", ParseIntPipe) id: number): Promise<void> {
+  @AuditLog("Users & Roles", "Users", "Deleted user ID {id}")
+  async remove(@Param("id", ParseIntPipe) id: number, @Req() req: any): Promise<void> {
+    const user = await this.usersService.findOneOrFail(id);
+    req['auditLogAction'] = `Deleted user ${user.username}`;
     await this.usersService.remove(id);
   }
 

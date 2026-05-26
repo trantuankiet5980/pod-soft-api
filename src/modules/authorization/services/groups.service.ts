@@ -7,6 +7,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
 import { Group } from "../entities/group.entity";
 import { Role } from "../entities/role.entity";
+import { User } from "../../users/entities/user.entity";
 import { CreateGroupDto } from "../dto/create-group.dto";
 import { UpdateGroupDto } from "../dto/update-group.dto";
 import { PaginationDto } from "../../../common/dto/pagination.dto";
@@ -18,6 +19,8 @@ export class GroupsService {
     private readonly groupRepository: Repository<Group>,
     @InjectRepository(Role)
     private readonly roleRepository: Repository<Role>,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
   ) {}
 
   async create(dto: CreateGroupDto): Promise<Group> {
@@ -30,6 +33,11 @@ export class GroupsService {
       name: dto.name,
       description: dto.description ?? null,
     });
+
+    if (dto.userIds && dto.userIds.length > 0) {
+      const users = await this.userRepository.findBy({ id: In(dto.userIds) });
+      group.users = users;
+    }
 
     return this.groupRepository.save(group);
   }
@@ -58,7 +66,7 @@ export class GroupsService {
   async findOne(id: number): Promise<Group> {
     const group = await this.groupRepository.findOne({
       where: { id },
-      relations: ["roles", "roles.permissions"],
+      relations: ["roles", "roles.permissions", "users"],
     });
     if (!group) {
       throw new NotFoundException(`Group #${id} not found`);
@@ -78,6 +86,14 @@ export class GroupsService {
 
     if (dto.name !== undefined) group.name = dto.name;
     if (dto.description !== undefined) group.description = dto.description ?? null;
+
+    if (dto.userIds !== undefined) {
+      if (dto.userIds.length > 0) {
+        group.users = await this.userRepository.findBy({ id: In(dto.userIds) });
+      } else {
+        group.users = [];
+      }
+    }
 
     return this.groupRepository.save(group);
   }

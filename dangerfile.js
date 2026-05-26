@@ -40,15 +40,14 @@ const conventionalCommitRegex =
 if (danger.gitlab) {
   const mrTitle = danger.gitlab.mr.title || '';
   if (!conventionalCommitRegex.test(mrTitle)) {
-    dangerFail(
-      'MR Meta',
-      'MR title does not follow Conventional Commits format',
+    fail(
+      '**[MR Meta] MR title does not follow Conventional Commits format**\n\n' +
       `Current title: \`${mrTitle}\`\n\nExpected format: \`<type>(<scope>): <short description>\`\n\n` +
       'Examples:\n' +
       '- `feat(cash-flow): add CashDistributionChart DTO`\n' +
       '- `fix(auth): handle 401 token refresh loop`\n' +
-      '- `refactor(order-manager): extract KpiCard API client`',
-      'https://www.conventionalcommits.org/en/v1.0.0/'
+      '- `refactor(order-manager): extract KpiCard API client`\n\n' +
+      '> 📖 Reference: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)'
     );
   }
 }

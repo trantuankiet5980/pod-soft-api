@@ -75,7 +75,8 @@ Mỗi khi nhận một yêu cầu, Agent **BẮT BUỘC** thực hiện theo tr�
 
 5. MIGRATION: KHÔNG viết file migration thủ công.
    - Chạy: npm run migration:generate -- src/database/migrations/<TênLogic>
-   - Kiểm tra file được sinh ra trước khi chạy migration:run
+   - BẮT BUỘC KIỂM TRA file được sinh ra trước khi chạy `migration:run`.
+   - Nếu file migration chứa các lệnh `DROP COLUMN` hoặc `DROP TABLE` trong hàm `up()` MÀ KHÔNG LIÊN QUAN đến task hiện tại (lý do: DB chung đang có bảng của người khác), Agent/Dev PHẢI xóa các dòng đó đi để tránh xóa nhầm data của team. Chỉ giữ lại đúng các câu query của task hiện tại.
 
 6. TESTING: Mỗi service/controller mới BẮT BUỘC có file .spec.ts kèm theo.
    - Unit test: mock toàn bộ dependency (DB, external service)
@@ -106,6 +107,7 @@ Mỗi khi nhận một yêu cầu, Agent **BẮT BUỘC** thực hiện theo tr�
 | ❌ Không dùng `process.env` trực tiếp | Phải qua `ConfigService.getOrThrow()` |
 | ❌ Không để `console.log` | Dùng `new Logger(ClassName.name)` của NestJS |
 | ❌ Không sửa migration đã merge | Một migration = một thay đổi logic, không được chỉnh sửa lại |
+| ❌ Quy trình Migration an toàn | Luôn `git pull` trước khi `migration:generate`. Nếu 2 người dev song song, sinh file migration xong phải push, tạo MR, merge code chung rồi mới `migration:run`. Tuyệt đối KHÔNG chạy `migration:run` code đang dev chưa merge để tránh ghi đè DB. |
 | ✅ Swagger đầy đủ | Mọi endpoint phải có `@ApiOperation`, `@ApiResponse`, `@ApiTags` |
 | ✅ DTO cho mọi I/O | Dùng class-validator DTO cho input, plainToInstance DTO cho output |
 | ✅ File .spec.ts bắt buộc | Mọi service và controller mới phải có file test đi kèm |

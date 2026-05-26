@@ -6,6 +6,8 @@ import {
   IsEnum,
   IsEmail,
   MinLength,
+  IsDateString,
+  IsInt,
 } from "class-validator";
 import { UserRole } from "../entities/user.entity";
 
@@ -37,4 +39,34 @@ export class CreateUserDto {
   @IsEnum(UserRole)
   @IsOptional()
   role?: UserRole;
+
+  @ApiPropertyOptional({ example: "1990-01-01" })
+  @IsDateString()
+  @IsOptional()
+  dateOfBirth?: string;
+
+  @ApiPropertyOptional({ example: "123 Main St" })
+  @IsString()
+  @IsOptional()
+  address?: string;
+
+  @ApiProperty({ example: "012345678912" })
+  @IsString()
+  @IsNotEmpty()
+  citizenId: string;
+
+  @ApiProperty({ example: 1 })
+  @IsInt()
+  @IsOptional()
+  departmentId?: number;
+
+  @ApiProperty({ example: "Developer" })
+  @IsString()
+  @IsNotEmpty()
+  position: string;
+
+  @ApiPropertyOptional({ example: 1 })
+  @IsInt()
+  @IsOptional()
+  supervisorId?: number;
 }
