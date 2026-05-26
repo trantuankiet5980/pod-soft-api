@@ -49,6 +49,7 @@ export class GroupsService {
       .createQueryBuilder("group")
       .leftJoinAndSelect("group.roles", "roles")
       .leftJoinAndSelect("group.users", "users")
+      .leftJoinAndSelect("users.supervisor", "user_supervisor")
       .orderBy("group.createdAt", "DESC");
 
     if (search) {
@@ -68,7 +69,7 @@ export class GroupsService {
   async findOne(id: number): Promise<Group> {
     const group = await this.groupRepository.findOne({
       where: { id },
-      relations: ["roles", "roles.permissions", "users"],
+      relations: ["roles", "roles.permissions", "users", "users.supervisor"],
     });
     if (!group) {
       throw new NotFoundException(`Group #${id} not found`);
