@@ -15,7 +15,7 @@ import { ActivityLog } from "./activity-log.entity";
 import { UserNavPreference } from "./user-nav-preference.entity";
 import { Group } from "../../authorization/entities/group.entity";
 import { Role } from "../../authorization/entities/role.entity";
-import { Department } from "./department.entity";
+
 
 export enum UserRole {
   ADMIN = "Admin",
@@ -76,12 +76,8 @@ export class User {
   @Column({ name: "citizen_id", type: "varchar", length: 20, default: "" })
   citizenId: string;
 
-  @ManyToOne(() => Department, (dept) => dept.users, { nullable: true })
-  @JoinColumn({ name: "department_id" })
-  department: Department;
-
-  @Column({ name: "department_id", nullable: true })
-  departmentId: number | null;
+  @Column({ type: "varchar", length: 100, nullable: true })
+  department: string | null;
 
   @Column({ type: "varchar", length: 100, default: "" })
   position: string;

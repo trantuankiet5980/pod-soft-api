@@ -55,10 +55,10 @@ export class CreateUserDto {
   @IsNotEmpty()
   citizenId: string;
 
-  @ApiProperty({ example: 1 })
-  @IsInt()
+  @ApiProperty({ example: "IT" })
+  @IsString()
   @IsOptional()
-  departmentId?: number;
+  department?: string;
 
   @ApiProperty({ example: "Developer" })
   @IsString()
