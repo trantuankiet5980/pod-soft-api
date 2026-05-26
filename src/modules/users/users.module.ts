@@ -6,9 +6,10 @@ import { User } from "./entities/user.entity";
 import { ActivityLog } from "./entities/activity-log.entity";
 import { UserNavPreference } from "./entities/user-nav-preference.entity";
 import { SystemLogsModule } from "../system-logs/system-logs.module";
+import { Department } from "./entities/department.entity";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, ActivityLog, UserNavPreference]), SystemLogsModule],
+  imports: [TypeOrmModule.forFeature([User, ActivityLog, UserNavPreference, Department]), SystemLogsModule],
   controllers: [UsersController],
   providers: [UsersService],
   exports: [UsersService],
