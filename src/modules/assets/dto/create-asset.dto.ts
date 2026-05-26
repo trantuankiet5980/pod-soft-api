@@ -51,4 +51,14 @@ export class CreateAssetDto {
   @IsNumber()
   @IsOptional()
   salvageValue?: number;
+
+  @ApiPropertyOptional()
+  @IsNumber()
+  @IsOptional()
+  departmentId?: number;
+
+  @ApiPropertyOptional()
+  @IsNumber()
+  @IsOptional()
+  userId?: number;
 }
