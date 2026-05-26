@@ -59,6 +59,15 @@ export class AssetsService {
       })
     );
 
+    if (dto.departmentId || dto.userId) {
+      await this.assignAsset(savedAsset.id, {
+        departmentId: dto.departmentId,
+        userId: dto.userId,
+        quantity: dto.quantity || 1,
+        notes: "Assigned during creation"
+      }, performedByUserId);
+    }
+
     return savedAsset;
   }
 
