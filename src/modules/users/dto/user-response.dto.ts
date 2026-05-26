@@ -60,5 +60,9 @@ export class UserResponseDto {
 
   @Expose()
   @ApiProperty()
+  isSuperAdmin: boolean;
+
+  @Expose()
+  @ApiProperty()
   createdAt: Date;
 }

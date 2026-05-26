@@ -12,15 +12,23 @@ export class SystemLogsService {
   ) {}
 
   async findAll(paginationDto: PaginationDto) {
-    const { page = 1, limit = 20 } = paginationDto;
-    const [logs, total] = await this.systemLogRepository.findAndCount({
-      relations: ["user"],
-      order: {
-        createdAt: "DESC",
-      },
-      skip: (page - 1) * limit,
-      take: limit,
-    });
+    const { page = 1, limit = 20, search } = paginationDto;
+    const query = this.systemLogRepository
+      .createQueryBuilder("log")
+      .leftJoinAndSelect("log.user", "user");
+
+    if (search) {
+      query.andWhere(
+        "(log.module ILIKE :search OR log.feature ILIKE :search OR log.action ILIKE :search OR user.fullName ILIKE :search OR user.username ILIKE :search)",
+        { search: `%${search}%` },
+      );
+    }
+
+    const [logs, total] = await query
+      .orderBy("log.createdAt", "DESC")
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
 
     return {
       data: logs,
