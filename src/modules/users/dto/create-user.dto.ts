@@ -9,7 +9,7 @@ import {
   IsDateString,
   IsInt,
 } from "class-validator";
-import { UserRole, Department } from "../entities/user.entity";
+import { UserRole } from "../entities/user.entity";
 
 export class CreateUserDto {
   @ApiProperty({ example: "johndoe" })
@@ -55,10 +55,10 @@ export class CreateUserDto {
   @IsNotEmpty()
   citizenId: string;
 
-  @ApiProperty({ enum: Department, example: Department.IT })
-  @IsEnum(Department)
-  @IsNotEmpty()
-  department: Department;
+  @ApiProperty({ example: 1 })
+  @IsInt()
+  @IsOptional()
+  departmentId?: number;
 
   @ApiProperty({ example: "Developer" })
   @IsString()

@@ -13,6 +13,11 @@ export class CreateAssetDto {
   categoryId: number;
 
   @ApiPropertyOptional()
+  @IsNumber()
+  @IsOptional()
+  quantity?: number;
+
+  @ApiPropertyOptional()
   @IsString()
   @IsOptional()
   location?: string;

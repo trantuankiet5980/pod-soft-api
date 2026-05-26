@@ -10,16 +10,10 @@ import {
   OneToMany,
 } from "typeorm";
 import { AssetCategory } from "./asset-category.entity";
-import { User } from "../../users/entities/user.entity";
 import { AssetHistory } from "./asset-history.entity";
+import { AssetAssignment } from "./asset-assignment.entity";
 
-export enum AssetStatus {
-  AVAILABLE = "AVAILABLE",
-  IN_USE = "IN_USE",
-  MAINTENANCE = "MAINTENANCE",
-  BROKEN = "BROKEN",
-  DISPOSED = "DISPOSED",
-}
+
 
 @Entity("assets")
 export class Asset {
@@ -39,18 +33,23 @@ export class Asset {
   @Column({ name: "category_id" })
   categoryId: number;
 
-  @Column({ type: "enum", enum: AssetStatus, default: AssetStatus.AVAILABLE })
-  status: AssetStatus;
+  @Column({ type: "int", default: 1 })
+  quantity: number;
 
-  @Column({ length: 200, nullable: true })
-  location: string;
+  @Column({ name: "in_use_quantity", type: "int", default: 0 })
+  inUseQuantity: number;
 
-  @ManyToOne(() => User, { nullable: true })
-  @JoinColumn({ name: "assigned_to" })
-  assignedUser: User;
+  @Column({ name: "damaged_quantity", type: "int", default: 0 })
+  damagedQuantity: number;
 
-  @Column({ name: "assigned_to", nullable: true })
-  assignedTo: number | null;
+  @Column({ name: "repairing_quantity", type: "int", default: 0 })
+  repairingQuantity: number;
+
+  @Column({ name: "disposed_quantity", type: "int", default: 0 })
+  disposedQuantity: number;
+
+  @OneToMany(() => AssetAssignment, (assignment) => assignment.asset)
+  assignments: AssetAssignment[];
 
   @Column({ name: "purchase_date", type: "date", nullable: true })
   purchaseDate: Date | null;

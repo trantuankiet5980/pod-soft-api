@@ -8,16 +8,9 @@ import {
 } from "typeorm";
 import { Asset } from "./asset.entity";
 import { User } from "../../users/entities/user.entity";
+import { AssetAction } from "../enums/asset.enum";
 
-export enum AssetAction {
-  ASSIGNED = "ASSIGNED",
-  REVOKED = "REVOKED",
-  MAINTENANCE_STARTED = "MAINTENANCE_STARTED",
-  MAINTENANCE_ENDED = "MAINTENANCE_ENDED",
-  DISPOSED = "DISPOSED",
-  CREATED = "CREATED",
-  UPDATED = "UPDATED",
-}
+
 
 @Entity("asset_histories")
 export class AssetHistory {
