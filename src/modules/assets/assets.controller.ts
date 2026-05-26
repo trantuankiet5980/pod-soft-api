@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Body, Patch, Param, Req, ParseIntPipe, Query } from "@nestjs/common";
-import { ApiTags, ApiOperation, ApiCookieAuth } from "@nestjs/swagger";
+import { ApiTags, ApiOperation, ApiBearerAuth } from "@nestjs/swagger";
 import { AssetsService } from "./assets.service";
 import { CreateAssetDto } from "./dto/create-asset.dto";
 import { AssignAssetDto, RevokeAssetDto, UpdateAssetStatusDto } from "./dto/asset-actions.dto";
@@ -8,7 +8,7 @@ import { Roles } from "../../common/decorators/roles.decorator";
 import { UserRole } from "../users/entities/user.entity";
 
 @ApiTags("Assets")
-@ApiCookieAuth()
+@ApiBearerAuth()
 @Controller("assets")
 export class AssetsController {
   constructor(private readonly assetsService: AssetsService) { }
