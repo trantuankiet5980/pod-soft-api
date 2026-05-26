@@ -1,6 +1,5 @@
 import { Controller, Post, Get, Res, UseGuards, Req, HttpCode, HttpStatus } from "@nestjs/common";
-import { AuthGuard } from "@nestjs/passport";
-import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiCookieAuth, ApiBearerAuth } from "@nestjs/swagger";
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiCookieAuth } from "@nestjs/swagger";
 import { Public } from "../../common/decorators/public.decorator";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { UserResponseDto } from "../users/dto/user-response.dto";
