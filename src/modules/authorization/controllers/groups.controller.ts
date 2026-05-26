@@ -19,6 +19,7 @@ import {
   ApiOperation,
   ApiResponse,
   ApiCookieAuth,
+  ApiBearerAuth,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
 import { IsArray, IsInt, ArrayUnique } from "class-validator";
@@ -42,7 +43,8 @@ class AssignRolesDto {
   roleIds: number[];
 }
 
-@ApiTags("groups")
+@ApiTags("Groups")
+@ApiBearerAuth()
 @ApiCookieAuth()
 @Controller("groups")
 @UseInterceptors(AuditLogInterceptor)
