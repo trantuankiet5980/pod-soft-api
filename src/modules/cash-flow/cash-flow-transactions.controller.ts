@@ -10,6 +10,8 @@ import {
   ParseIntPipe,
   HttpCode,
   HttpStatus,
+  UseInterceptors,
+  Req,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -25,20 +27,26 @@ import { CashFlowFilterDto } from "./dto/request/cash-flow-filter.dto";
 import { UpdateStatusDto } from "./dto/request/update-status.dto";
 import { CashFlowTransactionResponseDto } from "./dto/response/cash-flow-transaction.response.dto";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
+import { AuditLog } from "../../common/decorators/audit-log.decorator";
+import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
-@ApiTags("cash-flow-transactions")
-@ApiBearerAuth()
 @Controller("cash-flow/transactions")
+@ApiTags("Cash Flow Transactions")
+@ApiBearerAuth()
+@UseInterceptors(AuditLogInterceptor)
 export class CashFlowTransactionsController {
   constructor(private readonly cashFlowService: CashFlowService) {}
 
   @Post()
   @ApiOperation({ summary: "Create a new cash flow record" })
   @ApiResponse({ status: 201, type: CashFlowTransactionResponseDto })
+  @AuditLog("Finance & PnL", "Cash Flow Transactions", "Created cash flow transaction")
   async create(
     @Body() createCashFlowDto: CreateCashFlowTransactionDto,
+    @Req() req: any,
   ): Promise<CashFlowTransactionResponseDto> {
     const cashFlow = await this.cashFlowService.create(createCashFlowDto);
+    req['auditLogAction'] = `Created cash flow transaction ${cashFlow.txnCode || cashFlow.id}`;
     return plainToInstance(CashFlowTransactionResponseDto, cashFlow);
   }
 
@@ -71,22 +79,28 @@ export class CashFlowTransactionsController {
   @Patch(":id")
   @ApiOperation({ summary: "Update a cash flow record" })
   @ApiResponse({ status: 200, type: CashFlowTransactionResponseDto })
+  @AuditLog("Finance & PnL", "Cash Flow Transactions", "Updated cash flow transaction")
   async update(
     @Param("id", ParseIntPipe) id: number,
     @Body() updateCashFlowDto: UpdateCashFlowTransactionDto,
+    @Req() req: any,
   ): Promise<CashFlowTransactionResponseDto> {
     const cashFlow = await this.cashFlowService.update(id, updateCashFlowDto);
+    req['auditLogAction'] = `Updated cash flow transaction ${cashFlow.txnCode || cashFlow.id}`;
     return plainToInstance(CashFlowTransactionResponseDto, cashFlow);
   }
 
   @Patch(":id/status")
   @ApiOperation({ summary: "Update cash flow status" })
   @ApiResponse({ status: 200, type: CashFlowTransactionResponseDto })
+  @AuditLog("Finance & PnL", "Cash Flow Transactions", "Updated cash flow transaction status")
   async updateStatus(
     @Param("id", ParseIntPipe) id: number,
     @Body() dto: UpdateStatusDto,
+    @Req() req: any,
   ): Promise<CashFlowTransactionResponseDto> {
     const cashFlow = await this.cashFlowService.updateStatus(id, dto.status);
+    req['auditLogAction'] = `Updated status for cash flow transaction ${cashFlow.txnCode || cashFlow.id}`;
     return plainToInstance(CashFlowTransactionResponseDto, cashFlow);
   }
 
@@ -94,7 +108,10 @@ export class CashFlowTransactionsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Soft delete a cash flow record" })
   @ApiResponse({ status: 204 })
-  async remove(@Param("id", ParseIntPipe) id: number): Promise<void> {
+  @AuditLog("Finance & PnL", "Cash Flow Transactions", "Deleted cash flow transaction")
+  async remove(@Param("id", ParseIntPipe) id: number, @Req() req: any): Promise<void> {
+    const cashFlow = await this.cashFlowService.findOneOrFail(id);
+    req['auditLogAction'] = `Deleted cash flow transaction ${cashFlow.txnCode || cashFlow.id}`;
     await this.cashFlowService.remove(id);
   }
 }

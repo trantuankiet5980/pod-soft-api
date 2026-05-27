@@ -10,12 +10,14 @@ import {
   ParseIntPipe,
   HttpCode,
   HttpStatus,
+  UseInterceptors,
+  Req,
 } from "@nestjs/common";
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
-  ApiCookieAuth,
+  ApiBearerAuth,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
 import { RolesService } from "../services/roles.service";
@@ -24,16 +26,20 @@ import { UpdateRoleDto } from "../dto/update-role.dto";
 import { RoleResponseDto } from "../dto/role-response.dto";
 import { PaginationDto } from "../../../common/dto/pagination.dto";
 import { PaginatedResponseDto } from "../../../common/dto/paginated-response.dto";
+import { AuditLog } from "../../../common/decorators/audit-log.decorator";
+import { AuditLogInterceptor } from "../../../common/interceptors/audit-log.interceptor";
 
-@ApiTags("roles")
-@ApiCookieAuth()
 @Controller("roles")
+@ApiTags("Roles")
+@ApiBearerAuth()
+@UseInterceptors(AuditLogInterceptor)
 export class RolesController {
   constructor(private readonly rolesService: RolesService) {}
 
   @Post()
   @ApiOperation({ summary: "Create a new role with optional permission IDs" })
   @ApiResponse({ status: 201, type: RoleResponseDto })
+  @AuditLog("Users & Roles", "Roles", "Created role {name}")
   async create(@Body() dto: CreateRoleDto): Promise<RoleResponseDto> {
     const role = await this.rolesService.create(dto);
     return plainToInstance(RoleResponseDto, role);
@@ -61,11 +67,14 @@ export class RolesController {
   @Patch(":id")
   @ApiOperation({ summary: "Update role. Pass permissionIds to replace the full permission set" })
   @ApiResponse({ status: 200, type: RoleResponseDto })
+  @AuditLog("Users & Roles", "Roles", "Updated role")
   async update(
     @Param("id", ParseIntPipe) id: number,
     @Body() dto: UpdateRoleDto,
+    @Req() req: any,
   ): Promise<RoleResponseDto> {
     const role = await this.rolesService.update(id, dto);
+    req['auditLogAction'] = `Updated role ${role.name}`;
     return plainToInstance(RoleResponseDto, role);
   }
 
@@ -73,7 +82,10 @@ export class RolesController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Delete a role" })
   @ApiResponse({ status: 204 })
-  async remove(@Param("id", ParseIntPipe) id: number): Promise<void> {
+  @AuditLog("Users & Roles", "Roles", "Deleted role")
+  async remove(@Param("id", ParseIntPipe) id: number, @Req() req: any): Promise<void> {
+    const role = await this.rolesService.findOne(id);
+    req['auditLogAction'] = `Deleted role ${role.name}`;
     await this.rolesService.remove(id);
   }
 }

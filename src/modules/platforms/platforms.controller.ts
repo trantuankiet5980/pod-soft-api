@@ -10,6 +10,8 @@ import {
   ParseIntPipe,
   HttpCode,
   HttpStatus,
+  UseInterceptors,
+  Req,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -24,16 +26,20 @@ import { UpdatePlatformDto } from "./dto/update-platform.dto";
 import { PlatformResponseDto } from "./dto/platform-response.dto";
 import { PaginationDto } from "../../common/dto/pagination.dto";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
+import { AuditLog } from "../../common/decorators/audit-log.decorator";
+import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
-@ApiTags("platforms")
-@ApiBearerAuth()
 @Controller("platforms")
+@ApiTags("Platforms")
+@ApiBearerAuth()
+@UseInterceptors(AuditLogInterceptor)
 export class PlatformsController {
   constructor(private readonly platformsService: PlatformsService) {}
 
   @Post()
   @ApiOperation({ summary: "Create a new platform (Admin only)" })
   @ApiResponse({ status: 201, type: PlatformResponseDto })
+  @AuditLog("Platform Management", "Platforms", "Created platform {name}")
   async create(
     @Body() createPlatformDto: CreatePlatformDto,
   ): Promise<PlatformResponseDto> {
@@ -67,11 +73,14 @@ export class PlatformsController {
   @Patch(":id")
   @ApiOperation({ summary: "Update a platform (Admin only)" })
   @ApiResponse({ status: 200, type: PlatformResponseDto })
+  @AuditLog("Platform Management", "Platforms", "Updated platform")
   async update(
     @Param("id", ParseIntPipe) id: number,
     @Body() updatePlatformDto: UpdatePlatformDto,
+    @Req() req: any,
   ): Promise<PlatformResponseDto> {
     const platform = await this.platformsService.update(id, updatePlatformDto);
+    req['auditLogAction'] = `Updated platform ${platform.platformName}`;
     return plainToInstance(PlatformResponseDto, platform);
   }
 
@@ -79,7 +88,10 @@ export class PlatformsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Soft delete a platform (Admin only)" })
   @ApiResponse({ status: 204 })
-  async remove(@Param("id", ParseIntPipe) id: number): Promise<void> {
+  @AuditLog("Platform Management", "Platforms", "Deleted platform")
+  async remove(@Param("id", ParseIntPipe) id: number, @Req() req: any): Promise<void> {
+    const platform = await this.platformsService.findOneOrFail(id);
+    req['auditLogAction'] = `Deleted platform ${platform.platformName}`;
     await this.platformsService.remove(id);
   }
 }
