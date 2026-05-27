@@ -136,7 +136,7 @@ export class InitSeedData1710000000000 implements MigrationInterface {
     }
   }
 
-  public async down(queryRunner: QueryRunner): Promise<void> {
+  public async down(): Promise<void> {
     // Only clear seed data that doesn't cascade break everything, or just leave it empty.
     // Usually we don't rollback InitSeedData on production.
   }
