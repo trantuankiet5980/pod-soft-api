@@ -17,7 +17,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiResponse,
-  ApiCookieAuth,
+  ApiBearerAuth,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
 import { RolesService } from "../services/roles.service";
@@ -30,7 +30,7 @@ import { AuditLog } from "../../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../../common/interceptors/audit-log.interceptor";
 
 @ApiTags("roles")
-@ApiCookieAuth()
+@ApiBearerAuth()
 @Controller("roles")
 @UseInterceptors(AuditLogInterceptor)
 export class RolesController {
