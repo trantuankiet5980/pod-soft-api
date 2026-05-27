@@ -33,9 +33,9 @@ import { OrdersService } from "./orders.service";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
-@ApiTags("orders") // Swagger group for order APIs.
-@ApiBearerAuth() // Swagger bearer auth for protected order endpoints.
 @Controller("orders")
+@ApiTags("Orders")
+@ApiBearerAuth()
 @UseInterceptors(AuditLogInterceptor)
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}

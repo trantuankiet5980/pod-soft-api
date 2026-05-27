@@ -29,9 +29,9 @@ import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
-@ApiTags("platforms")
-@ApiBearerAuth()
 @Controller("platforms")
+@ApiTags("Platforms")
+@ApiBearerAuth()
 @UseInterceptors(AuditLogInterceptor)
 export class PlatformsController {
   constructor(private readonly platformsService: PlatformsService) {}

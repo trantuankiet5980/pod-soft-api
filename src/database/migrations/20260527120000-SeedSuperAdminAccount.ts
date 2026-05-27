@@ -1,18 +1,20 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
+import { Logger } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
 import { SUPER_ADMIN_ID, ADMIN_ROLE_ID } from "../../common/constants/roles.constant";
 import { RoleType } from "../../modules/authorization/entities/role.entity";
 
 export class SeedSuperAdminAccount20260527120000 implements MigrationInterface {
+  private readonly logger = new Logger(SeedSuperAdminAccount20260527120000.name);
   public async up(queryRunner: QueryRunner): Promise<void> {
     const plainPassword = "S#p3r_@dm1n_P@ss_2026!*"; // Extremely strong password
     const passwordHash = await bcrypt.hash(plainPassword, 12);
 
-    console.log("==========================================");
-    console.log("SUPER ADMIN ACCOUNT CREATED!");
-    console.log("Username: superadmin");
-    console.log(`Password: ${plainPassword}`);
-    console.log("==========================================");
+    this.logger.log("==========================================");
+    this.logger.log("SUPER ADMIN ACCOUNT CREATED!");
+    this.logger.log("Username: superadmin");
+    this.logger.log(`Password: ${plainPassword}`);
+    this.logger.log("==========================================");
 
     // 1. Create the superadmin user, setting 'role' enum to null (as requested: "không cần admin role cho acc đó")
     // Use the fixed SUPER_ADMIN_ID

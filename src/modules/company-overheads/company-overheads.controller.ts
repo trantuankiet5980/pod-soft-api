@@ -29,10 +29,10 @@ import { CompanyOverhead } from "./entities/company-overhead.entity";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
-@ApiTags("company-overheads")
-@ApiBearerAuth()
 @Public()
 @Controller("company-overheads")
+@ApiTags("Company Overheads")
+@ApiBearerAuth()
 @UseInterceptors(AuditLogInterceptor)
 export class CompanyOverheadsController {
   constructor(

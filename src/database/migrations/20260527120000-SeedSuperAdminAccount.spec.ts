@@ -1,4 +1,5 @@
 import { QueryRunner } from 'typeorm';
+import { Logger } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { SeedSuperAdminAccount20260527120000 } from './20260527120000-SeedSuperAdminAccount';
 import { SUPER_ADMIN_ID, ADMIN_ROLE_ID } from '../../common/constants/roles.constant';
@@ -34,8 +35,8 @@ describe('SeedSuperAdminAccount20260527120000', () => {
 
   describe('up', () => {
     it('should successfully run the up migration', async () => {
-      // Mock console.log to keep test output clean
-      const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
+      // Mock Logger to keep test output clean
+      const loggerSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation();
 
       await migration.up(queryRunnerMock);
 
@@ -69,7 +70,7 @@ describe('SeedSuperAdminAccount20260527120000', () => {
         [SUPER_ADMIN_ID, ADMIN_ROLE_ID]
       );
 
-      consoleSpy.mockRestore();
+      loggerSpy.mockRestore();
     });
   });
 

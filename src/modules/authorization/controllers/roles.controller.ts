@@ -29,9 +29,9 @@ import { PaginatedResponseDto } from "../../../common/dto/paginated-response.dto
 import { AuditLog } from "../../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../../common/interceptors/audit-log.interceptor";
 
-@ApiTags("roles")
-@ApiBearerAuth()
 @Controller("roles")
+@ApiTags("Roles")
+@ApiBearerAuth()
 @UseInterceptors(AuditLogInterceptor)
 export class RolesController {
   constructor(private readonly rolesService: RolesService) {}

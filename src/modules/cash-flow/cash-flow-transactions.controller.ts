@@ -30,9 +30,9 @@ import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
-@ApiTags("cash-flow-transactions")
-@ApiBearerAuth()
 @Controller("cash-flow/transactions")
+@ApiTags("Cash Flow Transactions")
+@ApiBearerAuth()
 @UseInterceptors(AuditLogInterceptor)
 export class CashFlowTransactionsController {
   constructor(private readonly cashFlowService: CashFlowService) {}
