@@ -1,5 +1,7 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToMany, JoinTable } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToMany, JoinTable, OneToMany } from "typeorm";
 import { Permission } from "./permission.entity";
+import { UserRole } from "./user-role.entity";
+import { GroupRole } from "./group-role.entity";
 
 export enum RoleType {
   ADMIN = "admin",
@@ -27,6 +29,12 @@ export class Role {
     inverseJoinColumn: { name: "permission_id", referencedColumnName: "id" },
   })
   permissions: Permission[];
+
+  @OneToMany(() => UserRole, userRole => userRole.role)
+  userRoles: UserRole[];
+
+  @OneToMany(() => GroupRole, groupRole => groupRole.role)
+  groupRoles: GroupRole[];
 
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;

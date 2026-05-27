@@ -1,6 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToMany, JoinTable } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToMany, JoinTable, OneToMany } from "typeorm";
 import { User } from "../../users/entities/user.entity";
-import { Role } from "./role.entity";
+import { GroupRole } from "./group-role.entity";
 
 @Entity("groups")
 export class Group {
@@ -21,13 +21,8 @@ export class Group {
   })
   users: User[];
 
-  @ManyToMany(() => Role)
-  @JoinTable({
-    name: "group_roles",
-    joinColumn: { name: "group_id", referencedColumnName: "id" },
-    inverseJoinColumn: { name: "role_id", referencedColumnName: "id" },
-  })
-  roles: Role[];
+  @OneToMany(() => GroupRole, groupRole => groupRole.group)
+  groupRoles: GroupRole[];
 
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;

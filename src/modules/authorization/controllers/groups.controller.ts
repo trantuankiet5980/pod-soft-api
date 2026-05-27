@@ -10,7 +10,6 @@ import {
   ParseIntPipe,
   HttpCode,
   HttpStatus,
-  Put,
   UseInterceptors,
   Req,
 } from "@nestjs/common";
@@ -22,9 +21,6 @@ import {
   ApiBearerAuth,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
-import { IsArray, IsInt, ArrayUnique } from "class-validator";
-import { Type } from "class-transformer";
-import { ApiProperty } from "@nestjs/swagger";
 import { GroupsService } from "../services/groups.service";
 import { CreateGroupDto } from "../dto/create-group.dto";
 import { UpdateGroupDto } from "../dto/update-group.dto";
@@ -34,14 +30,6 @@ import { PaginatedResponseDto } from "../../../common/dto/paginated-response.dto
 import { AuditLog } from "../../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../../common/interceptors/audit-log.interceptor";
 
-class AssignRolesDto {
-  @ApiProperty({ type: [Number], example: [1, 2] })
-  @IsArray()
-  @IsInt({ each: true })
-  @ArrayUnique()
-  @Type(() => Number)
-  roleIds: number[];
-}
 
 @ApiTags("Groups")
 @ApiBearerAuth()
@@ -102,17 +90,4 @@ export class GroupsController {
     await this.groupsService.remove(id);
   }
 
-  @Put(":id/roles")
-  @ApiOperation({
-    summary: "Assign roles to a group (replaces existing role assignments)",
-  })
-  @ApiResponse({ status: 200, type: GroupResponseDto })
-  @AuditLog("Users & Roles", "Groups", "Assigned roles to group ID {id}")
-  async assignRoles(
-    @Param("id", ParseIntPipe) id: number,
-    @Body() dto: AssignRolesDto,
-  ): Promise<GroupResponseDto> {
-    const group = await this.groupsService.assignRoles(id, dto.roleIds);
-    return plainToInstance(GroupResponseDto, group);
-  }
 }

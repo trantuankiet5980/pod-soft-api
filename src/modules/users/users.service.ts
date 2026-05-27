@@ -5,11 +5,11 @@ import {
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { User, UserRole } from "./entities/user.entity";
+import { User } from "./entities/user.entity";
+import { UserRole as UserRoleEntity } from "../authorization/entities/user-role.entity";
 import { ActivityLog } from "./entities/activity-log.entity";
 import { Permission } from "../authorization/entities/permission.entity";
 import { UserNavPreference } from "./entities/user-nav-preference.entity";
-import { Role } from "../authorization/entities/role.entity";
 import { STAFF_ROLE_ID } from "../../common/constants/roles.constant";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
@@ -47,11 +47,11 @@ export class UsersService {
     const hashedPassword = await bcrypt.hash(createUserDto.passwordHash, 12);
     const user = this.userRepository.create({
       ...createUserDto,
-      role: UserRole.EMPLOYEE,
       passwordHash: hashedPassword,
     });
-    user.roles = [{ id: STAFF_ROLE_ID } as Role];
-    return this.userRepository.save(user);
+    const savedUser = await this.userRepository.save(user);
+    await this.userRepository.manager.insert(UserRoleEntity, { userId: savedUser.id, roleId: STAFF_ROLE_ID });
+    return savedUser;
   }
 
   async findAll(paginationDto: PaginationDto) {
@@ -85,6 +85,7 @@ export class UsersService {
   async findOneOrFail(id: number): Promise<User> {
     const user = await this.userRepository.findOne({
       where: { id, isDeleted: false },
+      relations: ['userRoles', 'userRoles.role', 'groups', 'groups.groupRoles', 'groups.groupRoles.role'],
     });
     if (!user) {
       throw new NotFoundException(`User with ID ${id} not found`);
@@ -95,7 +96,7 @@ export class UsersService {
   async findByUsername(username: string): Promise<User | null> {
     return this.userRepository.findOne({
       where: { username, isDeleted: false },
-      select: ["id", "username", "passwordHash", "role", "fullName"],
+      select: ["id", "username", "passwordHash", "fullName"],
     });
   }
 
