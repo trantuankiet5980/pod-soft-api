@@ -3,6 +3,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { Department } from "./entities/department.entity";
 import { User } from "./entities/user.entity";
+import { PaginationDto } from "../../common/dto/pagination.dto";
 
 @Injectable()
 export class DepartmentsService {
@@ -13,11 +14,27 @@ export class DepartmentsService {
     private readonly userRepository: Repository<User>,
   ) {}
 
-  async findAll(): Promise<Department[]> {
-    return this.departmentRepository.find({
-      where: { isDeleted: false },
-      order: { name: "ASC" },
-    });
+  async findAll(query: PaginationDto = {}): Promise<{ data: Department[]; total: number; page: number; limit: number; totalPages: number }> {
+    const { page = 1, limit = 1000, search } = query;
+    const skip = (page - 1) * limit;
+
+    const qb = this.departmentRepository.createQueryBuilder("department")
+      .where("department.isDeleted = :isDeleted", { isDeleted: false })
+      .orderBy("department.name", "ASC");
+
+    if (search) {
+      qb.andWhere("department.name ILIKE :search", { search: `%${search}%` });
+    }
+
+    const [data, total] = await qb.skip(skip).take(limit).getManyAndCount();
+
+    return {
+      data,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    };
   }
 
   async findEmployeesByDepartment(departmentId: number): Promise<User[]> {
