@@ -7,7 +7,7 @@ import { RoleType } from "../../modules/authorization/entities/role.entity";
 export class SeedSuperAdminAccount20260527120000 implements MigrationInterface {
   private readonly logger = new Logger(SeedSuperAdminAccount20260527120000.name);
   public async up(queryRunner: QueryRunner): Promise<void> {
-    const plainPassword = "S#p3r_@dm1n_P@ss_2026!*"; // Extremely strong password
+    const plainPassword = "PODSuperAdmin@2026"; // Extremely strong password
     const passwordHash = await bcrypt.hash(plainPassword, 12);
 
     this.logger.log("==========================================");
