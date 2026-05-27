@@ -2,14 +2,15 @@ import { Controller, Get, Post, Body, Patch, Param, Req, ParseIntPipe, Query } f
 import { ApiTags, ApiOperation, ApiBearerAuth } from "@nestjs/swagger";
 import { AssetsService } from "./assets.service";
 import { CreateAssetDto } from "./dto/create-asset.dto";
+import { UpdateAssetDto } from "./dto/update-asset.dto";
 import { AssignAssetDto, RevokeAssetDto, UpdateAssetStatusDto } from "./dto/asset-actions.dto";
 
 import { Roles } from "../../common/decorators/roles.decorator";
 import { UserRole } from "../users/entities/user.entity";
 
+@Controller("assets")
 @ApiTags("Assets")
 @ApiBearerAuth()
-@Controller("assets")
 export class AssetsController {
   constructor(private readonly assetsService: AssetsService) { }
 
@@ -53,6 +54,13 @@ export class AssetsController {
   @ApiOperation({ summary: "Get asset details by ID" })
   findOne(@Param("id", ParseIntPipe) id: number) {
     return this.assetsService.getAssetById(id);
+  }
+
+  @Patch(":id")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "Update an asset (e.g. name, quantity)" })
+  update(@Param("id", ParseIntPipe) id: number, @Body() updateDto: UpdateAssetDto, @Req() req: any) {
+    return this.assetsService.updateAsset(id, updateDto, req.user.id);
   }
 
   @Post(":id/assign")

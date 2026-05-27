@@ -9,6 +9,7 @@ import { AssetAssignment } from "./entities/asset-assignment.entity";
 import { CreateAssetDto } from "./dto/create-asset.dto";
 import { AssignAssetDto, RevokeAssetDto, UpdateAssetStatusDto } from "./dto/asset-actions.dto";
 import { CreateAssetCategoryDto } from "./dto/create-category.dto";
+import { UpdateAssetDto } from "./dto/update-asset.dto";
 
 @Injectable()
 export class AssetsService {
@@ -31,8 +32,11 @@ export class AssetsService {
     return this.categoryRepo.save(category);
   }
 
-  async findAllCategories(): Promise<AssetCategory[]> {
-    return this.categoryRepo.find();
+  async findAllCategories(): Promise<any[]> {
+    const categories = await this.categoryRepo.createQueryBuilder("category")
+      .loadRelationCountAndMap("category.assetCount", "category.assets")
+      .getMany();
+    return categories;
   }
 
   async createAsset(dto: CreateAssetDto, performedByUserId: number): Promise<Asset> {
@@ -59,16 +63,51 @@ export class AssetsService {
       })
     );
 
-    if (dto.departmentId || dto.userId) {
+    if (dto.departmentId || dto.employeeId) {
       await this.assignAsset(savedAsset.id, {
         departmentId: dto.departmentId,
-        userId: dto.userId,
+        employeeId: dto.employeeId,
         quantity: dto.quantity || 1,
         notes: "Assigned during creation"
       }, performedByUserId);
     }
 
     return savedAsset;
+  }
+
+  async updateAsset(id: number, dto: UpdateAssetDto, performedByUserId: number): Promise<Asset> {
+    const asset = await this.assetRepo.findOne({ where: { id } });
+    if (!asset) throw new NotFoundException("Asset not found");
+
+    if (dto.quantity !== undefined && dto.quantity !== asset.quantity) {
+      const minRequired = asset.inUseQuantity + asset.damagedQuantity + asset.repairingQuantity + asset.disposedQuantity;
+      if (dto.quantity < minRequired) {
+        throw new BadRequestException(`Cannot decrease total quantity below currently allocated/used quantity (${minRequired})`);
+      }
+      
+      const oldQty = asset.quantity;
+      await this.historyRepo.save(
+        this.historyRepo.create({
+          assetId: asset.id,
+          action: AssetAction.UPDATED,
+          performedBy: performedByUserId,
+          notes: `Quantity updated from ${oldQty} to ${dto.quantity}`,
+        })
+      );
+    } else {
+      // Just log a generic update if quantity didn't change
+      await this.historyRepo.save(
+        this.historyRepo.create({
+          assetId: asset.id,
+          action: AssetAction.UPDATED,
+          performedBy: performedByUserId,
+          notes: `Asset details updated`,
+        })
+      );
+    }
+
+    Object.assign(asset, dto);
+    return this.assetRepo.save(asset);
   }
 
   async assignAsset(id: number, dto: AssignAssetDto, performedByUserId: number): Promise<Asset> {
@@ -81,13 +120,13 @@ export class AssetsService {
       throw new BadRequestException(`Not enough available quantity (Available: ${available})`);
     }
 
-    if (!dto.userId && !dto.departmentId) {
-      throw new BadRequestException("Must provide userId or departmentId");
+    if (!dto.employeeId && !dto.departmentId) {
+      throw new BadRequestException("Must provide employeeId or departmentId");
     }
 
     const assignment = this.assignmentRepo.create({
       assetId: asset.id,
-      userId: dto.userId,
+      userId: dto.employeeId,
       departmentId: dto.departmentId,
       quantity: assignQty,
       status: AssetStatus.IN_USE,
@@ -102,7 +141,7 @@ export class AssetsService {
       this.historyRepo.create({
         assetId: savedAsset.id,
         action: AssetAction.ASSIGNED,
-        userId: dto.userId,
+        userId: dto.employeeId,
         performedBy: performedByUserId,
         notes: `Assigned qty ${assignQty}`,
       })
@@ -204,6 +243,10 @@ export class AssetsService {
       qb.andWhere("(asset.name LIKE :search OR asset.code LIKE :search)", { search: `%${query.search}%` });
     }
     
+    if (query.categoryId || query.asset_type_id) {
+      qb.andWhere("asset.categoryId = :categoryId", { categoryId: query.categoryId || query.asset_type_id });
+    }
+
     // Add pagination, etc. later if needed.
     const assets = await qb.getMany();
 
@@ -217,11 +260,8 @@ export class AssetsService {
           if (assign.department) depts.add(assign.department.name);
       });
       const deptName = depts.size > 1 ? "Multiple Depts" : (depts.size === 1 ? Array.from(depts)[0] : "Unassigned");
-
       return {
-        id: a.id,
-        code: a.code,
-        name: a.name,
+        ...a, // Include all original fields so the frontend has access to purchaseDate, etc.
         category: a.category?.name || "",
         total_qty: a.quantity,
         used_qty: a.inUseQuantity,

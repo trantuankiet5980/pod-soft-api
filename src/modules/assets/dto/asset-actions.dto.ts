@@ -6,7 +6,7 @@ export class AssignAssetDto {
   @ApiPropertyOptional()
   @IsNumber()
   @IsOptional()
-  userId?: number;
+  employeeId?: number;
 
   @ApiPropertyOptional()
   @IsNumber()
