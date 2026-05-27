@@ -76,7 +76,7 @@ Mỗi khi nhận một yêu cầu, Agent **BẮT BUỘC** thực hiện theo tr�
 5. MIGRATION & SCHEMA SYNC:
    - Dành cho Cấu trúc (Structure): **TUYỆT ĐỐI KHÔNG** dùng `migration:generate`. Chạy lệnh `npm run db:push` để tự động đồng bộ (sync) Entities xuống DB mà không sinh file rác. Việc này mô phỏng luồng `prisma db push` (không mất dữ liệu bảng khác).
    - Dành cho Cấu trúc file sql (Schema Dump): Khi xong task cấu trúc, có thể chạy `npm run db:schema` để xuất `schema.sql` commit lên Git (để review).
-   - Dành cho Seed Data: Chạy `npm run migration:create --name=Seed<Logic>` để tạo file trắng và viết code thêm dữ liệu. Chạy bằng `npm run migration:run`.
+   - Dành cho Seed Data: **KHÔNG ĐƯỢC TẠO FILE MỚI**. Nếu cần seed thêm dữ liệu mẫu, hãy sửa TRỰC TIẾP vào file `src/database/migrations/1710000000000-InitSeedData.ts`. Đảm bảo code seed luôn dùng `ON CONFLICT DO NOTHING` hoặc check tồn tại để có thể chạy đi chạy lại mà không bị lỗi duplicate.
 
 6. TESTING: Mỗi service/controller mới BẮT BUỘC có file .spec.ts kèm theo.
    - Unit test: mock toàn bộ dependency (DB, external service)

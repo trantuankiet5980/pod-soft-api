@@ -1,20 +1,45 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
 import * as bcrypt from "bcrypt";
+import { Logger } from "@nestjs/common";
 import { PERMISSION_COORDINATES, SystemAction } from "../../modules/authorization/entities/permission.entity";
-import { STAFF_ROLE_ID } from "../../common/constants/roles.constant";
+import { STAFF_ROLE_ID, SUPER_ADMIN_ID, ADMIN_ROLE_ID } from "../../common/constants/roles.constant";
 import { RoleType } from "../../modules/authorization/entities/role.entity";
 
 export class InitSeedData1710000000000 implements MigrationInterface {
   name = "InitSeedData1710000000000";
+  private readonly logger = new Logger(InitSeedData1710000000000.name);
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    // 1. Seed Admin User
-    const passwordHash = await bcrypt.hash("admin123", 12);
-    await queryRunner.query(`
-      INSERT INTO "users" ("username", "password_hash", "full_name", "role", "is_super_admin", "is_deleted", "created_at") 
-      VALUES ('admin', $1, 'System Admin', 'Admin', true, false, now())
-      ON CONFLICT ("username") DO NOTHING
-    `, [passwordHash]);
+    // 1. Seed Super Admin User
+    const plainPassword = "S#p3r_@dm1n_P@ss_2026!*";
+    const passwordHash = await bcrypt.hash(plainPassword, 12);
+
+    this.logger.log("==========================================");
+    this.logger.log("SUPER ADMIN ACCOUNT CREATED!");
+    this.logger.log("Username: superadmin");
+    this.logger.log(`Password: ${plainPassword}`);
+    this.logger.log("==========================================");
+
+    await queryRunner.query(
+      `INSERT INTO "users" (id, username, password_hash, full_name, role, is_super_admin, created_at, is_deleted, citizen_id, position) 
+       VALUES ($1, $2, $3, $4, NULL, $5, now(), false, '', '')
+       ON CONFLICT (id) DO NOTHING`,
+      [SUPER_ADMIN_ID, 'superadmin', passwordHash, 'System Super Admin', true]
+    );
+
+    // 1.1 Seed Admin Role
+    await queryRunner.query(
+      `INSERT INTO "roles" (id, name, type, description) 
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (id) DO NOTHING`,
+      [ADMIN_ROLE_ID, "Admin", RoleType.ADMIN, "Super Admin role with all permissions"]
+    );
+
+    // 1.2 Assign Admin Role to Super Admin User
+    await queryRunner.query(
+      `INSERT INTO "user_roles" (user_id, role_id) VALUES ($1, $2) ON CONFLICT ("user_id", "role_id") DO NOTHING`,
+      [SUPER_ADMIN_ID, ADMIN_ROLE_ID]
+    );
 
     // 2. Seed Permissions
     const actions = [
@@ -42,6 +67,15 @@ export class InitSeedData1710000000000 implements MigrationInterface {
     if (permissionRows.length > 0) {
       await queryRunner.query(
         `INSERT INTO "permissions" ("site", "module", "feature", "action", "description") VALUES ${permissionRows.join(", ")} ON CONFLICT DO NOTHING`
+      );
+    }
+
+    // 2.1 Map ALL Permissions to Admin Role
+    const allPermissions = await queryRunner.query(`SELECT id FROM "permissions"`);
+    for (const p of allPermissions) {
+      await queryRunner.query(
+        `INSERT INTO "role_permissions" (role_id, permission_id) VALUES ($1, $2) ON CONFLICT ("role_id", "permission_id") DO NOTHING`,
+        [ADMIN_ROLE_ID, p.id]
       );
     }
 
