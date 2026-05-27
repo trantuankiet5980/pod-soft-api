@@ -11,7 +11,7 @@ export class InitSeedData1710000000000 implements MigrationInterface {
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     // 1. Seed Super Admin User
-    const plainPassword = "S#p3r_@dm1n_P@ss_2026!*";
+    const plainPassword = "PODSuperAdmin@2026";
     const passwordHash = await bcrypt.hash(plainPassword, 12);
 
     this.logger.log("==========================================");
