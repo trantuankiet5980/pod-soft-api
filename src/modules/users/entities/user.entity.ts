@@ -8,20 +8,14 @@ import {
   OneToOne,
   ManyToOne,
   ManyToMany,
-  JoinTable,
   JoinColumn,
 } from "typeorm";
 import { ActivityLog } from "./activity-log.entity";
 import { UserNavPreference } from "./user-nav-preference.entity";
 import { Group } from "../../authorization/entities/group.entity";
-import { Role } from "../../authorization/entities/role.entity";
+import { UserRole as UserRoleEntity } from "../../authorization/entities/user-role.entity";
 
 
-export enum UserRole {
-  ADMIN = "Admin",
-  MANAGER = "Manager",
-  EMPLOYEE = "Employee",
-}
 
 @Entity("users")
 export class User {
@@ -42,9 +36,6 @@ export class User {
 
   @Column({ name: "full_name", length: 100, nullable: true })
   fullName: string;
-
-  @Column({ type: "varchar", length: 20, nullable: true })
-  role: UserRole;
 
   @Column({ name: "is_deleted", default: false })
   isDeleted: boolean;
@@ -92,13 +83,8 @@ export class User {
   @ManyToMany(() => Group, (group) => group.users)
   groups: Group[];
 
-  @ManyToMany(() => Role)
-  @JoinTable({
-    name: "user_roles",
-    joinColumn: { name: "user_id", referencedColumnName: "id" },
-    inverseJoinColumn: { name: "role_id", referencedColumnName: "id" },
-  })
-  roles: Role[];
+  @OneToMany(() => UserRoleEntity, userRole => userRole.user)
+  userRoles: UserRoleEntity[];
 
   @OneToMany(() => ActivityLog, (log) => log.user)
   activityLogs: ActivityLog[];

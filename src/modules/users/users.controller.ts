@@ -30,7 +30,6 @@ import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { Roles } from "../../common/decorators/roles.decorator";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { RequestUser } from "../../common/types/request-user.interface";
-import { UserRole } from "./entities/user.entity";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
@@ -43,7 +42,7 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Post()
-  @Roles(UserRole.ADMIN)
+  @Roles('Admin')
   @ApiOperation({ summary: "Create a new user (Admin only)" })
   @ApiResponse({ status: 201, type: UserResponseDto })
   @AuditLog("Users & Roles", "Users", "Created user {username}")
@@ -53,7 +52,7 @@ export class UsersController {
   }
 
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @Roles('Admin', 'Manager')
   @ApiOperation({
     summary: "Get all users with search & pagination (Admin, Manager only)",
   })
@@ -77,7 +76,7 @@ export class UsersController {
   }
 
   @Patch(":id")
-  @Roles(UserRole.ADMIN)
+  @Roles('Admin')
   @ApiOperation({ summary: "Update user (Admin only)" })
   @ApiResponse({ status: 200, type: UserResponseDto })
   @AuditLog("Users & Roles", "Users", "Updated user ID {id}")
@@ -90,7 +89,7 @@ export class UsersController {
   }
 
   @Delete(":id")
-  @Roles(UserRole.ADMIN)
+  @Roles('Admin')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Soft delete user (Admin only)" })
   @ApiResponse({ status: 204 })

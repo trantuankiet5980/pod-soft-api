@@ -8,13 +8,18 @@ import { GroupsService } from "./services/groups.service";
 import { RolesController } from "./controllers/roles.controller";
 import { GroupsController } from "./controllers/groups.controller";
 import { PermissionsController } from "./controllers/permissions.controller";
+import { AssignController } from "./controllers/assign.controller";
 
 import { User } from "../users/entities/user.entity";
+import { AssignService } from "./services/assign.service";
+
+import { UserRole } from "./entities/user-role.entity";
+import { GroupRole } from "./entities/group-role.entity";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Permission, Role, Group, User])],
-  providers: [RolesService, GroupsService],
-  controllers: [RolesController, GroupsController, PermissionsController],
-  exports: [TypeOrmModule, RolesService, GroupsService],
+  imports: [TypeOrmModule.forFeature([Permission, Role, Group, User, UserRole, GroupRole])],
+  providers: [RolesService, GroupsService, AssignService],
+  controllers: [RolesController, GroupsController, PermissionsController, AssignController],
+  exports: [TypeOrmModule, RolesService, GroupsService, AssignService],
 })
 export class AuthorizationModule {}

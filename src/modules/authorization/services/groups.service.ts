@@ -106,22 +106,4 @@ export class GroupsService {
     await this.groupRepository.remove(group);
   }
 
-  // ─── Role Assignment ─────────────────────────────────────────────────────────
-
-  async assignRoles(groupId: number, roleIds: number[]): Promise<Group> {
-    const group = await this.findOne(groupId);
-
-    const roles = roleIds.length
-      ? await this.roleRepository.findBy({ id: In(roleIds) })
-      : [];
-
-    if (roles.length !== roleIds.length) {
-      const foundIds = roles.map((r) => r.id);
-      const missing = roleIds.filter((id) => !foundIds.includes(id));
-      throw new NotFoundException(`Roles not found: [${missing.join(", ")}]`);
-    }
-
-    group.roles = roles;
-    return this.groupRepository.save(group);
-  }
 }

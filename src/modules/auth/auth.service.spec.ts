@@ -2,7 +2,6 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { AuthService } from "./auth.service";
 import { UsersService } from "../users/users.service";
 import * as bcrypt from "bcrypt";
-import { UserRole } from "../users/entities/user.entity";
 
 jest.mock("bcrypt");
 
@@ -34,7 +33,6 @@ describe("AuthService", () => {
       id: 1,
       username: "test",
       passwordHash: "hashed",
-      role: UserRole.ADMIN,
     };
     (mockUsersService.findByUsername as jest.Mock).mockResolvedValue(mockUser);
     (bcrypt.compare as jest.Mock).mockResolvedValue(true);
@@ -59,7 +57,6 @@ describe("AuthService", () => {
       id: 1,
       username: "test",
       passwordHash: "hashed",
-      role: UserRole.ADMIN,
     };
     (mockUsersService.findByUsername as jest.Mock).mockResolvedValue(mockUser);
     (bcrypt.compare as jest.Mock).mockResolvedValue(false);

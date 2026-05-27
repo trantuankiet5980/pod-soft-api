@@ -4,7 +4,6 @@ import { CreateNavItemDto } from './dto/create-nav-item.dto';
 import { UpdateNavItemDto } from './dto/update-nav-item.dto';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { UserRole } from '../users/entities/user.entity';
 import { AuditLog } from '../../common/decorators/audit-log.decorator';
 import { AuditLogInterceptor } from '../../common/interceptors/audit-log.interceptor';
 
@@ -23,7 +22,7 @@ export class NavItemsController {
   }
 
   @Post()
-  @Roles(UserRole.ADMIN)
+  @Roles('Admin')
   @ApiOperation({ summary: 'Create a new navigation item (Admin only)' })
   @AuditLog('Settings', 'Navigation Menu', 'Created nav item (Label: {label})')
   create(@Body() createNavItemDto: CreateNavItemDto) {
@@ -31,7 +30,7 @@ export class NavItemsController {
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN)
+  @Roles('Admin')
   @ApiOperation({ summary: 'Update a navigation item (Admin only)' })
   @AuditLog('Settings', 'Navigation Menu', 'Updated nav item ID {id}')
   update(@Param('id', ParseIntPipe) id: number, @Body() updateNavItemDto: UpdateNavItemDto) {
@@ -39,7 +38,7 @@ export class NavItemsController {
   }
 
   @Delete(':id')
-  @Roles(UserRole.ADMIN)
+  @Roles('Admin')
   @ApiOperation({ summary: 'Delete a navigation item (Admin only)' })
   @AuditLog('Settings', 'Navigation Menu', 'Deleted nav item ID {id}')
   async remove(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
