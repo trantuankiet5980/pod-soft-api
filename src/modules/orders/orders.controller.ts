@@ -10,6 +10,8 @@ import {
   Patch,
   Post,
   Query,
+  UseInterceptors,
+  Req,
 } from "@nestjs/common";
 import {
   ApiBearerAuth,
@@ -28,20 +30,26 @@ import {
 } from "./dto/order-response.dto";
 import { UpdateOrderDto } from "./dto/update-order.dto";
 import { OrdersService } from "./orders.service";
+import { AuditLog } from "../../common/decorators/audit-log.decorator";
+import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
 @ApiTags("orders") // Swagger group for order APIs.
 @ApiBearerAuth() // Swagger bearer auth for protected order endpoints.
 @Controller("orders")
+@UseInterceptors(AuditLogInterceptor)
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Post()
   @ApiOperation({ summary: "Create a new order" })
   @ApiResponse({ status: 201, type: OrderResponseDto })
+  @AuditLog("Orders & Sync", "Orders", "Created order")
   async create(
     @Body() createOrderDto: CreateOrderDto,
+    @Req() req: any,
   ): Promise<OrderResponseDto> {
     const order = await this.ordersService.create(createOrderDto);
+    req['auditLogAction'] = `Created order ${order.orderName || order.orderCode || order.id}`;
     return plainToInstance(OrderResponseDto, order);
   }
 
@@ -73,11 +81,14 @@ export class OrdersController {
   @Patch(":id")
   @ApiOperation({ summary: "Update an order" })
   @ApiResponse({ status: 200, type: OrderResponseDto })
+  @AuditLog("Orders & Sync", "Orders", "Updated order")
   async update(
     @Param("id", ParseIntPipe) id: number,
     @Body() updateOrderDto: UpdateOrderDto,
+    @Req() req: any,
   ): Promise<OrderResponseDto> {
     const order = await this.ordersService.update(id, updateOrderDto);
+    req['auditLogAction'] = `Updated order ${order.orderName || order.orderCode || order.id}`;
     return plainToInstance(OrderResponseDto, order);
   }
 
@@ -85,7 +96,10 @@ export class OrdersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Soft delete an order" })
   @ApiResponse({ status: 204 })
-  async remove(@Param("id", ParseIntPipe) id: number): Promise<void> {
+  @AuditLog("Orders & Sync", "Orders", "Deleted order")
+  async remove(@Param("id", ParseIntPipe) id: number, @Req() req: any): Promise<void> {
+    const order = await this.ordersService.findOneOrFail(id);
+    req['auditLogAction'] = `Deleted order ${order.orderName || order.orderCode || order.id}`;
     await this.ordersService.remove(id);
   }
 
