@@ -5,10 +5,12 @@ import {
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { User } from "./entities/user.entity";
+import { User, UserRole } from "./entities/user.entity";
 import { ActivityLog } from "./entities/activity-log.entity";
 import { Permission } from "../authorization/entities/permission.entity";
 import { UserNavPreference } from "./entities/user-nav-preference.entity";
+import { Role } from "../authorization/entities/role.entity";
+import { STAFF_ROLE_ID } from "../../common/constants/roles.constant";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
 import { PaginationDto } from "../../common/dto/pagination.dto";
@@ -45,8 +47,10 @@ export class UsersService {
     const hashedPassword = await bcrypt.hash(createUserDto.passwordHash, 12);
     const user = this.userRepository.create({
       ...createUserDto,
+      role: UserRole.EMPLOYEE,
       passwordHash: hashedPassword,
     });
+    user.roles = [{ id: STAFF_ROLE_ID } as Role];
     return this.userRepository.save(user);
   }
 
