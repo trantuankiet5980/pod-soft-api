@@ -56,7 +56,7 @@ export class AssetsController {
   }
 
   @Patch(":id")
-  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @Roles('Admin', 'Manager')
   @ApiOperation({ summary: "Update an asset (e.g. name, quantity)" })
   update(@Param("id", ParseIntPipe) id: number, @Body() updateDto: UpdateAssetDto, @Req() req: any) {
     return this.assetsService.updateAsset(id, updateDto, req.user.id);

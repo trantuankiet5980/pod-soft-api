@@ -47,7 +47,7 @@ export class DepartmentsService {
 
     return this.userRepository.find({
       where: { department: department.name, isDeleted: false },
-      select: ["id", "username", "fullName", "email", "avatarUrl", "position", "role"],
+      select: ["id", "username", "fullName", "email", "avatarUrl", "position"],
       order: { fullName: "ASC" },
     });
   }
