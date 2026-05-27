@@ -42,13 +42,13 @@ export enum SystemFeature {
   ASSET_TYPE = 4,
 
   // Setting features (AdminModule.SETTING)
-  EMPLOYEE_MANAGEMENT = 3,
-  AUTHORIZATION_MANAGEMENT = 4,
-  PLATFORM_MANAGEMENT = 5,
-  DESTINATION_ACCOUNTS = 6,
-  DASHBOARD_LAYOUT = 7,
-  NAVIGATION_MENU = 8,
-  AUDIT_REPORT = 9,
+  EMPLOYEE_MANAGEMENT = 5,
+  AUTHORIZATION_MANAGEMENT = 6,
+  PLATFORM_MANAGEMENT = 7,
+  DESTINATION_ACCOUNTS = 8,
+  DASHBOARD_LAYOUT = 9,
+  NAVIGATION_MENU = 10,
+  AUDIT_REPORT = 11,
 }
 
 // ─── Action (Bitmask) ─────────────────────────────────────────────────────────
