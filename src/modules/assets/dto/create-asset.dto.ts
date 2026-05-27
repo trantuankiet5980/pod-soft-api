@@ -17,10 +17,7 @@ export class CreateAssetDto {
   @IsOptional()
   quantity?: number;
 
-  @ApiPropertyOptional()
-  @IsString()
-  @IsOptional()
-  location?: string;
+
 
   @ApiPropertyOptional()
   @IsDateString()
@@ -60,5 +57,5 @@ export class CreateAssetDto {
   @ApiPropertyOptional()
   @IsNumber()
   @IsOptional()
-  userId?: number;
+  employeeId?: number;
 }
