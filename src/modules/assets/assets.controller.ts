@@ -8,9 +8,9 @@ import { AssignAssetDto, RevokeAssetDto, UpdateAssetStatusDto } from "./dto/asse
 import { Roles } from "../../common/decorators/roles.decorator";
 import { UserRole } from "../users/entities/user.entity";
 
+@Controller("assets")
 @ApiTags("Assets")
 @ApiBearerAuth()
-@Controller("assets")
 export class AssetsController {
   constructor(private readonly assetsService: AssetsService) { }
 
