@@ -14,7 +14,8 @@ export enum AdminModule {
   ORDER_MANAGEMENT = 2,
   PNL_MANAGEMENT = 3,
   CASH_FLOW = 4,
-  SETTING = 5,
+  ASSETS = 5,
+  SETTING = 6,
 }
 
 // Staff Site modules
@@ -36,11 +37,18 @@ export enum SystemFeature {
   TRELLO = 1,
   MS_TEAM = 2,
 
+  // Assets features (AdminModule.ASSETS)
+  ASSET_DASHBOARD = 3,
+  ASSET_TYPE = 4,
+
   // Setting features (AdminModule.SETTING)
-  ACCOUNT_MANAGEMENT = 3,
-  PLATFORM_MANAGEMENT = 4,
-  DESTINATION_ACCOUNTS = 5,
-  AUDIT_REPORT = 6,
+  EMPLOYEE_MANAGEMENT = 3,
+  AUTHORIZATION_MANAGEMENT = 4,
+  PLATFORM_MANAGEMENT = 5,
+  DESTINATION_ACCOUNTS = 6,
+  DASHBOARD_LAYOUT = 7,
+  NAVIGATION_MENU = 8,
+  AUDIT_REPORT = 9,
 }
 
 // ─── Action (Bitmask) ─────────────────────────────────────────────────────────
@@ -68,7 +76,7 @@ export const PERMISSION_COORDINATES: ReadonlyArray<{
   { site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT,  feature: SystemFeature.DEFAULT, baseDescription: "Admin Order Management" },
   { site: SystemSite.ADMIN, module: AdminModule.PNL_MANAGEMENT,    feature: SystemFeature.DEFAULT, baseDescription: "Admin P&L Management" },
   { site: SystemSite.ADMIN, module: AdminModule.CASH_FLOW,         feature: SystemFeature.DEFAULT, baseDescription: "Admin Cash Flow" },
-  { site: SystemSite.ADMIN, module: AdminModule.SETTING,           feature: SystemFeature.ACCOUNT_MANAGEMENT, baseDescription: "Admin Settings (Account Management)" },
+  { site: SystemSite.ADMIN, module: AdminModule.SETTING,           feature: SystemFeature.EMPLOYEE_MANAGEMENT, baseDescription: "Admin Settings (Account Management)" },
   { site: SystemSite.ADMIN, module: AdminModule.SETTING,           feature: SystemFeature.PLATFORM_MANAGEMENT, baseDescription: "Admin Settings (Platform Management)" },
   { site: SystemSite.ADMIN, module: AdminModule.SETTING,           feature: SystemFeature.DESTINATION_ACCOUNTS, baseDescription: "Admin Settings (Destination Accounts)" },
   { site: SystemSite.ADMIN, module: AdminModule.SETTING,           feature: SystemFeature.AUDIT_REPORT, baseDescription: "Admin Settings (Audit Report)" },
