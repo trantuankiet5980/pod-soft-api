@@ -38,12 +38,12 @@ Mỗi khi nhận một yêu cầu, Agent **BẮT BUỘC** thực hiện theo tr�
    - [NEW_MODULE]    → tạo module mới trong src/modules/<tên-module>/
    - [NEW_FEATURE]   → thêm endpoint/logic mới vào module đã có
    - [BUG_FIX]       → trace lỗi từ Controller → Service → Repository/TypeORM
-   - [MIGRATION]     → thay đổi schema database (tạo migration mới)
+   - [MIGRATION]     → chạy `npm run db:push` để tự cập nhật schema, HOẶC tạo migration seed data
    - [REFACTOR]      → cải thiện code hiện có, không thay đổi behavior
    - [QUERY_ONLY]    → chỉ trả lời câu hỏi, không tạo/sửa file
 2. Liệt kê các file sẽ bị tạo mới hoặc bị ảnh hưởng
 3. Nêu rõ các dependency mới (nếu cần cài package nào không?)
-4. Xác định có cần tạo migration DB không?
+4. Xác định xem đây là cập nhật cấu trúc (`db:push`) hay cần seed data (`migration:create`)?
 ```
 
 ### Bước 3 — Thực thi
@@ -73,10 +73,10 @@ Mỗi khi nhận một yêu cầu, Agent **BẮT BUỘC** thực hiện theo tr�
    - Tên cột snake_case: @Column({ name: 'created_at' })
    - Luôn có @CreateDateColumn, @UpdateDateColumn, @DeleteDateColumn
 
-5. MIGRATION: KHÔNG viết file migration thủ công.
-   - Chạy: npm run migration:generate -- src/database/migrations/<TênLogic>
-   - BẮT BUỘC KIỂM TRA file được sinh ra trước khi chạy `migration:run`.
-   - Nếu file migration chứa các lệnh `DROP COLUMN` hoặc `DROP TABLE` trong hàm `up()` MÀ KHÔNG LIÊN QUAN đến task hiện tại (lý do: DB chung đang có bảng của người khác), Agent/Dev PHẢI xóa các dòng đó đi để tránh xóa nhầm data của team. Chỉ giữ lại đúng các câu query của task hiện tại.
+5. MIGRATION & SCHEMA SYNC:
+   - Dành cho Cấu trúc (Structure): **TUYỆT ĐỐI KHÔNG** dùng `migration:generate`. Chạy lệnh `npm run db:push` để tự động đồng bộ (sync) Entities xuống DB mà không sinh file rác. Việc này mô phỏng luồng `prisma db push` (không mất dữ liệu bảng khác).
+   - Dành cho Cấu trúc file sql (Schema Dump): Khi xong task cấu trúc, có thể chạy `npm run db:schema` để xuất `schema.sql` commit lên Git (để review).
+   - Dành cho Seed Data: **KHÔNG ĐƯỢC TẠO FILE MỚI**. Nếu cần seed thêm dữ liệu mẫu, hãy sửa TRỰC TIẾP vào file `src/database/migrations/1710000000000-InitSeedData.ts`. Đảm bảo code seed luôn dùng `ON CONFLICT DO NOTHING` hoặc check tồn tại để có thể chạy đi chạy lại mà không bị lỗi duplicate.
 
 6. TESTING: Mỗi service/controller mới BẮT BUỘC có file .spec.ts kèm theo.
    - Unit test: mock toàn bộ dependency (DB, external service)
@@ -107,7 +107,7 @@ Mỗi khi nhận một yêu cầu, Agent **BẮT BUỘC** thực hiện theo tr�
 | ❌ Không dùng `process.env` trực tiếp | Phải qua `ConfigService.getOrThrow()` |
 | ❌ Không để `console.log` | Dùng `new Logger(ClassName.name)` của NestJS |
 | ❌ Không sửa migration đã merge | Một migration = một thay đổi logic, không được chỉnh sửa lại |
-| ❌ Quy trình Migration an toàn | Luôn `git pull` trước khi `migration:generate`. Nếu 2 người dev song song, sinh file migration xong phải push, tạo MR, merge code chung rồi mới `migration:run`. Tuyệt đối KHÔNG chạy `migration:run` code đang dev chưa merge để tránh ghi đè DB. |
+| ❌ Quy trình Schema an toàn | Luôn `git pull` trước khi `db:push`. Nếu có thay đổi Entity, chạy `db:push` để cập nhật bảng của mình. Khi cần Seed data, dùng `migration:create` và không đụng vào file seed của người khác. |
 | ✅ Swagger đầy đủ | Mọi endpoint phải có `@ApiOperation`, `@ApiResponse`, `@ApiTags` |
 | ✅ DTO cho mọi I/O | Dùng class-validator DTO cho input, plainToInstance DTO cho output |
 | ✅ File .spec.ts bắt buộc | Mọi service và controller mới phải có file test đi kèm |
@@ -122,7 +122,7 @@ Mỗi khi nhận một yêu cầu, Agent **BẮT BUỘC** thực hiện theo tr�
 - **Không đủ thông tin** → hỏi lại người dùng, không tự suy diễn
 - **Yêu cầu mâu thuẫn với PROJECT_RULES** → chỉ ra mâu thuẫn cụ thể và đề xuất giải pháp đúng chuẩn
 - **Cần thêm package mới** → đề xuất lệnh `npm install`, không tự thêm vào code khi chưa xác nhận
-- **Thay đổi schema DB** → nhắc người dùng chạy lệnh generate migration và kiểm tra file migration trước khi apply
+- **Thay đổi schema DB** → nhắc người dùng chạy lệnh `npm run db:push` để đồng bộ Entities xuống CSDL. Dùng `npm run db:schema` nếu cần xuất file SQL để review.
 - **Thay đổi liên quan đến auth/security** → flag rõ ràng, ưu tiên review kỹ trước khi thực thi
 
 ---
@@ -145,8 +145,8 @@ Mỗi khi nhận một yêu cầu, Agent **BẮT BUỘC** thực hiện theo tr�
 - Đã sửa: ...
 
 ## ⚙️ Lệnh cần chạy tiếp theo
-- [ ] npm run migration:generate -- src/database/migrations/<Tên> (nếu có thay đổi schema)
-- [ ] npm run migration:run
+- [ ] npm run db:push (nếu có thay đổi cấu trúc entities)
+- [ ] npm run migration:run (nếu có file seed data mới)
 - [ ] npm run test (kiểm tra unit test)
 
 ## 🔄 Context cập nhật
