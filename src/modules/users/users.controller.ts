@@ -34,9 +34,9 @@ import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
 @Controller("users")
-@ApiTags("Users") // added MR-005 fix
+@ApiTags("Users") // updated MR-005 fix
 @ApiCookieAuth()
-@ApiBearerAuth() // added MR-005 fix
+@ApiBearerAuth() // updated MR-005 fix
 @UseInterceptors(AuditLogInterceptor)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
@@ -61,7 +61,16 @@ export class UsersController {
     const result = await this.usersService.findAll(paginationDto);
     return {
       ...result,
-      data: result.data.map((user) => plainToInstance(UserResponseDto, user)),
+      data: result.data.map((user) => {
+        const roles = (user.userRoles || [])
+          .map((ur: any) => ur.role?.name)
+          .filter(Boolean);
+        return plainToInstance(UserResponseDto, {
+          ...user,
+          role: user.role,
+          roles: [...new Set(roles)],
+        });
+      }),
     };
   }
 

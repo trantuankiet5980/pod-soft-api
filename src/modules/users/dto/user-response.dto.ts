@@ -1,8 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Exclude, Expose, Type } from "class-transformer";
 
-
-
 @Exclude()
 export class UserResponseDto {
   @Expose()
@@ -24,7 +22,6 @@ export class UserResponseDto {
   @Expose()
   @ApiPropertyOptional({ example: "https://..." })
   avatarUrl: string;
-
 
   @Expose()
   @ApiPropertyOptional()
@@ -62,4 +59,21 @@ export class UserResponseDto {
   @Expose()
   @ApiProperty()
   createdAt: Date;
+
+  /**
+   * Computed highest-priority role via User entity getter.
+   * Priority: admin > staff (Employee).
+   */
+  @Expose()
+  @ApiProperty({ example: "Admin", enum: ["Admin", "Employee"] })
+  role: string;
+
+  /**
+   * All role names assigned to this user (from user_roles table).
+   * Computed explicitly in the controller.
+   * e.g. ["Admin", "Staff"]
+   */
+  @Expose()
+  @ApiProperty({ example: ["Admin", "Staff"], type: [String] })
+  roles: string[];
 }

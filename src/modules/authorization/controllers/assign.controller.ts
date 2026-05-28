@@ -10,9 +10,9 @@ import { AssignUsersDto, AssignGroupsDto } from '../dto/assign.dto';
 import { AuditLogInterceptor } from '../../../common/interceptors/audit-log.interceptor';
 import { AuditLog } from '../../../common/decorators/audit-log.decorator';
 
-@ApiTags('Authorization - Assignment')
+@ApiTags('Authorization - Assignment') // added MR-005 fix
 @Controller('assign')
-@ApiBearerAuth()
+@ApiBearerAuth() // added MR-005 fix
 @UseInterceptors(AuditLogInterceptor)
 export class AssignController {
   constructor(
@@ -66,7 +66,7 @@ export class AssignController {
       const role = await this.roleRepo.findOne({ where: { id: roleId } });
       const users = await this.userRepo.find({ where: { id: In(dto.userIds) } });
       const userNames = users.map(u => u.fullName || u.username).join(', ');
-      req['auditLogAction'] = `Removed users [${userNames}] from role ${role?.name || roleId}`;
+      req['auditLogAction'] = `Removed users ${userNames} from role ${role?.name || roleId}`;
     }
     return { message: 'Users removed successfully' };
   }
@@ -105,7 +105,7 @@ export class AssignController {
       const role = await this.roleRepo.findOne({ where: { id: roleId } });
       const groups = await this.groupRepo.find({ where: { id: In(dto.groupIds) } });
       const groupNames = groups.map(g => g.name).join(', ');
-      req['auditLogAction'] = `Assigned groups [${groupNames}] to role ${role?.name || roleId}`;
+      req['auditLogAction'] = `Assigned groups ${groupNames} to role ${role?.name || roleId}`;
     }
     return { message: 'Groups assigned successfully' };
   }
@@ -125,7 +125,7 @@ export class AssignController {
       const role = await this.roleRepo.findOne({ where: { id: roleId } });
       const groups = await this.groupRepo.find({ where: { id: In(dto.groupIds) } });
       const groupNames = groups.map(g => g.name).join(', ');
-      req['auditLogAction'] = `Removed groups [${groupNames}] from role ${role?.name || roleId}`;
+      req['auditLogAction'] = `Removed groups ${groupNames} from role ${role?.name || roleId}`;
     }
     return { message: 'Groups removed successfully' };
   }

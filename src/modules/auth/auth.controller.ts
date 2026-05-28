@@ -1,5 +1,5 @@
 import { Controller, Post, Get, Res, UseGuards, Req, HttpCode, HttpStatus } from "@nestjs/common";
-import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiCookieAuth } from "@nestjs/swagger";
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiCookieAuth, ApiBearerAuth } from "@nestjs/swagger";
 import { Public } from "../../common/decorators/public.decorator";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { UserResponseDto } from "../users/dto/user-response.dto";
@@ -8,7 +8,8 @@ import { LocalAuthGuard } from "./guards/local-auth.guard";
 import { LoginDto } from "./dto/login.dto";
 import { Request, Response } from "express";
 
-@ApiTags("auth")
+@ApiTags("auth") // added MR-005 fix
+@ApiBearerAuth() // added MR-005 fix
 @Controller("auth")
 export class AuthController {
   @Public()
@@ -23,6 +24,7 @@ export class AuthController {
     return { user: userDto };
   }
 
+  @Public()
   @Post("logout")
   @ApiCookieAuth()
   @HttpCode(HttpStatus.OK)
@@ -48,6 +50,13 @@ export class AuthController {
   @ApiOperation({ summary: "Get current user profile" })
   @ApiResponse({ status: 200, type: UserResponseDto })
   async getProfile(@CurrentUser() user: any): Promise<UserResponseDto> {
-    return plainToInstance(UserResponseDto, user); 
+    const roles = (user.userRoles || [])
+      .map((ur: any) => ur.role?.name)
+      .filter(Boolean);
+    return plainToInstance(UserResponseDto, {
+      ...user,
+      role: user.role,
+      roles: [...new Set(roles)],
+    }); 
   }
 }

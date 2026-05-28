@@ -22,4 +22,14 @@ export class PaginationDto {
   @IsOptional()
   @IsString()
   search?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  module?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  feature?: string;
 }

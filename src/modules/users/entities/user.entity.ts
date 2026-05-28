@@ -91,4 +91,23 @@ export class User {
 
   @OneToOne(() => UserNavPreference, (pref) => pref.user)
   navPreference: UserNavPreference;
+
+  /**
+   * Computed getter — NOT a DB column.
+   * Derives the effective role from user_roles (direct) and groups → group_roles (indirect).
+   * Priority: admin > staff/employee.
+   */
+  get role(): string {
+    if (this.isSuperAdmin) return 'Admin';
+
+    // Check direct roles
+    if (this.userRoles?.some(ur => ur.role?.type === 'admin')) return 'Admin';
+
+    // Check group roles
+    if (this.groups?.some(g =>
+      (g as any).groupRoles?.some((gr: any) => gr.role?.type === 'admin')
+    )) return 'Admin';
+
+    return 'Employee';
+  }
 }
