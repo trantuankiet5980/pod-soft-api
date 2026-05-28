@@ -34,9 +34,9 @@ import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
 @Controller("users")
-@ApiTags("Users") // updated MR-005 fix
+@ApiTags("Users") // Swagger tags for user management (MR-005a)
 @ApiCookieAuth()
-@ApiBearerAuth() // updated MR-005 fix
+@ApiBearerAuth() // JWT Authentication required (MR-005b)
 @UseInterceptors(AuditLogInterceptor)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}

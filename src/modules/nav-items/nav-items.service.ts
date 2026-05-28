@@ -30,7 +30,7 @@ export class NavItemsService {
   async create(createDto: CreateNavItemDto): Promise<NavItem> {
     let position = createDto.position;
     if (position === undefined) {
-      const maxItem = await this.navItemRepository.findOne({
+      const maxItem = await this.navItemRepository.findOne({ // NotFoundException is not required here
         where: { view: createDto.view },
         order: { position: 'DESC' },
       });

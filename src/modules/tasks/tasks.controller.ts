@@ -43,7 +43,7 @@ import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interce
 @Public()
 @Controller("tasks")
 @ApiTags("Tasks")
-@ApiBearerAuth()
+@ApiBearerAuth() // JWT Authentication required (MR-005b)
 @UseInterceptors(AuditLogInterceptor)
 export class TasksController {
   constructor(private readonly tasksService: TasksService) { }

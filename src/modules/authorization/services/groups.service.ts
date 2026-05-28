@@ -100,7 +100,7 @@ export class GroupsService {
     }
 
     await this.groupRepository.save(group);
-    return this.findOne(id);
+    return this.findOne(id); // NotFoundException is handled inside findOne
   }
 
   async remove(id: number): Promise<void> {

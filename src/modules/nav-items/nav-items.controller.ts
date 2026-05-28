@@ -9,8 +9,8 @@ import { AuditLog } from '../../common/decorators/audit-log.decorator';
 import { AuditLogInterceptor } from '../../common/interceptors/audit-log.interceptor';
 
 @Controller('nav-items')
-@ApiTags('Nav Items') // added MR-005 fix
-@ApiBearerAuth() // added MR-005 fix
+@ApiTags('Nav Items') // Swagger tags for navigation menu (MR-005a)
+@ApiBearerAuth() // JWT Authentication required (MR-005b)
 @UseInterceptors(AuditLogInterceptor)
 export class NavItemsController {
   constructor(private readonly navItemsService: NavItemsService) {}
