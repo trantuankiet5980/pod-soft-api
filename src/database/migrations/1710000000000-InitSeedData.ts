@@ -117,7 +117,16 @@ export class InitSeedData1710000000000 implements MigrationInterface {
       { key: 'orders', label: 'Orders', href: '/manager/orders', icon: 'Package', view: 'manager', subItems: null },
       { key: 'pnl', label: 'P&L', href: '/manager/pnl', icon: 'DollarSign', view: 'manager', subItems: null },
       { key: 'cashflow', label: 'Cash Flow', href: '/manager/cashflow', icon: 'Wallet', view: 'manager', subItems: null },
-      { key: 'settings', label: 'Settings', href: '/manager/settings', icon: 'Settings', view: 'manager', subItems: null }
+      { key: 'settings', label: 'Settings', href: '/manager/settings', icon: 'Settings', view: 'manager', subItems: JSON.stringify([
+        { href: '/manager/settings/employee', label: 'Employees' },
+        { href: '/manager/settings/departments', label: 'Departments' },
+        { href: '/manager/settings/stores', label: 'Platforms & Stores' },
+        { href: '/manager/settings/accounts', label: 'Destination Accounts' },
+        { href: '/manager/settings/dashboard-layout', label: 'Dashboard Layout' },
+        { href: '/manager/settings/navigation', label: 'Navigation Menu' },
+        { href: '/manager/settings/system-logs', label: 'System Logs' },
+        { href: '/manager/settings/organization-chart', label: 'Organization Chart' }
+      ]) }
     ];
     
     const employeeItems = [

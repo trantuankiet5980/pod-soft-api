@@ -37,6 +37,34 @@ export class DepartmentsService {
     };
   }
 
+  async create(createDepartmentDto: import('./dto/create-department.dto').CreateDepartmentDto): Promise<Department> {
+    const newDept = this.departmentRepository.create(createDepartmentDto);
+    return this.departmentRepository.save(newDept);
+  }
+
+  async findOne(id: number): Promise<Department> {
+    const department = await this.departmentRepository.findOne({
+      where: { id, isDeleted: false },
+    });
+    if (!department) {
+      throw new NotFoundException(`Department with ID ${id} not found`);
+    }
+    return department;
+  }
+
+  async update(id: number, updateDepartmentDto: import('./dto/update-department.dto').UpdateDepartmentDto): Promise<Department> {
+    const department = await this.findOne(id);
+    Object.assign(department, updateDepartmentDto);
+    return this.departmentRepository.save(department);
+  }
+
+  async remove(id: number): Promise<void> {
+    const department = await this.findOne(id);
+    department.isDeleted = true;
+    await this.departmentRepository.save(department);
+    await this.departmentRepository.softDelete(id);
+  }
+
   async findEmployeesByDepartment(departmentId: number): Promise<User[]> {
     const department = await this.departmentRepository.findOne({
       where: { id: departmentId, isDeleted: false },

@@ -70,6 +70,7 @@ export class UsersService {
     const [users, total] = await query
       .leftJoinAndSelect("user.userRoles", "userRoles")
       .leftJoinAndSelect("userRoles.role", "role")
+      .leftJoinAndSelect("user.departmentObj", "departmentObj")
       .skip((page - 1) * limit)
       .take(limit)
       .orderBy("user.createdAt", "DESC")
@@ -87,7 +88,7 @@ export class UsersService {
   async findOneOrFail(id: number): Promise<User> {
     const user = await this.userRepository.findOne({
       where: { id, isDeleted: false },
-      relations: ['userRoles', 'userRoles.role', 'groups', 'groups.groupRoles', 'groups.groupRoles.role'],
+      relations: ['userRoles', 'userRoles.role', 'groups', 'groups.groupRoles', 'groups.groupRoles.role', 'departmentObj'],
     });
     if (!user) {
       throw new NotFoundException(`User with ID ${id} not found`);
