@@ -42,7 +42,7 @@ import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interce
 
 @Public()
 @Controller("tasks")
-@ApiTags("Tasks")
+@ApiTags("Tasks") // Swagger tags for task board (MR-005a)
 @ApiBearerAuth() // JWT Authentication required (MR-005b)
 @UseInterceptors(AuditLogInterceptor)
 export class TasksController {
