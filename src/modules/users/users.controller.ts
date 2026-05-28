@@ -119,7 +119,7 @@ export class UsersController {
   @Get("me/nav-preferences")
   @ApiOperation({ summary: "Get current user navigation preferences" })
   @ApiResponse({ status: 200 })
-  async getNavPreference(@CurrentUser() user: RequestUser): Promise<{ manager: string[]; employee: string[] }> {
+  async getNavPreference(@CurrentUser() user: RequestUser): Promise<{ manager: string[]; employee: string[]; subItems?: Record<string, string[]> }> {
     return this.usersService.getNavPreference(user.id);
   }
 
@@ -129,7 +129,7 @@ export class UsersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async updateNavPreference(
     @CurrentUser() user: RequestUser,
-    @Body("navOrder") navOrder: { manager: string[]; employee: string[] },
+    @Body("navOrder") navOrder: { manager: string[]; employee: string[]; subItems?: Record<string, string[]> },
   ): Promise<void> {
     await this.usersService.updateNavPreference(user.id, navOrder);
   }

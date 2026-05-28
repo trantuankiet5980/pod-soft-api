@@ -149,7 +149,7 @@ export class UsersService {
       .getMany();
   }
   
-  async getNavPreference(userId: number): Promise<{ manager: string[]; employee: string[] }> {
+  async getNavPreference(userId: number): Promise<{ manager: string[]; employee: string[]; subItems?: Record<string, string[]> }> {
     await this.findOneOrFail(userId);
     const pref = await this.navPreferenceRepository.findOne({
       where: { userId },
@@ -157,7 +157,7 @@ export class UsersService {
     return pref ? pref.navOrder : { manager: [], employee: [] };
   }
 
-  async updateNavPreference(userId: number, navOrder: { manager: string[]; employee: string[] }): Promise<void> {
+  async updateNavPreference(userId: number, navOrder: { manager: string[]; employee: string[]; subItems?: Record<string, string[]> }): Promise<void> {
     await this.findOneOrFail(userId);
     let pref = await this.navPreferenceRepository.findOne({
       where: { userId },

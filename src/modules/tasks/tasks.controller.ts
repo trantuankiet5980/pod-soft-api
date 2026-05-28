@@ -46,7 +46,7 @@ import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interce
 @ApiBearerAuth()
 @UseInterceptors(AuditLogInterceptor)
 export class TasksController {
-  constructor(private readonly tasksService: TasksService) {}
+  constructor(private readonly tasksService: TasksService) { }
 
   @Post()
   @ApiOperation({ summary: "Create a new task" })

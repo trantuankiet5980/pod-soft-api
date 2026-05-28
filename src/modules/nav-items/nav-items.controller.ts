@@ -2,6 +2,7 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, Query,
 import { NavItemsService } from './nav-items.service';
 import { CreateNavItemDto } from './dto/create-nav-item.dto';
 import { UpdateNavItemDto } from './dto/update-nav-item.dto';
+import { ReorderNavItemsDto } from './dto/reorder-nav-items.dto';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { AuditLog } from '../../common/decorators/audit-log.decorator';
@@ -27,6 +28,14 @@ export class NavItemsController {
   @AuditLog('Settings', 'Navigation Menu', 'Created nav item (Label: {label})')
   create(@Body() createNavItemDto: CreateNavItemDto) {
     return this.navItemsService.create(createNavItemDto);
+  }
+
+  @Patch('reorder')
+  @Roles('Admin')
+  @ApiOperation({ summary: 'Reorder navigation items (Admin only)' })
+  @AuditLog('Settings', 'Navigation Menu', 'Reordered navigation items')
+  reorder(@Body() reorderDto: ReorderNavItemsDto) {
+    return this.navItemsService.reorder(reorderDto.ids);
   }
 
   @Patch(':id')

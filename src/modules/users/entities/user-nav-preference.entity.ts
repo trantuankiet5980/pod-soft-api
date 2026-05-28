@@ -19,7 +19,7 @@ export class UserNavPreference {
   userId: number;
 
   @Column({ name: "nav_order", type: "jsonb", default: { manager: [], employee: [] } })
-  navOrder: { manager: string[]; employee: string[] };
+  navOrder: { manager: string[]; employee: string[]; subItems?: Record<string, string[]> };
 
   @Column({ name: "is_deleted", default: false })
   isDeleted: boolean;
