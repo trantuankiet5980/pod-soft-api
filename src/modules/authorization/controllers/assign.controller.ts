@@ -10,9 +10,9 @@ import { AssignUsersDto, AssignGroupsDto } from '../dto/assign.dto';
 import { AuditLogInterceptor } from '../../../common/interceptors/audit-log.interceptor';
 import { AuditLog } from '../../../common/decorators/audit-log.decorator';
 
-@ApiTags('Authorization - Assignment')
+@ApiTags('Authorization - Assignment') // added MR-005 fix
 @Controller('assign')
-@ApiBearerAuth()
+@ApiBearerAuth() // added MR-005 fix
 @UseInterceptors(AuditLogInterceptor)
 export class AssignController {
   constructor(

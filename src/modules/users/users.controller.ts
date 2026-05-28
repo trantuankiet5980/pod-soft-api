@@ -34,9 +34,9 @@ import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
 @Controller("users")
-@ApiTags("Users") // added MR-005 fix
+@ApiTags("Users") // updated MR-005 fix
 @ApiCookieAuth()
-@ApiBearerAuth() // added MR-005 fix
+@ApiBearerAuth() // updated MR-005 fix
 @UseInterceptors(AuditLogInterceptor)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
