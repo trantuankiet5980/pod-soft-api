@@ -68,6 +68,8 @@ export class UsersService {
     }
 
     const [users, total] = await query
+      .leftJoinAndSelect("user.userRoles", "userRoles")
+      .leftJoinAndSelect("userRoles.role", "role")
       .skip((page - 1) * limit)
       .take(limit)
       .orderBy("user.createdAt", "DESC")

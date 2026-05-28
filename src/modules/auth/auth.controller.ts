@@ -23,6 +23,7 @@ export class AuthController {
     return { user: userDto };
   }
 
+  @Public()
   @Post("logout")
   @ApiCookieAuth()
   @HttpCode(HttpStatus.OK)
@@ -48,6 +49,13 @@ export class AuthController {
   @ApiOperation({ summary: "Get current user profile" })
   @ApiResponse({ status: 200, type: UserResponseDto })
   async getProfile(@CurrentUser() user: any): Promise<UserResponseDto> {
-    return plainToInstance(UserResponseDto, user); 
+    const roles = (user.userRoles || [])
+      .map((ur: any) => ur.role?.name)
+      .filter(Boolean);
+    return plainToInstance(UserResponseDto, {
+      ...user,
+      role: user.role,
+      roles: [...new Set(roles)],
+    }); 
   }
 }

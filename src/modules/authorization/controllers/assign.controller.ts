@@ -66,7 +66,7 @@ export class AssignController {
       const role = await this.roleRepo.findOne({ where: { id: roleId } });
       const users = await this.userRepo.find({ where: { id: In(dto.userIds) } });
       const userNames = users.map(u => u.fullName || u.username).join(', ');
-      req['auditLogAction'] = `Removed users [${userNames}] from role ${role?.name || roleId}`;
+      req['auditLogAction'] = `Removed users ${userNames} from role ${role?.name || roleId}`;
     }
     return { message: 'Users removed successfully' };
   }
@@ -105,7 +105,7 @@ export class AssignController {
       const role = await this.roleRepo.findOne({ where: { id: roleId } });
       const groups = await this.groupRepo.find({ where: { id: In(dto.groupIds) } });
       const groupNames = groups.map(g => g.name).join(', ');
-      req['auditLogAction'] = `Assigned groups [${groupNames}] to role ${role?.name || roleId}`;
+      req['auditLogAction'] = `Assigned groups ${groupNames} to role ${role?.name || roleId}`;
     }
     return { message: 'Groups assigned successfully' };
   }
@@ -125,7 +125,7 @@ export class AssignController {
       const role = await this.roleRepo.findOne({ where: { id: roleId } });
       const groups = await this.groupRepo.find({ where: { id: In(dto.groupIds) } });
       const groupNames = groups.map(g => g.name).join(', ');
-      req['auditLogAction'] = `Removed groups [${groupNames}] from role ${role?.name || roleId}`;
+      req['auditLogAction'] = `Removed groups ${groupNames} from role ${role?.name || roleId}`;
     }
     return { message: 'Groups removed successfully' };
   }

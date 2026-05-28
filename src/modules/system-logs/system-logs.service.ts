@@ -12,10 +12,18 @@ export class SystemLogsService {
   ) {}
 
   async findAll(paginationDto: PaginationDto) {
-    const { page = 1, limit = 20, search } = paginationDto;
+    const { page = 1, limit = 20, search, module, feature } = paginationDto;
     const query = this.systemLogRepository
       .createQueryBuilder("log")
       .leftJoinAndSelect("log.user", "user");
+
+    if (module) {
+      query.andWhere("log.module = :module", { module });
+    }
+
+    if (feature) {
+      query.andWhere("log.feature = :feature", { feature });
+    }
 
     if (search) {
       query.andWhere(

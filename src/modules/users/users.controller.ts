@@ -61,7 +61,16 @@ export class UsersController {
     const result = await this.usersService.findAll(paginationDto);
     return {
       ...result,
-      data: result.data.map((user) => plainToInstance(UserResponseDto, user)),
+      data: result.data.map((user) => {
+        const roles = (user.userRoles || [])
+          .map((ur: any) => ur.role?.name)
+          .filter(Boolean);
+        return plainToInstance(UserResponseDto, {
+          ...user,
+          role: user.role,
+          roles: [...new Set(roles)],
+        });
+      }),
     };
   }
 
