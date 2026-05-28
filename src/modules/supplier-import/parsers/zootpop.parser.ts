@@ -23,7 +23,7 @@ export class ZootpopParser implements SupplierParser {
       const row = worksheet.getRow(rowNumber);
       currentProductName = cellText(row.getCell(1).value) || currentProductName;
       currentType = cellText(row.getCell(3).value) || currentType;
-      const supplierSku = cellText(row.getCell(4).value);
+      const supplierSku = cellText(row.getCell(6).value);
       if (!supplierSku) continue;
 
       rows.push({
