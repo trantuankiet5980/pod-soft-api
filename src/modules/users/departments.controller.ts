@@ -6,10 +6,10 @@ import { PaginationDto } from "../../common/dto/pagination.dto";
 import { CreateDepartmentDto } from "./dto/create-department.dto";
 import { UpdateDepartmentDto } from "./dto/update-department.dto";
 
-@ApiTags("Departments")
+@ApiTags('Departments')
 @ApiCookieAuth()
 @ApiBearerAuth()
-@Controller("departments")
+@Controller('departments')
 export class DepartmentsController {
   constructor(private readonly departmentsService: DepartmentsService) {}
 
