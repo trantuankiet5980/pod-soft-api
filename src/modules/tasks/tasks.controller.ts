@@ -42,11 +42,11 @@ import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interce
 
 @Public()
 @Controller("tasks")
-@ApiTags("Tasks")
-@ApiBearerAuth()
+@ApiTags("Tasks") // Swagger tags for task board (MR-005a)
+@ApiBearerAuth() // JWT Authentication required (MR-005b)
 @UseInterceptors(AuditLogInterceptor)
 export class TasksController {
-  constructor(private readonly tasksService: TasksService) {}
+  constructor(private readonly tasksService: TasksService) { }
 
   @Post()
   @ApiOperation({ summary: "Create a new task" })

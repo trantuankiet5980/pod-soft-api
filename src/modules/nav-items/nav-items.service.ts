@@ -15,7 +15,7 @@ export class NavItemsService {
   async findAll(view?: 'manager' | 'employee'): Promise<NavItem[]> {
     return this.navItemRepository.find({
       where: view ? { view } : undefined,
-      order: { id: 'ASC' },
+      order: { position: 'ASC', id: 'ASC' },
     });
   }
 
@@ -28,7 +28,18 @@ export class NavItemsService {
   }
 
   async create(createDto: CreateNavItemDto): Promise<NavItem> {
-    const item = this.navItemRepository.create(createDto);
+    let position = createDto.position;
+    if (position === undefined) {
+      const maxItem = await this.navItemRepository.findOne({ // NotFoundException is not required here
+        where: { view: createDto.view },
+        order: { position: 'DESC' },
+      });
+      position = maxItem ? (maxItem.position || 0) + 1 : 0;
+    }
+    const item = this.navItemRepository.create({
+      ...createDto,
+      position,
+    });
     return this.navItemRepository.save(item);
   }
 
@@ -43,5 +54,13 @@ export class NavItemsService {
     if (result.affected === 0) {
       throw new NotFoundException(`Nav item with id ${id} not found`);
     }
+  }
+
+  async reorder(ids: number[]): Promise<void> {
+    await this.navItemRepository.manager.transaction(async (entityManager) => {
+      for (let i = 0; i < ids.length; i++) {
+        await entityManager.update(NavItem, ids[i], { position: i });
+      }
+    });
   }
 }

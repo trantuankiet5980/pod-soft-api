@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { Exclude, Expose, Type } from "class-transformer";
+import { Exclude, Expose, Transform, Type } from "class-transformer";
 import { RoleResponseDto } from "./role-response.dto";
 import { UserResponseDto } from "../../users/dto/user-response.dto";
 
@@ -27,6 +27,12 @@ export class GroupResponseDto {
 
   @Expose()
   @ApiPropertyOptional({ type: () => [RoleResponseDto] })
+  @Transform(({ value, obj }) => {
+    if (obj && obj.groupRoles) {
+      return obj.groupRoles.map((gr: any) => gr.role).filter(Boolean);
+    }
+    return value;
+  })
   @Type(() => RoleResponseDto)
   roles?: RoleResponseDto[];
 

@@ -23,6 +23,9 @@ export class NavItem {
   @Column({ type: 'jsonb', nullable: true })
   subItems: { label: string; href: string }[];
 
+  @Column({ type: 'int', default: 0 })
+  position: number;
+
   @Column({ name: 'is_deleted', default: false })
   isDeleted: boolean;
 

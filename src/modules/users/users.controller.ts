@@ -34,9 +34,9 @@ import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
 @Controller("users")
-@ApiTags("Users") // updated MR-005 fix
+@ApiTags("Users") // Swagger tags for user management (MR-005a)
 @ApiCookieAuth()
-@ApiBearerAuth() // updated MR-005 fix
+@ApiBearerAuth() // JWT Authentication required (MR-005b)
 @UseInterceptors(AuditLogInterceptor)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
@@ -119,7 +119,7 @@ export class UsersController {
   @Get("me/nav-preferences")
   @ApiOperation({ summary: "Get current user navigation preferences" })
   @ApiResponse({ status: 200 })
-  async getNavPreference(@CurrentUser() user: RequestUser): Promise<{ manager: string[]; employee: string[] }> {
+  async getNavPreference(@CurrentUser() user: RequestUser): Promise<{ manager: string[]; employee: string[]; subItems?: Record<string, string[]> }> {
     return this.usersService.getNavPreference(user.id);
   }
 
@@ -129,7 +129,7 @@ export class UsersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async updateNavPreference(
     @CurrentUser() user: RequestUser,
-    @Body("navOrder") navOrder: { manager: string[]; employee: string[] },
+    @Body("navOrder") navOrder: { manager: string[]; employee: string[]; subItems?: Record<string, string[]> },
   ): Promise<void> {
     await this.usersService.updateNavPreference(user.id, navOrder);
   }

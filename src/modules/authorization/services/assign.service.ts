@@ -33,23 +33,27 @@ export class AssignService {
       order: { assignedAt: 'DESC' },
     });
 
-    const userAssignments: AssignmentResponseItem[] = userRoles.map(ur => ({
-      id: `user_${ur.userId}_${ur.roleId}`,
-      roleName: ur.role.name,
-      assigneeName: ur.user.fullName || ur.user.username,
-      assigneeType: 'User',
-      assignedAt: ur.assignedAt.toISOString(),
-      assignedBy: ur.assignedBy ? (ur.assignedBy.fullName || ur.assignedBy.username) : 'System',
-    }));
+    const userAssignments: AssignmentResponseItem[] = userRoles
+      .filter(ur => ur.user != null && ur.role != null)
+      .map(ur => ({
+        id: `user_${ur.userId}_${ur.roleId}`,
+        roleName: ur.role.name,
+        assigneeName: ur.user.fullName || ur.user.username,
+        assigneeType: 'User',
+        assignedAt: ur.assignedAt.toISOString(),
+        assignedBy: ur.assignedBy ? (ur.assignedBy.fullName || ur.assignedBy.username) : 'System',
+      }));
 
-    const groupAssignments: AssignmentResponseItem[] = groupRoles.map(gr => ({
-      id: `group_${gr.groupId}_${gr.roleId}`,
-      roleName: gr.role.name,
-      assigneeName: gr.group.name,
-      assigneeType: 'Group',
-      assignedAt: gr.assignedAt.toISOString(),
-      assignedBy: gr.assignedBy ? (ur => ur.assignedBy.fullName || ur.assignedBy.username)(gr) : 'System',
-    }));
+    const groupAssignments: AssignmentResponseItem[] = groupRoles
+      .filter(gr => gr.group != null && gr.role != null)
+      .map(gr => ({
+        id: `group_${gr.groupId}_${gr.roleId}`,
+        roleName: gr.role.name,
+        assigneeName: gr.group.name,
+        assigneeType: 'Group',
+        assignedAt: gr.assignedAt.toISOString(),
+        assignedBy: gr.assignedBy ? (gr.assignedBy.fullName || gr.assignedBy.username) : 'System',
+      }));
 
     // Combine and sort by assignedAt desc
     const combined = [...userAssignments, ...groupAssignments];

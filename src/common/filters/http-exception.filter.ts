@@ -28,7 +28,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
         : "Internal server error";
 
     this.logger.error(
-      `HTTP Status: ${status} Error Message: ${JSON.stringify(message)}`,
+      `[${request.method} ${request.url}] HTTP Status: ${status} Error Message: ${JSON.stringify(message)}`,
       exception instanceof Error ? exception.stack : "",
     );
 

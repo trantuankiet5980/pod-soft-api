@@ -1,4 +1,4 @@
-import { IsString, IsEnum, IsOptional, IsArray, ValidateNested } from 'class-validator';
+import { IsString, IsEnum, IsOptional, IsArray, ValidateNested, IsInt } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -44,5 +44,11 @@ export class UpdateNavItemDto {
   @ValidateNested({ each: true })
   @Type(() => UpdateSubItemDto)
   subItems?: UpdateSubItemDto[];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  position?: number;
 }
+
 
