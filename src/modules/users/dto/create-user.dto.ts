@@ -56,6 +56,11 @@ export class CreateUserDto {
   @IsOptional()
   department?: string;
 
+  @ApiPropertyOptional({ example: 1 })
+  @IsInt()
+  @IsOptional()
+  departmentId?: number;
+
   @ApiProperty({ example: "Developer" })
   @IsString()
   @IsNotEmpty()

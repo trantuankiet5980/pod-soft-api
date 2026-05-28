@@ -40,6 +40,14 @@ export class UserResponseDto {
   department: string | null;
 
   @Expose()
+  @ApiPropertyOptional()
+  departmentId: number | null;
+
+  @Expose()
+  @ApiPropertyOptional()
+  departmentObj: any;
+
+  @Expose()
   @ApiProperty()
   position: string;
 

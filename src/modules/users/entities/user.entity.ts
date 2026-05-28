@@ -14,6 +14,7 @@ import { ActivityLog } from "./activity-log.entity";
 import { UserNavPreference } from "./user-nav-preference.entity";
 import { Group } from "../../authorization/entities/group.entity";
 import { UserRole as UserRoleEntity } from "../../authorization/entities/user-role.entity";
+import { Department } from "./department.entity";
 
 
 
@@ -69,6 +70,13 @@ export class User {
 
   @Column({ type: "varchar", length: 100, nullable: true })
   department: string | null;
+
+  @Column({ name: "department_id", type: "int", nullable: true })
+  departmentId: number | null;
+
+  @ManyToOne(() => Department, department => department.users, { nullable: true, createForeignKeyConstraints: false })
+  @JoinColumn({ name: "department_id" })
+  departmentObj: Department;
 
   @Column({ type: "varchar", length: 100, default: "" })
   position: string;

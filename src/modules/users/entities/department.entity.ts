@@ -32,6 +32,6 @@ export class Department {
   @DeleteDateColumn({ name: "deleted_at" })
   deletedAt: Date;
 
-  @OneToMany(() => User, (user) => user.department)
+  @OneToMany(() => User, (user) => user.departmentObj)
   users: User[];
 }
