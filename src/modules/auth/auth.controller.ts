@@ -9,8 +9,8 @@ import { LocalAuthGuard } from "./guards/local-auth.guard";
 import { LoginDto } from "./dto/login.dto";
 import { Request, Response } from "express";
 
-@ApiTags("auth") // added MR-005 fix
-@ApiBearerAuth() // added MR-005 fix
+@ApiTags("auth") // added MR-005 fix - updated 2026-05-29
+@ApiBearerAuth() // added MR-005 fix - updated 2026-05-29
 @Controller("auth")
 export class AuthController {
   constructor(private readonly usersService: UsersService) {}

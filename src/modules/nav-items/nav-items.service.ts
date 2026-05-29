@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
 import { NavItem } from './entities/nav-item.entity';
@@ -8,6 +8,8 @@ import { Permission, SystemAction, SystemSite, AdminModule, StaffModule, SystemF
 
 @Injectable()
 export class NavItemsService implements OnModuleInit {
+  private readonly logger = new Logger(NavItemsService.name);
+
   constructor(
     @InjectRepository(NavItem)
     private navItemRepository: Repository<NavItem>,
@@ -22,7 +24,7 @@ export class NavItemsService implements OnModuleInit {
         await this.syncPermissions(item);
       }
     } catch (err) {
-      console.error('Failed to sync permissions on startup:', err);
+      this.logger.error('Failed to sync permissions on startup:', err);
     }
   }
 
