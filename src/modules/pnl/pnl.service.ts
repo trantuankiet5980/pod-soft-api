@@ -363,7 +363,7 @@ export class PnlService {
       });
     if (filter.financialStatus === "paid_or_partially_paid") {
       query.andWhere("order.financialStatus IN (:...financialStatuses)", {
-        financialStatuses: ["paid", "partially_paid"],
+        financialStatuses: ["paid", "partially_paid", "partially_refunded"],
       });
     } else if (filter.financialStatus) {
       query.andWhere("order.financialStatus = :financialStatus", {

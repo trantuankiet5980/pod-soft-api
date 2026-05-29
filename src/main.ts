@@ -125,7 +125,8 @@ async function bootstrap() {
   });
 
   const port = process.env.PORT || 3000;
-  await app.listen(port);
+  const host = process.env.HOST || "0.0.0.0";
+  await app.listen(port, host);
   logger.log(`Application is running on: ${await app.getUrl()}`);
 }
 bootstrap();
