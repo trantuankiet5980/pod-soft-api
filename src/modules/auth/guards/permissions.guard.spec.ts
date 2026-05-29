@@ -8,19 +8,12 @@ import {
   StaffModule,
   SystemFeature,
   SystemAction,
-  Permission,
 } from "../../authorization/entities/permission.entity";
 
 describe("PermissionsGuard", () => {
   let guard: PermissionsGuard;
   let reflector: jest.Mocked<Reflector>;
   let usersService: jest.Mocked<UsersService>;
-  const permission = (
-    input: Omit<Permission, "description"> & { description?: string },
-  ): Permission => ({
-    ...input,
-    description: input.description ?? "Test permission",
-  });
 
   beforeEach(() => {
     reflector = { getAllAndOverride: jest.fn() } as any;
