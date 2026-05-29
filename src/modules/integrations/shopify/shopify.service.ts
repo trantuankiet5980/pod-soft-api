@@ -76,30 +76,22 @@ export class ShopifyService {
     options: ShopifyListOrdersOptions = {},
   ): Promise<ShopifyOrder[]> {
     return this.apiRetryService.execute("Shopify list orders", async () => {
-      const fetchByFinancialStatus = async (financialStatus: string) => {
-        const orders: ShopifyOrder[] = [];
-        let pageInfo: string | undefined;
+      const orders: ShopifyOrder[] = [];
+      let pageInfo: string | undefined;
 
-        do {
-          const response = await this.client.get<ShopifyOrdersResponse>(
-            "/orders.json",
-            {
-              params: pageInfo
-                ? { limit: options.limit ?? 250, page_info: pageInfo }
-                : this.buildListOrderParams(financialStatus, options),
-            },
-          );
-          orders.push(...(response.data.orders ?? []));
-          pageInfo = this.getNextPageInfo(response);
-        } while (pageInfo);
+      do {
+        const response = await this.client.get<ShopifyOrdersResponse>(
+          "/orders.json",
+          {
+            params: pageInfo
+              ? { limit: options.limit ?? 250, page_info: pageInfo }
+              : this.buildListOrderParams(options),
+          },
+        );
+        orders.push(...(response.data.orders ?? []));
+        pageInfo = this.getNextPageInfo(response);
+      } while (pageInfo);
 
-        return orders;
-      };
-
-      const orders = [
-        ...(await fetchByFinancialStatus("paid")),
-        ...(await fetchByFinancialStatus("partially_paid")),
-      ];
       const byId = new Map(orders.map((order) => [String(order.id), order]));
       return [...byId.values()];
     });
@@ -130,12 +122,11 @@ export class ShopifyService {
   }
 
   private buildListOrderParams(
-    financialStatus: string,
     options: ShopifyListOrdersOptions,
   ): Record<string, string | number> {
     return {
       status: "any",
-      financial_status: financialStatus,
+      financial_status: "any",
       limit: options.limit ?? 250,
       ...(options.updatedAtMin
         ? { updated_at_min: options.updatedAtMin.toISOString() }

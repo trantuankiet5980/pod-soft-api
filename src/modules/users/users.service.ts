@@ -99,7 +99,15 @@ export class UsersService {
   async findByUsername(username: string): Promise<User | null> {
     return this.userRepository.findOne({
       where: { username, isDeleted: false },
-      select: ["id", "username", "passwordHash", "fullName"],
+      select: [
+        "id",
+        "username",
+        "passwordHash",
+        "fullName",
+        "email",
+        "avatarUrl",
+        "isSuperAdmin",
+      ],
     });
   }
 
