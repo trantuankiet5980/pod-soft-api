@@ -8,19 +8,12 @@ import {
   StaffModule,
   SystemFeature,
   SystemAction,
-  Permission,
 } from "../../authorization/entities/permission.entity";
 
 describe("PermissionsGuard", () => {
   let guard: PermissionsGuard;
   let reflector: jest.Mocked<Reflector>;
   let usersService: jest.Mocked<UsersService>;
-  const permission = (
-    input: Omit<Permission, "description"> & { description?: string },
-  ): Permission => ({
-    ...input,
-    description: input.description ?? "Test permission",
-  });
 
   beforeEach(() => {
     reflector = { getAllAndOverride: jest.fn() } as any;
@@ -83,8 +76,8 @@ describe("PermissionsGuard", () => {
     ]);
 
     usersService.getUserPermissions.mockResolvedValue([
-      permission({ id: 1, site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT, feature: SystemFeature.DEFAULT, action: SystemAction.VIEW }),
-      permission({ id: 2, site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT, feature: SystemFeature.DEFAULT, action: SystemAction.EDIT }),
+      { id: 1, site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT, feature: SystemFeature.DEFAULT, action: SystemAction.VIEW, description: "" },
+      { id: 2, site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT, feature: SystemFeature.DEFAULT, action: SystemAction.EDIT, description: "" },
     ]);
 
     const context = {
@@ -106,8 +99,8 @@ describe("PermissionsGuard", () => {
     ]);
 
     usersService.getUserPermissions.mockResolvedValue([
-      permission({ id: 1, site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT, feature: SystemFeature.DEFAULT, action: SystemAction.VIEW }),
-      permission({ id: 2, site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT, feature: SystemFeature.DEFAULT, action: SystemAction.EDIT }),
+      { id: 1, site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT, feature: SystemFeature.DEFAULT, action: SystemAction.VIEW, description: "" },
+      { id: 2, site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT, feature: SystemFeature.DEFAULT, action: SystemAction.EDIT, description: "" },
     ]);
 
     const context = {
@@ -128,7 +121,7 @@ describe("PermissionsGuard", () => {
     ]);
 
     usersService.getUserPermissions.mockResolvedValue([
-      permission({ id: 3, site: SystemSite.ADMIN, module: AdminModule.CASH_FLOW, feature: SystemFeature.DEFAULT, action: SystemAction.VIEW }),
+      { id: 3, site: SystemSite.ADMIN, module: AdminModule.CASH_FLOW, feature: SystemFeature.DEFAULT, action: SystemAction.VIEW, description: "" },
     ]);
 
     const context = {
@@ -149,7 +142,7 @@ describe("PermissionsGuard", () => {
     ]);
 
     usersService.getUserPermissions.mockResolvedValue([
-      permission({ id: 4, site: SystemSite.ADMIN, module: AdminModule.OPERATION_CENTER, feature: SystemFeature.TRELLO, action: SystemAction.VIEW }),
+      { id: 4, site: SystemSite.ADMIN, module: AdminModule.OPERATION_CENTER, feature: SystemFeature.TRELLO, action: SystemAction.VIEW, description: "" },
     ]);
 
     const context = {

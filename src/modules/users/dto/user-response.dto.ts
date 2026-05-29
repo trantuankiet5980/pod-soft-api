@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Exclude, Expose, Type } from "class-transformer";
+import { PermissionResponseDto } from "../../authorization/dto/permission-response.dto";
 
 @Exclude()
 export class UserResponseDto {
@@ -84,4 +85,13 @@ export class UserResponseDto {
   @Expose()
   @ApiProperty({ example: ["Admin", "Staff"], type: [String] })
   roles: string[];
+
+  /**
+   * Effective permissions of this user (union of all role permissions).
+   * Populated in /auth/me endpoint for RBAC NAV filtering.
+   */
+  @Expose()
+  @ApiPropertyOptional({ type: () => [PermissionResponseDto] })
+  @Type(() => PermissionResponseDto)
+  permissions?: PermissionResponseDto[];
 }
