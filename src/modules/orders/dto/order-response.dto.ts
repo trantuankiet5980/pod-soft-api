@@ -8,6 +8,7 @@ import {
   IsString,
   ValidateNested,
 } from "class-validator";
+import { PlatformResponseDto } from "../../platforms/dto/platform-response.dto";
 
 export class OrderFinanceResponseDto {
   @ApiProperty()
@@ -119,6 +120,12 @@ export class OrderItemResponseDto {
   @IsOptional()
   @IsNumber()
   shippingCost?: number;
+
+  @ApiPropertyOptional()
+  @Expose()
+  @IsOptional()
+  @IsNumber()
+  adCost?: number;
 }
 
 export class OrderResponseDto {
@@ -130,6 +137,12 @@ export class OrderResponseDto {
   @IsOptional()
   @IsNumber()
   platformId: number;
+
+  @ApiPropertyOptional({ type: PlatformResponseDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PlatformResponseDto)
+  platform?: PlatformResponseDto;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -167,6 +180,16 @@ export class OrderResponseDto {
   @ApiProperty()
   @IsNumber()
   totalRevenue: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  refundTotal?: number;
+
+  @ApiPropertyOptional({ enum: ["pending", "completed", "failed"] })
+  @IsOptional()
+  @IsString()
+  refundStatus?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
