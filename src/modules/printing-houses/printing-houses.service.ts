@@ -121,30 +121,30 @@ export class PrintingHousesService {
 
   async getOrderStats(companyName: string) {
     // Uses SupplierSkuCost to map companyName -> supplierName -> supplierSku -> OrderItem -> Order
-    const query = `
-      WITH LatestCosts AS (
-        SELECT DISTINCT ON (supplier_sku) 
-          supplier_sku, 
-          supplier_name, 
-          base_cost, 
-          shipping_cost
-        FROM supplier_sku_costs
-        ORDER BY supplier_sku, effective_from DESC
+    const result = await this.dataSource.createQueryBuilder()
+      .select('COUNT(DISTINCT o.id)', 'totalOrders')
+      .addSelect("COUNT(DISTINCT CASE WHEN o.status != 'Delivered' AND o.status != 'Cancelled' THEN o.id END)", 'ongoingJobs')
+      .addSelect('COALESCE(SUM(oi.quantity * (sc.base_cost + sc.shipping_cost)), 0)', 'totalSpend')
+      .from('orders', 'o')
+      .innerJoin('order_items', 'oi', 'o.id = oi.order_id')
+      .innerJoin(
+        subQuery => subQuery
+          .select('DISTINCT ON (supplier_sku) supplier_sku, supplier_name, base_cost, shipping_cost')
+          .from('supplier_sku_costs', 'ssc')
+          .orderBy('supplier_sku')
+          .addOrderBy('effective_from', 'DESC'),
+        'sc',
+        'oi.supplier_sku = sc.supplier_sku'
       )
-      SELECT 
-        COUNT(DISTINCT o.id) as "totalOrders",
-        COUNT(DISTINCT CASE WHEN o.status != 'Delivered' AND o.status != 'Cancelled' THEN o.id END) as "ongoingJobs",
-        COALESCE(SUM(oi.quantity * (sc.base_cost + sc.shipping_cost)), 0) as "totalSpend"
-      FROM orders o
-      JOIN order_items oi ON o.id = oi.order_id
-      JOIN LatestCosts sc ON oi.supplier_sku = sc.supplier_sku
-      WHERE sc.supplier_name = $1 AND o.is_deleted = false AND oi.is_deleted = false
-    `;
-    const result = await this.dataSource.query(query, [companyName]);
+      .where('sc.supplier_name = :companyName', { companyName })
+      .andWhere('o.is_deleted = false')
+      .andWhere('oi.is_deleted = false')
+      .getRawOne();
+
     return {
-      totalOrders: Number(result[0].totalOrders || 0),
-      ongoingJobs: Number(result[0].ongoingJobs || 0),
-      totalSpend: Number(result[0].totalSpend || 0)
+      totalOrders: Number(result?.totalOrders || 0),
+      ongoingJobs: Number(result?.ongoingJobs || 0),
+      totalSpend: Number(result?.totalSpend || 0)
     };
   }
 

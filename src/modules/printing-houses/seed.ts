@@ -1,10 +1,12 @@
 import { NestFactory } from "@nestjs/core";
+import { Logger } from "@nestjs/common";
 import { AppModule } from "../../app.module";
 import { PrintingHousesService } from "./printing-houses.service";
 
 async function bootstrap() {
   const app = await NestFactory.createApplicationContext(AppModule);
   const service = app.get(PrintingHousesService);
+  const logger = new Logger("SeedPrintingHouses");
 
   const mockData = [
     {
@@ -142,9 +144,9 @@ async function bootstrap() {
   for (const data of mockData) {
     try {
       await service.create(data, 1);
-      console.log(`Created ${data.code} - ${data.companyName}`);
+      logger.log(`Created ${data.code} - ${data.companyName}`);
     } catch (e: any) {
-      console.log(`Failed or already exists: ${data.code} - ${e.message}`);
+      logger.log(`Failed or already exists: ${data.code} - ${e.message}`);
     }
   }
 

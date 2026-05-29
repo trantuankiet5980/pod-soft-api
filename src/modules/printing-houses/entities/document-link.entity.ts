@@ -6,6 +6,7 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
+  DeleteDateColumn,
 } from "typeorm";
 import { PrintingHouse } from "./printing-house.entity";
 
@@ -35,4 +36,10 @@ export class DocumentLink {
 
   @UpdateDateColumn({ name: "updated_at" })
   updatedAt: Date;
+
+  @Column({ name: "is_deleted", default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: "deleted_at" })
+  deletedAt: Date;
 }
