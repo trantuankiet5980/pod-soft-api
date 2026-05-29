@@ -32,12 +32,18 @@ export class HttpExceptionFilter implements ExceptionFilter {
       exception instanceof Error ? exception.stack : "",
     );
 
+    let customMessage =
+      typeof message === "string"
+        ? message
+        : (message as any).message || message;
+
+    if (status === HttpStatus.FORBIDDEN && customMessage === "Forbidden resource") {
+      customMessage = "You do not have permission to perform this action.";
+    }
+
     response.status(status).json({
       statusCode: status,
-      message:
-        typeof message === "string"
-          ? message
-          : (message as any).message || message,
+      message: customMessage,
       error: typeof message === "string" ? undefined : (message as any).error,
       timestamp: new Date().toISOString(),
       path: request.url,

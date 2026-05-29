@@ -8,6 +8,7 @@ import { SessionSerializer } from "./serializers/session.serializer";
 import { APP_GUARD } from "@nestjs/core";
 import { AuthenticatedGuard } from "./guards/authenticated.guard";
 import { RolesGuard } from "./guards/roles.guard";
+import { PermissionsGuard } from "./guards/permissions.guard";
 
 @Module({
   imports: [
@@ -26,6 +27,10 @@ import { RolesGuard } from "./guards/roles.guard";
     {
       provide: APP_GUARD,
       useClass: RolesGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: PermissionsGuard,
     },
   ],
 })
