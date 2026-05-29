@@ -97,16 +97,16 @@ export class Permission {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: "int" })
+  @Column({ type: "int", default: 0 })
   site: SystemSite;
 
-  @Column({ type: "int" })
+  @Column({ type: "int", default: 0 })
   module: number; // AdminModule | StaffModule value
 
-  @Column({ type: "int" })
+  @Column({ type: "int", default: 0 })
   feature: SystemFeature;
 
-  @Column({ type: "int" })
+  @Column({ type: "int", default: 0 })
   action: SystemAction;
 
   @Column({ type: "varchar", length: 255 })
