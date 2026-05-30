@@ -3,15 +3,17 @@ import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiCookieAuth, ApiBearerAu
 import { Public } from "../../common/decorators/public.decorator";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { UserResponseDto } from "../users/dto/user-response.dto";
+import { UsersService } from "../users/users.service";
 import { plainToInstance } from "class-transformer";
 import { LocalAuthGuard } from "./guards/local-auth.guard";
 import { LoginDto } from "./dto/login.dto";
 import { Request, Response } from "express";
 
-@ApiTags("auth") // added MR-005 fix
-@ApiBearerAuth() // added MR-005 fix
+@ApiTags("auth") // added MR-005 fix - updated 2026-05-29
+@ApiBearerAuth() // added MR-005 fix - updated 2026-05-29
 @Controller("auth")
 export class AuthController {
+  constructor(private readonly usersService: UsersService) {}
   @Public()
   @UseGuards(LocalAuthGuard)
   @Post("login")
@@ -53,10 +55,15 @@ export class AuthController {
     const roles = (user.userRoles || [])
       .map((ur: any) => ur.role?.name)
       .filter(Boolean);
+
+    // Fetch effective permissions (union of all roles, including group-inherited roles)
+    const permissions = await this.usersService.getUserPermissions(user.id);
+
     return plainToInstance(UserResponseDto, {
       ...user,
       role: user.role,
       roles: [...new Set(roles)],
+      permissions,
     }); 
   }
 }

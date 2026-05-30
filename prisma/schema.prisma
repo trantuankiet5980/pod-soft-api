@@ -1,0 +1,749 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model accounts {
+  id                     Int                      @id(map: "PK_5a7a02c20412299d198e097a8fe") @default(autoincrement())
+  account_name           String?                  @db.VarChar(100)
+  account_type           String?                  @db.VarChar(50)
+  currency               String                   @default("USD") @db.VarChar(10)
+  is_deleted             Boolean                  @default(false)
+  deleted_at             DateTime?                @db.Timestamp(6)
+  cash_flow_transactions cash_flow_transactions[]
+}
+
+model activity_logs {
+  id          Int      @id(map: "PK_f25287b6140c5ba18d38776a796") @default(autoincrement())
+  user_id     Int?
+  action_text String?
+  created_at  DateTime @default(now()) @db.Timestamp(6)
+  users       users?   @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_d54f841fa5478e4734590d44036")
+
+  @@index([user_id, created_at], map: "idx_activity_logs_user")
+}
+
+model ad_spends {
+  id          Int       @id(map: "PK_0a6e7f6db9718fa03b49537ff7f") @default(autoincrement())
+  spend_date  DateTime  @db.Date
+  channel     String    @db.VarChar(100)
+  platform    String?   @db.VarChar(100)
+  store       String?   @db.VarChar(100)
+  campaign_id String?   @db.VarChar(255)
+  amount      Decimal   @default(0) @db.Decimal(15, 2)
+  currency    String    @default("USD") @db.VarChar(10)
+  note        String?
+  source      String    @default("manual") @db.VarChar(50)
+  raw_source  Json?
+  is_deleted  Boolean   @default(false)
+  created_at  DateTime  @default(now()) @db.Timestamp(6)
+  updated_at  DateTime  @default(now()) @db.Timestamp(6)
+  deleted_at  DateTime? @db.Timestamp(6)
+
+  @@index([channel], map: "idx_ad_spends_channel")
+  @@index([platform], map: "idx_ad_spends_platform")
+  @@index([spend_date], map: "idx_ad_spends_spend_date")
+}
+
+model asset_assignments {
+  id            Int                           @id(map: "PK_20629cd9ab403e64604ce5e36b3") @default(autoincrement())
+  asset_id      Int
+  user_id       Int?
+  department_id Int?
+  quantity      Int                           @default(1)
+  status        asset_assignments_status_enum @default(IN_USE)
+  notes         String?
+  assigned_at   DateTime                      @default(now()) @db.Timestamp(6)
+  returned_at   DateTime?                     @db.Timestamp(6)
+  created_at    DateTime                      @default(now()) @db.Timestamp(6)
+  updated_at    DateTime                      @default(now()) @db.Timestamp(6)
+  is_deleted    Boolean                       @default(false)
+  deleted_at    DateTime?                     @db.Timestamp(6)
+  departments   departments?                  @relation(fields: [department_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_0cc82c568d7c1b0260d3deb41ad")
+  assets        assets                        @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_3b81c0dcc6a4264cbd0b548fa7b")
+  users         users?                        @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_8f63f1e4acfd969a774a3c68ca2")
+}
+
+model asset_categories {
+  id          Int       @id(map: "PK_d21442187e7b0237566389805a8") @default(autoincrement())
+  name        String    @db.VarChar(100)
+  code_prefix String?   @db.VarChar(10)
+  description String?
+  created_at  DateTime  @default(now()) @db.Timestamp(6)
+  updated_at  DateTime  @default(now()) @db.Timestamp(6)
+  deleted_at  DateTime? @db.Timestamp(6)
+  assets      assets[]
+}
+
+model asset_histories {
+  id           Int                         @id(map: "PK_e704e6069e3df3d31959f5aa5b0") @default(autoincrement())
+  asset_id     Int
+  action       asset_histories_action_enum
+  user_id      Int?
+  performed_by Int?
+  notes        String?
+  created_at   DateTime                    @default(now()) @db.Timestamp(6)
+  assets       assets                      @relation(fields: [asset_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_3c1986692704cd969742125ddf1")
+  users        users?                      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_567f0d8b1834db8fbba42d14138")
+}
+
+model assets {
+  id                   Int                 @id(map: "PK_da96729a8b113377cfb6a62439c") @default(autoincrement())
+  code                 String              @unique(map: "UQ_bff60c1b89bff7edff592d85ea4") @db.VarChar(50)
+  name                 String              @db.VarChar(200)
+  category_id          Int
+  quantity             Int                 @default(1)
+  in_use_quantity      Int                 @default(0)
+  damaged_quantity     Int                 @default(0)
+  repairing_quantity   Int                 @default(0)
+  disposed_quantity    Int                 @default(0)
+  purchase_date        DateTime?           @db.Date
+  purchase_price       Decimal?            @db.Decimal(12, 2)
+  supplier_id          Int?
+  warranty_expiry_date DateTime?           @db.Date
+  useful_life_months   Int?
+  salvage_value        Decimal?            @db.Decimal(12, 2)
+  created_at           DateTime            @default(now()) @db.Timestamp(6)
+  updated_at           DateTime            @default(now()) @db.Timestamp(6)
+  deleted_at           DateTime?           @db.Timestamp(6)
+  asset_assignments    asset_assignments[]
+  asset_histories      asset_histories[]
+  asset_categories     asset_categories    @relation(fields: [category_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_bfdc3fe63eb7269f4a286252641")
+}
+
+model cash_flow_transactions {
+  id                     Int       @id(map: "PK_7512c273cffc921f1ca5a3b4c72") @default(autoincrement())
+  txn_code               String    @unique(map: "UQ_98b49ba660879f15b8f206fe10b") @db.VarChar(50)
+  platform_id            Int
+  destination_account_id Int?
+  amount                 Decimal   @db.Decimal(15, 2)
+  customer_paid_amount   Decimal?  @db.Decimal(15, 2)
+  current_status         String    @default("in_transit") @db.VarChar(50)
+  hold_type              String?   @db.VarChar(50)
+  hold_reason            String?
+  eta                    DateTime? @db.Timestamp(6)
+  released_at            DateTime? @db.Timestamp(6)
+  arrived_at             DateTime? @db.Timestamp(6)
+  notes                  String?
+  is_deleted             Boolean   @default(false)
+  deleted_at             DateTime? @db.Timestamp(6)
+  created_at             DateTime  @default(now()) @db.Timestamp(6)
+  updated_at             DateTime  @default(now()) @db.Timestamp(6)
+  platforms              platforms @relation(fields: [platform_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_6e5b96e140b442417f43e76055b")
+  accounts               accounts? @relation(fields: [destination_account_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_9d7328c3a59f0e5bce5e6040def")
+
+  @@index([arrived_at], map: "idx_txn_arrived", where: raw("(is_deleted = false)"))
+  @@index([eta], map: "idx_txn_eta", where: raw("((is_deleted = false) AND (arrived_at IS NULL))"))
+  @@index([platform_id, current_status], map: "idx_txn_platform_status", where: raw("(is_deleted = false)"))
+}
+
+model company_overheads {
+  id            Int       @id(map: "PK_47334fce0b5b0f44dcee0674b6b") @default(autoincrement())
+  overhead_date DateTime  @db.Date
+  platform      String?   @db.VarChar(100)
+  amount        Decimal   @default(0) @db.Decimal(15, 2)
+  currency      String    @default("USD") @db.VarChar(10)
+  note          String?
+  source        String    @default("manual") @db.VarChar(50)
+  raw_source    Json?
+  is_deleted    Boolean   @default(false)
+  created_at    DateTime  @default(now()) @db.Timestamp(6)
+  updated_at    DateTime  @default(now()) @db.Timestamp(6)
+  deleted_at    DateTime? @db.Timestamp(6)
+
+  @@index([overhead_date], map: "idx_company_overheads_overhead_date")
+  @@index([platform], map: "idx_company_overheads_platform")
+}
+
+model cron_works {
+  id                 Int       @id(map: "PK_7d67b5f7dccb9b5fa73d5d277ce") @default(autoincrement())
+  name               String    @unique(map: "UQ_9fc2c3df1aea69b9fd0119c04dc") @db.VarChar(255)
+  cron_expression    String    @db.VarChar(100)
+  status             String    @default("idle") @db.VarChar(50)
+  retry_count        Int       @default(0)
+  max_retries        Int       @default(5)
+  run_count          Int       @default(0)
+  max_runs           Int?
+  last_run_at        DateTime? @db.Timestamptz(6)
+  next_run_at        DateTime? @db.Timestamptz(6)
+  last_error_message String?
+  last_error_stack   String?
+  deleted_at         DateTime? @db.Timestamptz(6)
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime  @default(now()) @db.Timestamptz(6)
+}
+
+model daily_cash_summary {
+  id                Int      @id(map: "PK_b4d93c48477518ea9ed24429944") @default(autoincrement())
+  summary_date      DateTime @unique(map: "UQ_912cefd402fe58ae5c006f44804") @db.Date
+  total_cash_in     Decimal  @default(0) @db.Decimal(15, 2)
+  total_cash_out    Decimal  @default(0) @db.Decimal(15, 2)
+  available_balance Decimal  @default(0) @db.Decimal(15, 2)
+  on_hold_balance   Decimal  @default(0) @db.Decimal(15, 2)
+  pending_payout    Decimal  @default(0) @db.Decimal(15, 2)
+  forecasted_payout Decimal  @default(0) @db.Decimal(15, 2)
+  created_at        DateTime @default(now()) @db.Timestamp(6)
+}
+
+model departments {
+  id                Int                 @id(map: "PK_839517a681a86bb84cbcc6a1e9d") @default(autoincrement())
+  name              String              @db.VarChar(100)
+  description       String?
+  created_at        DateTime            @default(now()) @db.Timestamp(6)
+  updated_at        DateTime            @default(now()) @db.Timestamp(6)
+  is_deleted        Boolean             @default(false)
+  deleted_at        DateTime?           @db.Timestamp(6)
+  asset_assignments asset_assignments[]
+}
+
+model group_roles {
+  group_id       Int
+  role_id        Int
+  assigned_by_id Int?
+  assigned_at    DateTime @default(now()) @db.Timestamp(6)
+  groups         groups   @relation(fields: [group_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_0f428ea82b51ea6c795689cdb8a")
+  roles          roles    @relation(fields: [role_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_35d4b5f7da6e1a9a730c3621ecc")
+  users          users?   @relation(fields: [assigned_by_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_f00030618c4b7c0c349b50790a9")
+
+  @@id([group_id, role_id], map: "PK_31cb33278c5d3f7aed58766840a")
+}
+
+model groups {
+  id          Int           @id(map: "PK_659d1483316afb28afd3a90646e") @default(autoincrement())
+  name        String        @unique(map: "UQ_664ea405ae2a10c264d582ee563") @db.VarChar(100)
+  description String?
+  created_at  DateTime      @default(now()) @db.Timestamp(6)
+  updated_at  DateTime      @default(now()) @db.Timestamp(6)
+  group_roles group_roles[]
+  user_groups user_groups[]
+}
+
+model import_history {
+  id            Int       @id(map: "PK_18a2e880c124ce5283b6ca6fc98") @default(autoincrement())
+  file_name     String?   @db.VarChar(255)
+  upload_date   DateTime  @default(now()) @db.Timestamp(6)
+  uploaded_by   Int?
+  status        String?   @db.VarChar(20)
+  is_deleted    Boolean   @default(false)
+  deleted_at    DateTime? @db.Timestamp(6)
+  supplier_code String?   @db.VarChar(100)
+  imported_rows Int       @default(0)
+  error_count   Int       @default(0)
+  error_details Json?
+  users         users?    @relation(fields: [uploaded_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_9353b797d7cb49277fe0f40c84e")
+}
+
+model nav_items {
+  id         Int       @id(map: "PK_53ae61095dbd44d41775cccd2c3") @default(autoincrement())
+  key        String    @unique(map: "UQ_2d496e9d10f783927fc1a67cf2b") @db.VarChar
+  label      String    @db.VarChar
+  href       String    @db.VarChar
+  icon       String    @db.VarChar
+  view       String    @db.VarChar(20)
+  subItems   Json?
+  position   Int       @default(0)
+  is_deleted Boolean   @default(false)
+  created_at DateTime  @default(now()) @db.Timestamp(6)
+  updated_at DateTime  @default(now()) @db.Timestamp(6)
+  deleted_at DateTime? @db.Timestamp(6)
+}
+
+model order_finances {
+  order_id      Int     @id(map: "PK_9341e96cb9822752c74d417e206")
+  base_cost     Decimal @default(0) @db.Decimal(15, 2)
+  ads_cost      Decimal @default(0) @db.Decimal(15, 2)
+  shipping_cost Decimal @default(0) @db.Decimal(15, 2)
+  other_cost    Decimal @default(0) @db.Decimal(15, 2)
+  net_profit    Decimal @default(0) @db.Decimal(15, 2)
+  orders        orders  @relation(fields: [order_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_9341e96cb9822752c74d417e206")
+}
+
+model order_items {
+  id                     Int        @id(map: "PK_005269d8574e6fac0493715c308") @default(autoincrement())
+  order_id               Int
+  shopify_line_item_id   String?    @db.VarChar(100)
+  teeinblue_line_item_id String?    @db.VarChar(100)
+  campaign_id            String?    @db.VarChar(100)
+  customization_id       String?    @db.VarChar(100)
+  title                  String?
+  quantity               Int        @default(0)
+  price                  Decimal    @default(0) @db.Decimal(15, 2)
+  shopify_sku            String?    @db.VarChar(255)
+  teeinblue_sku          String?    @db.VarChar(255)
+  platform_sku           String?    @db.VarChar(255)
+  supplier_sku           String?    @db.VarChar(255)
+  variant_id             String?    @db.VarChar(100)
+  color                  String?    @db.VarChar(100)
+  size                   String?    @db.VarChar(100)
+  design_url             String?
+  thumbnail_url          String?
+  discount_allocated     Decimal    @default(0) @db.Decimal(15, 2)
+  refund_allocated       Decimal    @default(0) @db.Decimal(15, 2)
+  raw_shopify            Json?
+  raw_teeinblue          Json?
+  is_deleted             Boolean    @default(false)
+  deleted_at             DateTime?  @db.Timestamp(6)
+  created_at             DateTime   @default(now()) @db.Timestamp(6)
+  updated_at             DateTime   @default(now()) @db.Timestamp(6)
+  platform_line_item_id  String?    @db.VarChar(100)
+  product_image_url      String?
+  raw_platform           Json?
+  orders                 orders     @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_145532db85752b29c57d2b7b1f1")
+  pnl_items              pnl_items?
+
+  @@index([order_id], map: "idx_order_items_order")
+  @@index([order_id, platform_line_item_id], map: "idx_order_items_platform_line", where: raw("(platform_line_item_id IS NOT NULL)"))
+  @@index([shopify_line_item_id], map: "idx_order_items_shopify_line", where: raw("(shopify_line_item_id IS NOT NULL)"))
+  @@index([supplier_sku], map: "idx_order_items_supplier_sku", where: raw("(supplier_sku IS NOT NULL)"))
+}
+
+model orders {
+  id                     Int             @id(map: "PK_710e2d4957aa5878dfe94e4ac2f") @default(autoincrement())
+  platform_id            Int?
+  order_code             String          @db.VarChar(100)
+  order_date             DateTime        @db.Date
+  customer_name          String?         @db.VarChar(255)
+  total_revenue          Decimal         @default(0) @db.Decimal(15, 2)
+  status                 String          @default("Processing") @db.VarChar(50)
+  is_deleted             Boolean         @default(false)
+  deleted_at             DateTime?       @db.Timestamp(6)
+  created_at             DateTime        @default(now()) @db.Timestamp(6)
+  shopify_order_id       String?         @unique(map: "idx_orders_shopify_order_id", where: raw("(shopify_order_id IS NOT NULL)")) @db.VarChar(100)
+  teeinblue_order_id     String?         @db.VarChar(100)
+  order_name             String?         @db.VarChar(100)
+  financial_status       String?         @db.VarChar(50)
+  fulfillment_status     String?         @db.VarChar(50)
+  currency               String?         @db.VarChar(10)
+  subtotal_price         Decimal         @default(0) @db.Decimal(15, 2)
+  total_price            Decimal         @default(0) @db.Decimal(15, 2)
+  shipping_price         Decimal         @default(0) @db.Decimal(15, 2)
+  discount_total         Decimal         @default(0) @db.Decimal(15, 2)
+  refund_total           Decimal         @default(0) @db.Decimal(15, 2)
+  tax_total              Decimal         @default(0) @db.Decimal(15, 2)
+  shopify_updated_at     DateTime?       @db.Timestamp(6)
+  teeinblue_updated_at   DateTime?       @db.Timestamp(6)
+  last_shopify_sync_at   DateTime?       @db.Timestamp(6)
+  last_teeinblue_sync_at DateTime?       @db.Timestamp(6)
+  raw_shopify            Json?
+  raw_teeinblue          Json?
+  updated_at             DateTime        @default(now()) @db.Timestamp(6)
+  platform_code          String?         @db.VarChar(50)
+  platform_order_id      String?         @db.VarChar(100)
+  platform_order_name    String?         @db.VarChar(100)
+  shipping_address       String?
+  platform_updated_at    DateTime?       @db.Timestamp(6)
+  last_platform_sync_at  DateTime?       @db.Timestamp(6)
+  raw_platform           Json?
+  order_finances         order_finances?
+  order_items            order_items[]
+  platforms              platforms?      @relation(fields: [platform_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_54aaa061d731b28146f0b982f7f")
+
+  @@unique([platform_id, order_code], map: "UQ_bf7de238c7a009ad677b1ddb1de")
+  @@index([platform_id, status, order_date], map: "idx_orders_main_filter", where: raw("(is_deleted = false)"))
+  @@index([platform_code, platform_order_id], map: "idx_orders_platform_order_id", where: raw("(platform_order_id IS NOT NULL)"))
+  @@index([order_code], map: "idx_orders_search_code", where: raw("(is_deleted = false)"))
+  @@index([teeinblue_order_id], map: "idx_orders_teeinblue_order_id", where: raw("(teeinblue_order_id IS NOT NULL)"))
+}
+
+model permissions {
+  id               Int                @id(map: "PK_920331560282b8bd21bb02290df") @default(autoincrement())
+  site             Int
+  module           Int
+  feature          Int
+  action           Int
+  description      String             @db.VarChar(255)
+  role_permissions role_permissions[]
+
+  @@unique([site, module, feature, action], map: "UQ_3172e786fd4689745aafe5a9546")
+}
+
+model platforms {
+  id                     Int                      @id(map: "PK_3b879853678f7368d46e52b81c6") @default(autoincrement())
+  platform_name          String                   @unique(map: "UQ_15ff5cb353920348fe857592ef4") @db.VarChar(50)
+  is_deleted             Boolean                  @default(false)
+  deleted_at             DateTime?                @db.Timestamp(6)
+  cash_flow_transactions cash_flow_transactions[]
+  orders                 orders[]
+}
+
+model pnl_items {
+  id                 Int                 @id(map: "PK_19890987cd2fff486d75a86174e") @default(autoincrement())
+  order_item_id      Int                 @unique(map: "UQ_82be8d5805f39623870c589b80a")
+  supplier_cost_id   Int?
+  revenue            Decimal             @default(0) @db.Decimal(15, 2)
+  shipping_revenue   Decimal             @default(0) @db.Decimal(15, 2)
+  discount_allocated Decimal             @default(0) @db.Decimal(15, 2)
+  refund_allocated   Decimal             @default(0) @db.Decimal(15, 2)
+  product_cost       Decimal             @default(0) @db.Decimal(15, 2)
+  shipping_cost      Decimal             @default(0) @db.Decimal(15, 2)
+  payment_fee        Decimal             @default(0) @db.Decimal(15, 2)
+  ad_cost            Decimal             @default(0) @db.Decimal(15, 2)
+  app_fee            Decimal             @default(0) @db.Decimal(15, 2)
+  profit             Decimal             @default(0) @db.Decimal(15, 2)
+  missing_cost       Boolean             @default(false)
+  is_deleted         Boolean             @default(false)
+  deleted_at         DateTime?           @db.Timestamp(6)
+  created_at         DateTime            @default(now()) @db.Timestamp(6)
+  updated_at         DateTime            @default(now()) @db.Timestamp(6)
+  supplier_sku_costs supplier_sku_costs? @relation(fields: [supplier_cost_id], references: [id], onUpdate: NoAction, map: "FK_803ba118240d14c6274582c8a59")
+  order_items        order_items         @relation(fields: [order_item_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_82be8d5805f39623870c589b80a")
+}
+
+model printing_house_contacts {
+  id                Int             @id(map: "PK_584e28bf561bdf8d2697aa2d897") @default(autoincrement())
+  printing_house_id Int
+  type              String          @db.VarChar(50)
+  label             String?         @db.VarChar(100)
+  value             String          @db.VarChar(255)
+  is_primary        Boolean         @default(false)
+  created_at        DateTime        @default(now()) @db.Timestamp(6)
+  updated_at        DateTime        @default(now()) @db.Timestamp(6)
+  is_deleted        Boolean         @default(false)
+  deleted_at        DateTime?       @db.Timestamp(6)
+  printing_houses   printing_houses @relation(fields: [printing_house_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_6e77a442df97a94dc824f35a704")
+}
+
+model printing_house_documents {
+  id                Int             @id(map: "PK_cc298b3b73f26aa672eaf33f122") @default(autoincrement())
+  printing_house_id Int
+  name              String          @db.VarChar(255)
+  url               String
+  notes             String?
+  created_at        DateTime        @default(now()) @db.Timestamp(6)
+  updated_at        DateTime        @default(now()) @db.Timestamp(6)
+  is_deleted        Boolean         @default(false)
+  deleted_at        DateTime?       @db.Timestamp(6)
+  printing_houses   printing_houses @relation(fields: [printing_house_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_3344de502882b3353a3a288ebf6")
+}
+
+model printing_house_persons {
+  id                Int             @id(map: "PK_5c965a62b2c0fbbb48d775910c1") @default(autoincrement())
+  printing_house_id Int
+  full_name         String          @db.VarChar(255)
+  role_title        String?         @db.VarChar(255)
+  created_at        DateTime        @default(now()) @db.Timestamp(6)
+  updated_at        DateTime        @default(now()) @db.Timestamp(6)
+  is_deleted        Boolean         @default(false)
+  deleted_at        DateTime?       @db.Timestamp(6)
+  printing_houses   printing_houses @relation(fields: [printing_house_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_8373dcea93d159b5520f588055e")
+}
+
+model printing_house_ratings {
+  id                     Int             @id(map: "PK_446de4c0301db7b2ce3e8c2aacb") @default(autoincrement())
+  printing_house_id      Int
+  rated_by_id            Int
+  rated_at               DateTime        @db.Timestamp(6)
+  job_reference          String?         @db.VarChar(255)
+  score_quality          Int
+  score_delivery         Int
+  score_communication    Int
+  score_problem_handling Int
+  score_average          Decimal         @default(0) @db.Decimal(5, 2)
+  notes                  String?
+  created_at             DateTime        @default(now()) @db.Timestamp(6)
+  updated_at             DateTime        @default(now()) @db.Timestamp(6)
+  is_deleted             Boolean         @default(false)
+  deleted_at             DateTime?       @db.Timestamp(6)
+  printing_houses        printing_houses @relation(fields: [printing_house_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_8e90a2cb00e7938ee8a5347a4e3")
+  users                  users           @relation(fields: [rated_by_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_ad2e58e7b8afdf75cd28339d915")
+}
+
+model printing_houses {
+  id                       Int                        @id(map: "PK_3d580f4f0fdad532d0932bf0a6b") @default(autoincrement())
+  code                     String                     @unique(map: "UQ_db4f93c1ec4cb9d742307e880e5") @db.VarChar(50)
+  company_name             String                     @db.VarChar(255)
+  tax_code                 String?                    @db.VarChar(100)
+  address                  String?
+  operational_status       String                     @default("active") @db.VarChar(50)
+  priority_level           String                     @default("normal") @db.VarChar(50)
+  verification_status      String                     @default("unverified") @db.VarChar(50)
+  pricing_level            String                     @default("standard") @db.VarChar(50)
+  payment_terms_notes      String?
+  internal_review_notes    String?
+  updated_by_id            Int?
+  is_deleted               Boolean                    @default(false)
+  deleted_at               DateTime?                  @db.Timestamp(6)
+  created_at               DateTime                   @default(now()) @db.Timestamp(6)
+  updated_at               DateTime                   @default(now()) @db.Timestamp(6)
+  printing_house_contacts  printing_house_contacts[]
+  printing_house_documents printing_house_documents[]
+  printing_house_persons   printing_house_persons[]
+  printing_house_ratings   printing_house_ratings[]
+  users                    users?                     @relation(fields: [updated_by_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_3dd42fd919fdbd8939eb52dd7f3")
+
+  @@index([company_name], map: "idx_printing_houses_company_name")
+}
+
+model role_permissions {
+  role_id       Int
+  permission_id Int
+  permissions   permissions @relation(fields: [permission_id], references: [id], onDelete: Cascade, map: "FK_17022daf3f885f7d35423e9971e")
+  roles         roles       @relation(fields: [role_id], references: [id], onDelete: Cascade, map: "FK_178199805b901ccd220ab7740ec")
+
+  @@id([role_id, permission_id], map: "PK_25d24010f53bb80b78e412c9656")
+  @@index([permission_id], map: "IDX_17022daf3f885f7d35423e9971")
+  @@index([role_id], map: "IDX_178199805b901ccd220ab7740e")
+}
+
+model roles {
+  id               Int                @id(map: "PK_c1433d71a4838793a49dcad46ab") @default(autoincrement())
+  name             String             @unique(map: "UQ_648e3f5447f725579d7d4ffdfb7") @db.VarChar(100)
+  description      String?
+  type             String             @default("staff") @db.VarChar(20)
+  created_at       DateTime           @default(now()) @db.Timestamp(6)
+  updated_at       DateTime           @default(now()) @db.Timestamp(6)
+  group_roles      group_roles[]
+  role_permissions role_permissions[]
+  user_roles       user_roles[]
+}
+
+model session {
+  sid    String   @id @db.VarChar
+  sess   Json     @db.Json
+  expire DateTime @db.Timestamp(6)
+
+  @@index([expire], map: "IDX_session_expire")
+}
+
+model supplier_sku_costs {
+  id                       Int         @id(map: "PK_17b019a187a045daf2591777a7e") @default(autoincrement())
+  source_key               String      @db.VarChar(500)
+  version_key              String      @unique(map: "UQ_6dbb466ccc3a0ef0dc25f8c880c") @db.VarChar(540)
+  supplier_sku             String      @db.VarChar(255)
+  supplier_name            String      @db.VarChar(100)
+  product_type             String?     @db.VarChar(255)
+  color                    String?     @db.VarChar(100)
+  size                     String?     @db.VarChar(100)
+  base_cost                Decimal     @default(0) @db.Decimal(15, 2)
+  shipping_cost            Decimal     @default(0) @db.Decimal(15, 2)
+  additional_shipping_cost Decimal     @default(0) @db.Decimal(15, 2)
+  currency                 String      @default("USD") @db.VarChar(10)
+  effective_from           DateTime    @db.Date
+  effective_to             DateTime?   @db.Date
+  active                   Boolean     @default(true)
+  raw_source               Json?
+  is_deleted               Boolean     @default(false)
+  deleted_at               DateTime?   @db.Timestamp(6)
+  created_at               DateTime    @default(now()) @db.Timestamp(6)
+  updated_at               DateTime    @default(now()) @db.Timestamp(6)
+  pnl_items                pnl_items[]
+
+  @@index([supplier_sku, effective_from, effective_to], map: "idx_supplier_sku_costs_effective_range")
+  @@index([source_key], map: "idx_supplier_sku_costs_source_key")
+  @@index([supplier_name], map: "idx_supplier_sku_costs_supplier_name")
+  @@index([supplier_sku], map: "idx_supplier_sku_costs_supplier_sku")
+}
+
+model sync_requests {
+  id                 Int       @id(map: "PK_c40859dadb64f11fc4f0f4f58fa") @default(autoincrement())
+  type               String    @db.VarChar(50)
+  shopify_order_id   String?   @db.VarChar(100)
+  teeinblue_order_id String?   @db.VarChar(100)
+  status             String    @default("pending") @db.VarChar(20)
+  retry_count        Int       @default(0)
+  next_run_at        DateTime  @default(now()) @db.Timestamp(6)
+  last_error         String?
+  payload            Json?
+  is_deleted         Boolean   @default(false)
+  deleted_at         DateTime? @db.Timestamp(6)
+  created_at         DateTime  @default(now()) @db.Timestamp(6)
+  updated_at         DateTime  @default(now()) @db.Timestamp(6)
+
+  @@index([shopify_order_id], map: "idx_sync_requests_shopify_order", where: raw("(shopify_order_id IS NOT NULL)"))
+  @@index([status, next_run_at], map: "idx_sync_requests_status")
+}
+
+model sync_states {
+  key            String    @id(map: "PK_5412425a09893649b7cc447fd5e") @db.VarChar(100)
+  last_synced_at DateTime? @db.Timestamp(6)
+  last_cursor    String?
+  last_error     String?
+  is_deleted     Boolean   @default(false)
+  deleted_at     DateTime? @db.Timestamp(6)
+  created_at     DateTime  @default(now()) @db.Timestamp(6)
+  updated_at     DateTime  @default(now()) @db.Timestamp(6)
+}
+
+model system_logs {
+  id         Int      @id(map: "PK_56861c4b9d16aa90259f4ce0a2c") @default(autoincrement())
+  user_id    Int?
+  module     String   @db.VarChar(100)
+  feature    String   @db.VarChar(100)
+  action     String   @db.VarChar(255)
+  created_at DateTime @default(now()) @db.Timestamp(6)
+  users      users?   @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_a572427d16b851f8d9f1e8e7a36")
+
+  @@index([created_at], map: "idx_system_logs_created_at")
+  @@index([module, feature], map: "idx_system_logs_module_feature")
+}
+
+model task_assignees {
+  task_id Int
+  user_id Int
+  tasks   tasks @relation(fields: [task_id], references: [id], onDelete: Cascade, map: "FK_0141288f2306f20da9a60ec8d69")
+  users   users @relation(fields: [user_id], references: [id], onDelete: Cascade, map: "FK_bb8051e376a2b083e074678cb60")
+
+  @@id([task_id, user_id], map: "PK_7ae8012667c1cc4ca8266002afc")
+  @@index([task_id], map: "IDX_0141288f2306f20da9a60ec8d6")
+  @@index([user_id], map: "IDX_bb8051e376a2b083e074678cb6")
+}
+
+model task_checklists {
+  id         Int       @id(map: "PK_30ed5137470ab484e7f700d4ae3") @default(autoincrement())
+  task_id    Int?
+  content    String
+  is_done    Boolean   @default(false)
+  is_deleted Boolean   @default(false)
+  deleted_at DateTime? @db.Timestamp(6)
+  tasks      tasks?    @relation(fields: [task_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_b63115f9bafae8097c8f8c52f66")
+}
+
+model tasks {
+  id              Int               @id(map: "PK_8d12ff38fcc62aaba2cab748772") @default(autoincrement())
+  title           String            @db.VarChar(255)
+  description     String?
+  status          String            @default("To-do") @db.VarChar(20)
+  tag             String?           @db.VarChar(20)
+  priority        String            @default("Medium") @db.VarChar(10)
+  created_by      Int?
+  deadline        DateTime?         @db.Timestamp(6)
+  is_deleted      Boolean           @default(false)
+  deleted_at      DateTime?         @db.Timestamp(6)
+  created_at      DateTime          @default(now()) @db.Timestamp(6)
+  task_assignees  task_assignees[]
+  task_checklists task_checklists[]
+  users           users?            @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_9fc727aef9e222ebd09dc8dac08")
+
+  @@index([status], map: "idx_tasks_kanban", where: raw("(is_deleted = false)"))
+}
+
+model user_groups {
+  group_id Int
+  user_id  Int
+  groups   groups @relation(fields: [group_id], references: [id], onDelete: Cascade, map: "FK_4c5f2c23c34f3921fbad2cd3940")
+  users    users  @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_95bf94c61795df25a5154350102")
+
+  @@id([group_id, user_id], map: "PK_c95039f66f5d7a452fc53945bfe")
+  @@index([group_id], map: "IDX_4c5f2c23c34f3921fbad2cd394")
+  @@index([user_id], map: "IDX_95bf94c61795df25a515435010")
+}
+
+model user_layout_configs {
+  id         String    @id(map: "PK_850424cd172d8c587aded77e724") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  user_id    Int
+  screen_key String    @db.VarChar(80)
+  scope_key  String    @default("default") @db.VarChar(80)
+  layout     Json      @default("[]")
+  meta       Json?
+  version    Int       @default(1)
+  is_deleted Boolean   @default(false)
+  deleted_at DateTime? @db.Timestamp(6)
+  created_at DateTime  @default(now()) @db.Timestamp(6)
+  updated_at DateTime  @default(now()) @db.Timestamp(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_b3047c3ac5bf409c80b17a72355")
+
+  @@unique([user_id, screen_key, scope_key], map: "uq_user_layout_configs_user_screen_scope", where: raw("(is_deleted = false)"))
+  @@index([user_id, screen_key], map: "idx_user_layout_configs_user_screen")
+}
+
+model user_layout_history {
+  id              String    @id(map: "PK_d6358f3d50b3b9da5417e20e2d9") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  user_id         Int
+  screen_key      String    @db.VarChar(80)
+  scope_key       String    @default("default") @db.VarChar(80)
+  layout_snapshot Json
+  changed_by      String    @default("user") @db.VarChar(50)
+  is_deleted      Boolean   @default(false)
+  deleted_at      DateTime? @db.Timestamp(6)
+  created_at      DateTime  @default(now()) @db.Timestamp(6)
+  users           users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_3adf290342606741336fc07140d")
+
+  @@index([user_id, screen_key, created_at], map: "idx_user_layout_history_user_screen_created")
+}
+
+model user_nav_preferences {
+  id         Int       @id(map: "PK_09d0cb9468e404e861cc3fc4aac") @default(autoincrement())
+  user_id    Int       @unique(map: "UQ_e3942da2e51e15bdb116207b503")
+  nav_order  Json      @default("{\"manager\": [], \"employee\": []}")
+  is_deleted Boolean   @default(false)
+  created_at DateTime  @default(now()) @db.Timestamp(6)
+  updated_at DateTime  @default(now()) @db.Timestamp(6)
+  deleted_at DateTime? @db.Timestamp(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_e3942da2e51e15bdb116207b503")
+}
+
+model user_roles {
+  user_id                                Int
+  role_id                                Int
+  assigned_by_id                         Int?
+  assigned_at                            DateTime @default(now()) @db.Timestamp(6)
+  users_user_roles_user_idTousers        users    @relation("user_roles_user_idTousers", fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_87b8888186ca9769c960e926870")
+  users_user_roles_assigned_by_idTousers users?   @relation("user_roles_assigned_by_idTousers", fields: [assigned_by_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_9e5850a29fcce99b277859f3dba")
+  roles                                  roles    @relation(fields: [role_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_b23c65e50a758245a33ee35fda1")
+
+  @@id([user_id, role_id], map: "PK_23ed6f04fe43066df08379fd034")
+}
+
+model users {
+  id                                          Int                      @id(map: "PK_a3ffb1c0c8416b9fc6f907b7433") @default(autoincrement())
+  username                                    String                   @unique(map: "UQ_fe0bb3f6520ee0469504521e710") @db.VarChar(50)
+  password_hash                               String
+  full_name                                   String?                  @db.VarChar(100)
+  is_deleted                                  Boolean                  @default(false)
+  deleted_at                                  DateTime?                @db.Timestamp(6)
+  created_at                                  DateTime                 @default(now()) @db.Timestamp(6)
+  email                                       String?                  @unique(map: "UQ_users_email") @db.VarChar(100)
+  avatar_url                                  String?
+  is_super_admin                              Boolean                  @default(false)
+  bank_name                                   String?                  @db.VarChar(100)
+  bank_account_number                         String?                  @db.VarChar(50)
+  bank_account_name                           String?                  @db.VarChar(100)
+  date_of_birth                               DateTime?                @db.Date
+  address                                     String?                  @db.VarChar(255)
+  citizen_id                                  String                   @default("") @db.VarChar(20)
+  department                                  String?                  @db.VarChar(100)
+  department_id                               Int?
+  position                                    String                   @default("") @db.VarChar(100)
+  supervisor_id                               Int?
+  activity_logs                               activity_logs[]
+  asset_assignments                           asset_assignments[]
+  asset_histories                             asset_histories[]
+  group_roles                                 group_roles[]
+  import_history                              import_history[]
+  printing_house_ratings                      printing_house_ratings[]
+  printing_houses                             printing_houses[]
+  system_logs                                 system_logs[]
+  task_assignees                              task_assignees[]
+  tasks                                       tasks[]
+  user_groups                                 user_groups[]
+  user_layout_configs                         user_layout_configs[]
+  user_layout_history                         user_layout_history[]
+  user_nav_preferences                        user_nav_preferences?
+  user_roles_user_roles_user_idTousers        user_roles[]             @relation("user_roles_user_idTousers")
+  user_roles_user_roles_assigned_by_idTousers user_roles[]             @relation("user_roles_assigned_by_idTousers")
+  users                                       users?                   @relation("usersTousers", fields: [supervisor_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_9a1bf4d0601de6693fc9b31d7f5")
+  other_users                                 users[]                  @relation("usersTousers")
+}
+
+enum asset_assignments_status_enum {
+  AVAILABLE
+  IN_USE
+  MAINTENANCE
+  BROKEN
+  DISPOSED
+}
+
+enum asset_histories_action_enum {
+  ASSIGNED
+  REVOKED
+  MAINTENANCE_STARTED
+  MAINTENANCE_ENDED
+  DISPOSED
+  CREATED
+  UPDATED
+}

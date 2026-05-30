@@ -21,7 +21,7 @@ export class NavItem {
   view: 'manager' | 'employee';
 
   @Column({ type: 'jsonb', nullable: true })
-  subItems: { label: string; href: string }[];
+  subItems: { label: string; href: string; feature?: string }[];
 
   @Column({ type: 'int', default: 0 })
   position: number;

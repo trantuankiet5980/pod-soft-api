@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import {
   NormalizedOrder,
   NormalizedOrderItem,
@@ -16,6 +16,8 @@ import { OrderFinance } from "./entities/order-finance.entity";
 import { OrderItem } from "./entities/order-item.entity";
 import { Order } from "./entities/order.entity";
 import { Platform } from "../platforms/entities/platform.entity";
+import { PnlItem } from "../pnl/entities/pnl-item.entity";
+import { SupplierSkuCost } from "../suppliers/entities/supplier-sku-cost.entity";
 
 @Injectable()
 export class OrdersService {
@@ -42,8 +44,15 @@ export class OrdersService {
         "Order code already exists for this platform",
       );
     }
-    const order = this.orderRepository.create(createOrderDto);
-    return this.orderRepository.save(order);
+    const platformCode = await this.resolvePlatformCode(
+      createOrderDto.platformId,
+    );
+    const order = this.orderRepository.create({
+      ...createOrderDto,
+      platformCode,
+    });
+    const savedOrder = await this.orderRepository.save(order);
+    return this.findOneOrFail(savedOrder.id);
   }
 
   async findAll(filterDto: OrderFilterDto) {
@@ -96,34 +105,11 @@ export class OrdersService {
       .orderBy("order.orderDate", "DESC")
       .getManyAndCount();
 
-    const getSku = (item: any) => item.supplierSku || item.shopifySku || item.platformSku || item.teeinblueSku;
-    const skus = Array.from(new Set(orders.flatMap(o => o.items.map(getSku)).filter(Boolean)));
-    if (skus.length > 0) {
-      const supplierCosts = await this.orderRepository.manager.query(`
-        SELECT DISTINCT ON (supplier_sku) supplier_sku, supplier_name, base_cost, shipping_cost 
-        FROM supplier_sku_costs 
-        WHERE supplier_sku = ANY($1)
-        ORDER BY supplier_sku, effective_from DESC
-      `, [skus]);
-      const costMap = new Map();
-      for (const row of supplierCosts) {
-        costMap.set(row.supplier_sku, { supplierName: row.supplier_name, baseCost: Number(row.base_cost), shippingCost: Number(row.shipping_cost || 0) });
-      }
-      for (const order of orders) {
-        for (const item of order.items) {
-          const sku = getSku(item);
-          if (sku && costMap.has(sku)) {
-            const costInfo = costMap.get(sku);
-            (item as any).supplierName = costInfo.supplierName;
-            (item as any).baseCost = costInfo.baseCost;
-            (item as any).shippingCost = costInfo.shippingCost;
-          }
-        }
-      }
-    }
+    await this.attachSupplierCosts(orders);
+    await this.attachPnlItemCosts(orders);
 
     return {
-      data: orders,
+      data: orders.map((order) => this.attachRefundStatus(order)),
       total,
       page,
       limit,
@@ -134,43 +120,27 @@ export class OrdersService {
   async findOneOrFail(id: number): Promise<Order> {
     const order = await this.orderRepository.findOne({
       where: { id, isDeleted: false },
-      relations: ["items"],
+      relations: ["platform", "items"],
     });
     if (!order) {
       throw new NotFoundException(`Order #${id} not found`);
     }
 
-    const getSku = (item: any) => item.supplierSku || item.shopifySku || item.platformSku || item.teeinblueSku;
-    const skus = Array.from(new Set(order.items.map(getSku).filter(Boolean)));
-    if (skus.length > 0) {
-      const supplierCosts = await this.orderRepository.manager.query(`
-        SELECT DISTINCT ON (supplier_sku) supplier_sku, supplier_name, base_cost, shipping_cost 
-        FROM supplier_sku_costs 
-        WHERE supplier_sku = ANY($1)
-        ORDER BY supplier_sku, effective_from DESC
-      `, [skus]);
-      const costMap = new Map();
-      for (const row of supplierCosts) {
-        costMap.set(row.supplier_sku, { supplierName: row.supplier_name, baseCost: Number(row.base_cost), shippingCost: Number(row.shipping_cost || 0) });
-      }
-      for (const item of order.items) {
-        const sku = getSku(item);
-        if (sku && costMap.has(sku)) {
-          const costInfo = costMap.get(sku);
-          (item as any).supplierName = costInfo.supplierName;
-          (item as any).baseCost = costInfo.baseCost;
-          (item as any).shippingCost = costInfo.shippingCost;
-        }
-      }
-    }
+    await this.attachSupplierCosts([order]);
+    await this.attachPnlItemCosts([order]);
 
-    return order;
+    return this.attachRefundStatus(order);
   }
 
   async update(id: number, updateOrderDto: UpdateOrderDto): Promise<Order> {
     const order = await this.findOneOrFail(id);
-    Object.assign(order, updateOrderDto);
-    return this.orderRepository.save(order);
+    const platformCode =
+      updateOrderDto.platformId === undefined
+        ? order.platformCode
+        : await this.resolvePlatformCode(updateOrderDto.platformId);
+    Object.assign(order, updateOrderDto, { platformCode });
+    await this.orderRepository.save(order);
+    return this.findOneOrFail(id);
   }
 
   async remove(id: number): Promise<void> {
@@ -499,6 +469,132 @@ export class OrdersService {
     return (await this.platformRepository.save(platform)).id;
   }
 
+  private async resolvePlatformCode(
+    platformId?: number,
+  ): Promise<string | undefined> {
+    if (!platformId) return undefined;
+
+    const platform = await this.platformRepository.findOne({
+      where: { id: platformId, isDeleted: false },
+    });
+    if (!platform) {
+      throw new NotFoundException(`Platform #${platformId} not found`);
+    }
+
+    return platform.platformName
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_");
+  }
+
+  private getItemSku(item: OrderItem): string | null {
+    return (
+      item.supplierSku ||
+      item.shopifySku ||
+      item.platformSku ||
+      item.teeinblueSku ||
+      null
+    );
+  }
+
+  private async attachSupplierCosts(orders: Order[]): Promise<void> {
+    const skus = Array.from(
+      new Set(
+        orders
+          .flatMap((order) => order.items?.map((item) => this.getItemSku(item)) ?? [])
+          .filter((sku): sku is string => Boolean(sku)),
+      ),
+    );
+
+    if (!skus.length) return;
+
+    const supplierCosts = await this.orderRepository.manager
+      .getRepository(SupplierSkuCost)
+      .find({
+        where: { supplierSku: In(skus), isDeleted: false },
+        order: { supplierSku: "ASC", effectiveFrom: "DESC" },
+      });
+
+    const costMap = new Map<
+      string,
+      { supplierName: string; baseCost: number; shippingCost: number }
+    >();
+    for (const row of supplierCosts) {
+      if (costMap.has(row.supplierSku)) continue;
+      costMap.set(row.supplierSku, {
+        supplierName: row.supplierName,
+        baseCost: Number(row.baseCost ?? 0),
+        shippingCost: Number(row.shippingCost ?? 0),
+      });
+    }
+
+    for (const order of orders) {
+      for (const item of order.items ?? []) {
+        const sku = this.getItemSku(item);
+        if (!sku) continue;
+        const costInfo = costMap.get(sku);
+        if (!costInfo) continue;
+        Object.assign(item, costInfo);
+      }
+    }
+  }
+
+  private async attachPnlItemCosts(orders: Order[]): Promise<void> {
+    const itemIds = orders
+      .flatMap((order) => order.items?.map((item) => item.id) ?? [])
+      .filter((id) => Number.isFinite(Number(id)));
+
+    if (!itemIds.length) return;
+
+    const rows = await this.orderRepository.manager
+      .getRepository(PnlItem)
+      .find({
+        where: { orderItemId: In(itemIds), isDeleted: false },
+        select: ["orderItemId", "adCost"],
+      });
+    const adCostByItemId = new Map(
+      rows.map((row) => [
+        Number(row.orderItemId),
+        Number(row.adCost ?? 0) || 0,
+      ]),
+    );
+
+    for (const order of orders) {
+      for (const item of order.items ?? []) {
+        Object.assign(item, { adCost: adCostByItemId.get(item.id) ?? 0 });
+      }
+    }
+  }
+
+  private attachRefundStatus(order: Order): Order & { refundStatus?: string } {
+    const transactionStatuses = Array.isArray(order.rawShopify?.refunds)
+      ? order.rawShopify.refunds.flatMap((refund) => {
+          if (!refund || typeof refund !== "object") return [];
+          const transactions = (refund as Record<string, unknown>).transactions;
+          if (!Array.isArray(transactions)) return [];
+          return transactions
+            .map((transaction) => {
+              if (!transaction || typeof transaction !== "object") return "";
+              const status = (transaction as Record<string, unknown>).status;
+              return typeof status === "string" ? status.toLowerCase() : "";
+            })
+            .filter(Boolean);
+        })
+      : [];
+    const hasRefund = Number(order.refundTotal ?? 0) > 0;
+    const refundStatus = !hasRefund
+      ? undefined
+      : transactionStatuses.includes("pending")
+      ? "pending"
+      : transactionStatuses.some((status) =>
+          ["failed", "failure", "error"].includes(status),
+        )
+      ? "failed"
+      : "completed";
+
+    return Object.assign(order, { refundStatus });
+  }
+
   private deriveOrderStatus(
     order: Order,
     normalizedOrder: NormalizedOrder,
@@ -509,7 +605,14 @@ export class OrdersService {
     const raw = normalizedOrder.rawPlatform ?? normalizedOrder.rawShopify ?? {};
 
     if (raw.cancelled_at) return "Cancelled";
-    if (financialStatus === "refunded") return "Refunded";
+    if (
+      financialStatus === "refunded" ||
+      (normalizedOrder.refundTotal > 0 &&
+        normalizedOrder.totalPrice > 0 &&
+        normalizedOrder.refundTotal >= normalizedOrder.totalPrice)
+    ) {
+      return "Refunded";
+    }
     if (fulfillmentStatus === "fulfilled" || fulfillmentStatus === "shipped") {
       return "Fulfilled";
     }

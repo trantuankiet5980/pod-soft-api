@@ -10,6 +10,11 @@ class SubItemDto {
   @ApiProperty()
   @IsString()
   href: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  feature?: string;
 }
 
 export class CreateNavItemDto {

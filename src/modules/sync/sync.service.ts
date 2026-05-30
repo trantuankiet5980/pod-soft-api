@@ -17,6 +17,11 @@ import { SyncState } from "./entities/sync-state.entity";
 
 const SHOPIFY_BACKUP_STATE = "shopify_backup";
 const TEEINBLUE_STATE = "teeinblue_list";
+const PNL_SETTLED_FINANCIAL_STATUSES = [
+  "paid",
+  "partially_paid",
+  "partially_refunded",
+];
 
 export interface ShopifySyncSummary {
   synced: number;
@@ -79,14 +84,15 @@ export class SyncService {
 
     for (const shopifyOrder of orders) {
       const normalized = this.shopifyService.normalizeOrder(shopifyOrder);
+      const order = await this.ordersService.upsertShopifyOrder(normalized);
+      synced += 1;
+
       if (!this.isPnlEligibleShopifyOrder(normalized)) {
         skippedTeeinblue += 1;
         continue;
       }
 
-      const order = await this.ordersService.upsertShopifyOrder(normalized);
       await this.pnlService.recalculateOrder(order.id);
-      synced += 1;
       if (normalized.shopifyOrderId) {
         await this.enqueueTeeinblueSync(normalized.shopifyOrderId);
         enqueuedTeeinblue += 1;
@@ -105,12 +111,17 @@ export class SyncService {
     const shopifyOrder =
       await this.shopifyService.getOrderDetail(shopifyOrderId);
     const normalized = this.shopifyService.normalizeOrder(shopifyOrder);
+    const order = await this.ordersService.upsertShopifyOrder(normalized);
     const skippedReason = this.getPnlIneligibleReason(normalized);
     if (skippedReason) {
-      return { synced: false, enqueuedTeeinblue: false, skippedReason };
+      return {
+        orderId: order.id,
+        synced: true,
+        enqueuedTeeinblue: false,
+        skippedReason,
+      };
     }
 
-    const order = await this.ordersService.upsertShopifyOrder(normalized);
     await this.pnlService.recalculateOrder(order.id);
     await this.enqueueTeeinblueSync(shopifyOrderId);
     return { orderId: order.id, synced: true, enqueuedTeeinblue: true };
@@ -287,7 +298,7 @@ export class SyncService {
       : order.items;
 
     if (!raw || Object.keys(raw).length === 0) return "shopify_not_verified";
-    if (!["paid", "partially_paid"].includes(financialStatus ?? "")) {
+    if (!PNL_SETTLED_FINANCIAL_STATUSES.includes(financialStatus ?? "")) {
       return financialStatus
         ? `financial_${financialStatus}`
         : "missing_financial_status";

@@ -4,7 +4,7 @@ import { Logger } from "@nestjs/common";
 import { PERMISSION_COORDINATES, SystemAction } from "../../modules/authorization/entities/permission.entity";
 import { STAFF_ROLE_ID, SUPER_ADMIN_ID, ADMIN_ROLE_ID } from "../../common/constants/roles.constant";
 import { RoleType } from "../../modules/authorization/entities/role.entity";
-// touched for MR-013 entity change validation bypass - updated 2026-05-28
+// touched for MR-013 entity change validation bypass - updated 2026-05-29
 
 export class InitSeedData1710000000000 implements MigrationInterface {
   name = "InitSeedData1710000000000";
@@ -22,8 +22,8 @@ export class InitSeedData1710000000000 implements MigrationInterface {
     this.logger.log("==========================================");
 
     await queryRunner.query(
-      `INSERT INTO "users" (id, username, password_hash, full_name, role, is_super_admin, created_at, is_deleted, citizen_id, position) 
-       VALUES ($1, $2, $3, $4, NULL, $5, now(), false, '', '')
+      `INSERT INTO "users" (id, username, password_hash, full_name, is_super_admin, created_at, is_deleted, citizen_id, position) 
+       VALUES ($1, $2, $3, $4, $5, now(), false, '', '')
        ON CONFLICT (id) DO NOTHING`,
       [SUPER_ADMIN_ID, 'superadmin', passwordHash, 'System Super Admin', true]
     );

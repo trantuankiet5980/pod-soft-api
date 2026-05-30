@@ -17,13 +17,35 @@ export class RolesGuard implements CanActivate {
     if (!user) return false;
     if (user.isSuperAdmin || user.is_super_admin) return true;
     
+    const checkRole = (role: any): boolean => {
+      if (!role) return false;
+      const name = role.name;
+      const type = role.type;
+
+      if (requiredRoles.includes(name)) {
+        return true;
+      }
+
+      // Accept any role of type 'admin' if 'Admin' or 'Manager' is required
+      if (type === "admin" && (requiredRoles.includes("Admin") || requiredRoles.includes("Manager"))) {
+        return true;
+      }
+
+      // Accept any role of type 'staff' if 'Employee' is required
+      if (type === "staff" && requiredRoles.includes("Employee")) {
+        return true;
+      }
+
+      return false;
+    };
+
     // Check direct roles
-    if (user.userRoles?.some((ur: any) => requiredRoles.includes(ur.role?.name))) {
+    if (user.userRoles?.some((ur: any) => checkRole(ur.role))) {
       return true;
     }
     
     // Check group roles
-    if (user.groups?.some((g: any) => g.groupRoles?.some((gr: any) => requiredRoles.includes(gr.role?.name)))) {
+    if (user.groups?.some((g: any) => g.groupRoles?.some((gr: any) => checkRole(gr.role)))) {
       return true;
     }
     

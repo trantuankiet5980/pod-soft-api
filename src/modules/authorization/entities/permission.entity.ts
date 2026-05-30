@@ -50,6 +50,9 @@ export enum SystemFeature {
   NAVIGATION_MENU = 10,
   AUDIT_REPORT = 11,
   ORGANIZATION_CHART = 12,
+  ROLES = 13,
+  GROUPS = 14,
+  ASSIGNMENT = 15,
 }
 
 // ─── Action (Bitmask) ─────────────────────────────────────────────────────────
@@ -82,6 +85,9 @@ export const PERMISSION_COORDINATES: ReadonlyArray<{
   { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.DESTINATION_ACCOUNTS, baseDescription: "Admin Settings (Destination Accounts)" },
   { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.AUDIT_REPORT, baseDescription: "Admin Settings (Audit Report)" },
   { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.ORGANIZATION_CHART, baseDescription: "Admin Settings (Organization Chart)" },
+  { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.ROLES, baseDescription: "Admin Settings (Roles)" },
+  { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.GROUPS, baseDescription: "Admin Settings (Groups)" },
+  { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.ASSIGNMENT, baseDescription: "Admin Settings (Assignment)" },
 
   // ── Staff Site ──
   { site: SystemSite.STAFF, module: StaffModule.ORDER, feature: SystemFeature.DEFAULT, baseDescription: "Staff Orders" },
