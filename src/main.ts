@@ -73,6 +73,7 @@ async function bootstrap() {
       "X-Shopify-Topic",
       "X-Shopify-Shop-Domain",
     ],
+    exposedHeaders: ["Content-Disposition"],
   });
 
   const PgSessionStore = pgSession(session);
