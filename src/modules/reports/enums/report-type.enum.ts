@@ -1,0 +1,8 @@
+export enum ReportType {
+  LEAVE = "LEAVE",
+  OVERTIME = "OVERTIME",
+  REMOTE = "REMOTE",
+  RESIGNATION = "RESIGNATION",
+  BUSINESS_TRIP = "BUSINESS_TRIP",
+  NOTE = "NOTE",
+}
