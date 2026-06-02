@@ -1,6 +1,6 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource, In } from 'typeorm';
+import { Repository, DataSource } from 'typeorm';
 import { ApprovalWorkflow } from './entities/approval-workflow.entity';
 import { ApprovalWorkflowStep } from './entities/approval-workflow-step.entity';
 import { FinanceDocumentType } from '../finance-document-types/entities/finance-document-type.entity';
@@ -15,7 +15,6 @@ import {
   VOUCHER_CREATOR_ROLES,
   isCatalogCodeSafe,
   isApprovalCatalogCode,
-  CatalogNode,
 } from './constants';
 import { FinanceDocCategory } from '../finance-documents/enums/finance-doc-category.enum';
 import { FinanceBaseKind } from '../finance-documents/enums/finance-base-kind.enum';

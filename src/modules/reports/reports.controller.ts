@@ -4,7 +4,6 @@ import { ReportsService } from './reports.service';
 import { CreateReportDto, UpdateReportDto, ApproveReportDto } from './dto/report.dto';
 
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { RequestUser } from '../../common/types/request-user.interface';
 
 @ApiTags('Reports')
 @ApiBearerAuth()
