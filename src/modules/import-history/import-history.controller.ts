@@ -6,6 +6,9 @@ import {
   ApiBearerAuth,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
+import { Roles } from "../../common/decorators/roles.decorator";
+import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
+import { AdminModule, SystemAction } from "../authorization/entities/permission.entity";
 import { ImportHistoryService } from "./import-history.service";
 import { ImportHistoryResponseDto } from "./dto/import-history-response.dto";
 import { PaginationDto } from "../../common/dto/pagination.dto";
@@ -14,10 +17,12 @@ import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 @ApiTags("import-history")
 @ApiBearerAuth()
 @Controller("import-history")
+@Roles('Admin', 'Manager')
 export class ImportHistoryController {
   constructor(private readonly importHistoryService: ImportHistoryService) {}
 
   @Get()
+  @RequireAdminPermission(AdminModule.ORDER_MANAGEMENT, SystemAction.VIEW)
   @ApiOperation({ summary: "Get list of import history records" })
   @ApiResponse({
     status: 200,

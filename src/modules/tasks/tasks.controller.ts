@@ -36,14 +36,14 @@ import {
   UpdateTaskChecklistDto,
 } from "./dto/task-checklist.dto";
 
-import { Public } from "../../common/decorators/public.decorator";
+import { Roles } from "../../common/decorators/roles.decorator";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
-@Public()
 @Controller("tasks")
 @ApiTags("Tasks") // Swagger tags for task board (MR-005a)
 @ApiBearerAuth() // JWT Authentication required (MR-005b)
+@Roles('Admin', 'Manager', 'Employee')
 @UseInterceptors(AuditLogInterceptor)
 export class TasksController {
   constructor(private readonly tasksService: TasksService) { }

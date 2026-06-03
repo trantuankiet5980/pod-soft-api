@@ -32,6 +32,9 @@ import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { RequestUser } from "../../common/types/request-user.interface";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
+import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
+import { AdminModule, SystemAction, SystemFeature } from "../authorization/entities/permission.entity";
+import { getEffectiveRole, getRoleNames } from "./utils/user-access.util";
 
 @Controller("users")
 @ApiTags("Users") // Swagger tags for user management (MR-005a)
@@ -41,18 +44,29 @@ import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interce
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  private toUserResponse(user: any): UserResponseDto {
+    return plainToInstance(UserResponseDto, {
+      ...user,
+      role: getEffectiveRole(user),
+      roles: getRoleNames(user),
+    });
+  }
+
   @Post()
   @Roles('Admin')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.CREATE, SystemFeature.EMPLOYEE_MANAGEMENT)
   @ApiOperation({ summary: "Create a new user (Admin only)" })
   @ApiResponse({ status: 201, type: UserResponseDto })
   @AuditLog("Users & Roles", "Users", "Created user {username}")
   async create(@Body() createUserDto: CreateUserDto): Promise<UserResponseDto> {
     const user = await this.usersService.create(createUserDto);
-    return plainToInstance(UserResponseDto, user);
+    const fullUser = await this.usersService.findOneOrFail(user.id);
+    return this.toUserResponse(fullUser);
   }
 
   @Get()
   @Roles('Admin', 'Manager')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.EMPLOYEE_MANAGEMENT)
   @ApiOperation({
     summary: "Get all users with search & pagination (Admin, Manager only)",
   })
@@ -61,31 +75,25 @@ export class UsersController {
     const result = await this.usersService.findAll(paginationDto);
     return {
       ...result,
-      data: result.data.map((user) => {
-        const roles = (user.userRoles || [])
-          .map((ur: any) => ur.role?.name)
-          .filter(Boolean);
-        return plainToInstance(UserResponseDto, {
-          ...user,
-          role: user.role,
-          roles: [...new Set(roles)],
-        });
-      }),
+      data: result.data.map((user) => this.toUserResponse(user)),
     };
   }
 
   @Get(":id")
+  @Roles('Admin', 'Manager')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.EMPLOYEE_MANAGEMENT)
   @ApiOperation({ summary: "Get user by ID" })
   @ApiResponse({ status: 200, type: UserResponseDto })
   async findOne(
     @Param("id", ParseIntPipe) id: number,
   ): Promise<UserResponseDto> {
     const user = await this.usersService.findOneOrFail(id);
-    return plainToInstance(UserResponseDto, user);
+    return this.toUserResponse(user);
   }
 
   @Patch(":id")
   @Roles('Admin')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.EDIT, SystemFeature.EMPLOYEE_MANAGEMENT)
   @ApiOperation({ summary: "Update user (Admin only)" })
   @ApiResponse({ status: 200, type: UserResponseDto })
   @AuditLog("Users & Roles", "Users", "Updated user ID {id}")
@@ -94,11 +102,12 @@ export class UsersController {
     @Body() updateUserDto: UpdateUserDto,
   ): Promise<UserResponseDto> {
     const user = await this.usersService.update(id, updateUserDto);
-    return plainToInstance(UserResponseDto, user);
+    return this.toUserResponse(user);
   }
 
   @Delete(":id")
   @Roles('Admin')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.DELETE, SystemFeature.EMPLOYEE_MANAGEMENT)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Soft delete user (Admin only)" })
   @ApiResponse({ status: 204 })
@@ -110,6 +119,8 @@ export class UsersController {
   }
 
   @Get(":id/activity-logs")
+  @Roles('Admin', 'Manager')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.AUDIT_REPORT)
   @ApiOperation({ summary: "Get user activity logs" })
   @ApiResponse({ status: 200 })
   async getActivityLogs(@Param("id", ParseIntPipe) id: number) {

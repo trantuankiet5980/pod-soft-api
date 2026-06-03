@@ -47,12 +47,20 @@ export class SystemLogsService {
     };
   }
 
-  async createLog(userId: number, module: string, feature: string, action: string) {
+  async createLog(
+    userId: number,
+    module: string,
+    feature: string,
+    action: string,
+    requestMeta?: { ipAddress?: string | null; userAgent?: string | null },
+  ) {
     const log = this.systemLogRepository.create({
       userId,
       module,
       feature,
       action,
+      ipAddress: requestMeta?.ipAddress ?? null,
+      userAgent: requestMeta?.userAgent ?? null,
     });
     return this.systemLogRepository.save(log);
   }
