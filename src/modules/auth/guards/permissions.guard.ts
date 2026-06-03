@@ -1,15 +1,11 @@
 import { Injectable, CanActivate, ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { PERMISSIONS_KEY, RequiredPermission } from "../../../common/decorators/permissions.decorator";
-import { UsersService } from "../../users/users.service";
 import { SystemFeature } from "../../authorization/entities/permission.entity";
 
 @Injectable()
 export class PermissionsGuard implements CanActivate {
-  constructor(
-    private reflector: Reflector,
-    private usersService: UsersService,
-  ) {}
+  constructor(private reflector: Reflector) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const requiredPermissions = this.reflector.getAllAndOverride<RequiredPermission[]>(
@@ -31,22 +27,28 @@ export class PermissionsGuard implements CanActivate {
       return true;
     }
 
-    // 2. Fetch all aggregated permissions for the user from Session Payload
+    // 2. Use aggregated permissions refreshed by SessionSerializer.
     const userPermissions = user._permissions || [];
 
     // 3. Match against required permissions using Bitwise AND check
     return requiredPermissions.every((req) => {
       const reqFeature = req.feature ?? SystemFeature.DEFAULT;
+      const permissions = userPermissions as Array<{
+        site: number;
+        module: number;
+        feature: number;
+        action: number;
+      }>;
       
       // Aggregate action bits for this site:module:feature coordinate
-      const actionsMask = userPermissions
+      const actionsMask = permissions
         .filter(
           (p: any) =>
             p.site === req.site &&
             p.module === req.module &&
             p.feature === reqFeature,
         )
-        .reduce((mask: number, p: any) => mask | p.action, 0);
+        .reduce((mask: number, p) => mask | p.action, 0);
 
       // Perform the Bitwise AND check
       return (actionsMask & req.action) === req.action;

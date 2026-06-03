@@ -21,8 +21,9 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
-import { Public } from "../../common/decorators/public.decorator";
+import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
+import { AdminModule, SystemAction } from "../authorization/entities/permission.entity";
 import { CreateOrderDto } from "./dto/create-order.dto";
 import { OrderFilterDto } from "./dto/order-filter.dto";
 import {
@@ -38,11 +39,13 @@ import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interce
 @Controller("orders")
 @ApiTags("Orders")
 @ApiBearerAuth()
+@Roles('Admin', 'Manager', 'Employee')
 @UseInterceptors(AuditLogInterceptor)
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Post()
+  @RequireAdminPermission(AdminModule.ORDER_MANAGEMENT, SystemAction.CREATE)
   @ApiOperation({ summary: "Create a new order" })
   @ApiResponse({ status: 201, type: OrderResponseDto })
   @AuditLog("Orders & Sync", "Orders", "Created order")
@@ -56,6 +59,7 @@ export class OrdersController {
   }
 
   @Get()
+  @RequireAdminPermission(AdminModule.ORDER_MANAGEMENT, SystemAction.VIEW)
   @ApiOperation({ summary: "Get all orders with filters" })
   @ApiResponse({ status: 200, type: PaginatedResponseDto<OrderResponseDto> })
   async findAll(@Query() filterDto: OrderFilterDto) {
@@ -69,6 +73,7 @@ export class OrdersController {
   }
 
   @Get(":id")
+  @RequireAdminPermission(AdminModule.ORDER_MANAGEMENT, SystemAction.VIEW)
   @ApiOperation({ summary: "Get order by ID" })
   @ApiResponse({ status: 200, type: OrderResponseDto })
   async findOne(
@@ -79,6 +84,7 @@ export class OrdersController {
   }
 
   @Patch(":id")
+  @RequireAdminPermission(AdminModule.ORDER_MANAGEMENT, SystemAction.EDIT)
   @ApiOperation({ summary: "Update an order" })
   @ApiResponse({ status: 200, type: OrderResponseDto })
   @AuditLog("Orders & Sync", "Orders", "Updated order")
@@ -93,6 +99,7 @@ export class OrdersController {
   }
 
   @Delete(":id")
+  @RequireAdminPermission(AdminModule.ORDER_MANAGEMENT, SystemAction.DELETE)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Soft delete an order" })
   @ApiResponse({ status: 204 })
@@ -104,6 +111,7 @@ export class OrdersController {
   }
 
   @Get(":id/finances")
+  @RequireAdminPermission(AdminModule.ORDER_MANAGEMENT, SystemAction.VIEW)
   @ApiOperation({ summary: "Get order finances" })
   @ApiResponse({ status: 200, type: OrderFinanceResponseDto })
   async getFinances(

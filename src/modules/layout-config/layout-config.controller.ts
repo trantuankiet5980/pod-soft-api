@@ -17,6 +17,8 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
+import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
+import { AdminModule, SystemAction, SystemFeature } from "../authorization/entities/permission.entity";
 import { LayoutComponentConfigDto } from "./dto/layout-component-config.dto";
 import { LayoutConfigQueryDto } from "./dto/layout-config-query.dto";
 import { SaveLayoutDto } from "./dto/save-layout.dto";
@@ -27,10 +29,12 @@ import { LayoutConfigService } from "./layout-config.service";
 @ApiCookieAuth()
 @Roles('Admin', 'Manager')
 @Controller("layout-config")
+@Roles('Admin', 'Manager')
 export class LayoutConfigController {
   constructor(private readonly layoutConfigService: LayoutConfigService) {}
 
   @Get()
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.DASHBOARD_LAYOUT)
   @ApiOperation({ summary: "Get saved layout override for a screen" })
   @ApiResponse({ status: 200, type: [LayoutComponentConfigDto] })
   async getConfig(
@@ -45,6 +49,7 @@ export class LayoutConfigController {
   }
 
   @Put()
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.EDIT, SystemFeature.DASHBOARD_LAYOUT)
   @ApiOperation({ summary: "Save layout override for a screen" })
   @ApiResponse({ status: 200, type: [LayoutComponentConfigDto] })
   async saveConfig(
@@ -55,6 +60,7 @@ export class LayoutConfigController {
   }
 
   @Delete("reset")
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.DELETE, SystemFeature.DASHBOARD_LAYOUT)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Reset layout override for a screen" })
   @ApiResponse({ status: 200, type: [LayoutComponentConfigDto] })

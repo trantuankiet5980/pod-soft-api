@@ -8,15 +8,18 @@ import {
 import { TeamsService } from "./teams.service";
 import { CommandCenterQueryDto } from "./dto/command-center-query.dto";
 import { Roles } from "../../common/decorators/roles.decorator";
+import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
+import { AdminModule, SystemAction, SystemFeature } from "../authorization/entities/permission.entity";
 
 @ApiTags("teams")
 @ApiBearerAuth()
-@Roles('Admin', 'Manager')
 @Controller("teams")
+@Roles('Admin', 'Manager')
 export class TeamsController {
   constructor(private readonly teamsService: TeamsService) {}
 
   @Get("workspaces")
+  @RequireAdminPermission(AdminModule.OPERATION_CENTER, SystemAction.VIEW, SystemFeature.MS_TEAM)
   @ApiOperation({ summary: "Get all Teams workspaces (groups)" })
   @ApiResponse({ status: 200, description: "List of Teams workspaces" })
   async getWorkspaces() {
@@ -24,6 +27,7 @@ export class TeamsController {
   }
 
   @Get("workspaces/:workspaceId/boards")
+  @RequireAdminPermission(AdminModule.OPERATION_CENTER, SystemAction.VIEW, SystemFeature.MS_TEAM)
   @ApiOperation({ summary: "Get all channels (boards) for a workspace" })
   @ApiResponse({ status: 200, description: "List of channels" })
   async getBoards(@Param("workspaceId") workspaceId: string) {
@@ -31,6 +35,7 @@ export class TeamsController {
   }
 
   @Get("boards/:boardId/command-center")
+  @RequireAdminPermission(AdminModule.OPERATION_CENTER, SystemAction.VIEW, SystemFeature.MS_TEAM)
   @ApiOperation({
     summary: "Get Command Center report for a channel (board)",
   })

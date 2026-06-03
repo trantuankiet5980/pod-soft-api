@@ -5,6 +5,7 @@
 // =============================================================================
 
 const { danger, warn, fail, message, markdown } = require("danger");
+const fs = require("fs");
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -30,6 +31,14 @@ async function getAddedLines(filePath) {
     return diff.added.split("\n").filter(Boolean);
   } catch (_) {
     return [];
+  }
+}
+
+function getFileContent(filePath) {
+  try {
+    return fs.readFileSync(filePath, "utf8");
+  } catch (_) {
+    return "";
   }
 }
 
@@ -93,12 +102,7 @@ newSrcFiles.forEach((f) => {
 // ---------------------------------------------------------------------------
 (async () => {
   for (const file of controllerFiles) {
-    let fullContent = "";
-    try {
-      fullContent = require("fs").readFileSync(file, "utf8");
-    } catch (e) {
-      // Ignore
-    }
+    const content = getFileContent(file);
 
     const checks = [
       {
@@ -116,7 +120,7 @@ newSrcFiles.forEach((f) => {
     ];
 
     checks.forEach(({ decorator, ruleId, doc, msg }) => {
-      if (fullContent && !fullContent.includes(decorator)) {
+      if (content && !content.includes(decorator)) {
         warn(
           `**[${ruleId}] Missing \`${decorator}\` in \`${file}\`.**\n\n` +
           `${msg}\n\n` +

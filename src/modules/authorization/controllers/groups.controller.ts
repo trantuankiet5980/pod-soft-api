@@ -28,6 +28,8 @@ import { UpdateGroupDto } from "../dto/update-group.dto";
 import { GroupResponseDto } from "../dto/group-response.dto";
 import { PaginationDto } from "../../../common/dto/pagination.dto";
 import { PaginatedResponseDto } from "../../../common/dto/paginated-response.dto";
+import { RequireAdminPermission } from "../../../common/decorators/permissions.decorator";
+import { AdminModule, SystemAction, SystemFeature } from "../entities/permission.entity";
 import { AuditLog } from "../../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../../common/interceptors/audit-log.interceptor";
 
@@ -37,11 +39,13 @@ import { AuditLogInterceptor } from "../../../common/interceptors/audit-log.inte
 @ApiCookieAuth()
 @Roles('Admin', 'Manager')
 @Controller("groups")
+@Roles('Admin', 'Manager')
 @UseInterceptors(AuditLogInterceptor)
 export class GroupsController {
   constructor(private readonly groupsService: GroupsService) {}
 
   @Post()
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.CREATE, SystemFeature.GROUPS)
   @ApiOperation({ summary: "Create a new group" })
   @ApiResponse({ status: 201, type: GroupResponseDto })
   @AuditLog("Users & Roles", "Groups", "Created group {name}")
@@ -51,6 +55,7 @@ export class GroupsController {
   }
 
   @Get()
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.GROUPS)
   @ApiOperation({ summary: "List all groups with pagination and search" })
   @ApiResponse({ status: 200, type: PaginatedResponseDto<GroupResponseDto> })
   async findAll(@Query() paginationDto: PaginationDto) {
@@ -62,6 +67,7 @@ export class GroupsController {
   }
 
   @Get(":id")
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.GROUPS)
   @ApiOperation({ summary: "Get group by ID (includes roles and their permissions)" })
   @ApiResponse({ status: 200, type: GroupResponseDto })
   async findOne(@Param("id", ParseIntPipe) id: number): Promise<GroupResponseDto> {
@@ -70,6 +76,7 @@ export class GroupsController {
   }
 
   @Patch(":id")
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.EDIT, SystemFeature.GROUPS)
   @ApiOperation({ summary: "Update group name or description" })
   @ApiResponse({ status: 200, type: GroupResponseDto })
   @AuditLog("Users & Roles", "Groups", "Updated group {name}")
@@ -82,6 +89,7 @@ export class GroupsController {
   }
 
   @Delete(":id")
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.DELETE, SystemFeature.GROUPS)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Delete a group" })
   @ApiResponse({ status: 204 })

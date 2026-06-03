@@ -89,7 +89,7 @@ export class InitSeedData1710000000000 implements MigrationInterface {
     // 4. Map Permissions to Staff Role
     const permissions = await queryRunner.query(
       `SELECT id FROM "permissions" WHERE site = $1`,
-      [1] // SystemSite.STAFF = 1
+      [0] // SystemSite.STAFF = 0
     );
 
     for (const p of permissions) {

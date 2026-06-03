@@ -21,6 +21,8 @@ import {
   ApiBearerAuth,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
+import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
+import { AdminModule, SystemAction, SystemFeature } from "../authorization/entities/permission.entity";
 import { PlatformsService } from "./platforms.service";
 import { CreatePlatformDto } from "./dto/create-platform.dto";
 import { UpdatePlatformDto } from "./dto/update-platform.dto";
@@ -34,11 +36,13 @@ import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interce
 @Controller("platforms")
 @ApiTags("Platforms")
 @ApiBearerAuth()
+@Roles('Admin', 'Manager')
 @UseInterceptors(AuditLogInterceptor)
 export class PlatformsController {
   constructor(private readonly platformsService: PlatformsService) {}
 
   @Post()
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.CREATE, SystemFeature.PLATFORM_MANAGEMENT)
   @ApiOperation({ summary: "Create a new platform (Admin only)" })
   @ApiResponse({ status: 201, type: PlatformResponseDto })
   @AuditLog("Platform Management", "Platforms", "Created platform {name}")
@@ -50,6 +54,7 @@ export class PlatformsController {
   }
 
   @Get()
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.PLATFORM_MANAGEMENT)
   @ApiOperation({ summary: "Get all platforms (Admin only)" })
   @ApiResponse({ status: 200, type: PaginatedResponseDto<PlatformResponseDto> })
   async findAll(@Query() paginationDto: PaginationDto) {
@@ -63,6 +68,7 @@ export class PlatformsController {
   }
 
   @Get(":id")
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.PLATFORM_MANAGEMENT)
   @ApiOperation({ summary: "Get platform by ID (Admin only)" })
   @ApiResponse({ status: 200, type: PlatformResponseDto })
   async findOne(
@@ -73,6 +79,7 @@ export class PlatformsController {
   }
 
   @Patch(":id")
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.EDIT, SystemFeature.PLATFORM_MANAGEMENT)
   @ApiOperation({ summary: "Update a platform (Admin only)" })
   @ApiResponse({ status: 200, type: PlatformResponseDto })
   @AuditLog("Platform Management", "Platforms", "Updated platform")
@@ -87,6 +94,7 @@ export class PlatformsController {
   }
 
   @Delete(":id")
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.DELETE, SystemFeature.PLATFORM_MANAGEMENT)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Soft delete a platform (Admin only)" })
   @ApiResponse({ status: 204 })

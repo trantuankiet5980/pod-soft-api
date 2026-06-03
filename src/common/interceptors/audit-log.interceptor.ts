@@ -53,11 +53,37 @@ export class AuditLogInterceptor implements NestInterceptor {
             auditLogMeta.module,
             auditLogMeta.feature,
             action,
+            {
+              ipAddress: this.getClientIp(request),
+              userAgent: this.getUserAgent(request),
+            },
           ).catch(err => {
              new Logger(AuditLogInterceptor.name).error('Failed to write audit log', err);
           });
         }
       }),
     );
+  }
+
+  private getClientIp(request: any): string | null {
+    const forwardedFor = request.headers?.["x-forwarded-for"];
+    const rawIp = Array.isArray(forwardedFor)
+      ? forwardedFor[0]
+      : forwardedFor || request.ip || request.socket?.remoteAddress;
+
+    if (!rawIp) {
+      return null;
+    }
+
+    return String(rawIp).split(",")[0].trim().slice(0, 45);
+  }
+
+  private getUserAgent(request: any): string | null {
+    const userAgent = request.headers?.["user-agent"];
+    if (!userAgent) {
+      return null;
+    }
+
+    return String(userAgent).slice(0, 255);
   }
 }

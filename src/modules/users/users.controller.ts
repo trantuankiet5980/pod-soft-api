@@ -32,6 +32,8 @@ import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { RequestUser } from "../../common/types/request-user.interface";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
+import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
+import { AdminModule, SystemAction, SystemFeature } from "../authorization/entities/permission.entity";
 import { getEffectiveRole, getRoleNames } from "./utils/user-access.util";
 
 @Controller("users")
@@ -52,6 +54,7 @@ export class UsersController {
 
   @Post()
   @Roles('Admin')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.CREATE, SystemFeature.EMPLOYEE_MANAGEMENT)
   @ApiOperation({ summary: "Create a new user (Admin only)" })
   @ApiResponse({ status: 201, type: UserResponseDto })
   @AuditLog("Users & Roles", "Users", "Created user {username}")
@@ -63,6 +66,7 @@ export class UsersController {
 
   @Get()
   @Roles('Admin', 'Manager')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.EMPLOYEE_MANAGEMENT)
   @ApiOperation({
     summary: "Get all users with search & pagination (Admin, Manager only)",
   })
@@ -76,6 +80,8 @@ export class UsersController {
   }
 
   @Get(":id")
+  @Roles('Admin', 'Manager')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.EMPLOYEE_MANAGEMENT)
   @ApiOperation({ summary: "Get user by ID" })
   @ApiResponse({ status: 200, type: UserResponseDto })
   async findOne(
@@ -87,6 +93,7 @@ export class UsersController {
 
   @Patch(":id")
   @Roles('Admin')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.EDIT, SystemFeature.EMPLOYEE_MANAGEMENT)
   @ApiOperation({ summary: "Update user (Admin only)" })
   @ApiResponse({ status: 200, type: UserResponseDto })
   @AuditLog("Users & Roles", "Users", "Updated user ID {id}")
@@ -100,6 +107,7 @@ export class UsersController {
 
   @Delete(":id")
   @Roles('Admin')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.DELETE, SystemFeature.EMPLOYEE_MANAGEMENT)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Soft delete user (Admin only)" })
   @ApiResponse({ status: 204 })
@@ -111,6 +119,8 @@ export class UsersController {
   }
 
   @Get(":id/activity-logs")
+  @Roles('Admin', 'Manager')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.AUDIT_REPORT)
   @ApiOperation({ summary: "Get user activity logs" })
   @ApiResponse({ status: 200 })
   async getActivityLogs(@Param("id", ParseIntPipe) id: number) {

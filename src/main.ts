@@ -96,6 +96,7 @@ async function bootstrap() {
       "X-Shopify-Topic",
       "X-Shopify-Shop-Domain",
     ],
+    exposedHeaders: ["Content-Disposition"],
   });
 
   const sessionSecret = process.env.JWT_SECRET;

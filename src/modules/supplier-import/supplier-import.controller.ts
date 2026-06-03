@@ -21,6 +21,8 @@ import "multer";
 import { PaginationDto } from "../../common/dto/pagination.dto";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { Roles } from "../../common/decorators/roles.decorator";
+import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
+import { AdminModule, SystemAction } from "../authorization/entities/permission.entity";
 import { ImportHistory } from "../import-history/entities/import-history.entity";
 import {
   SupplierImportMode,
@@ -35,12 +37,13 @@ const ALLOWED_MIMETYPES = [
 
 @ApiTags("supplier-imports")
 @ApiBearerAuth()
-@Roles('Admin', 'Manager')
 @Controller("supplier-imports")
+@Roles('Admin', 'Manager')
 export class SupplierImportController {
   constructor(private readonly supplierImportService: SupplierImportService) {}
 
   @Post(":supplierCode/upload")
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.CREATE)
   @UseInterceptors(FileInterceptor("file", {
     limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB max
     fileFilter: (_req, file, cb) => {
@@ -81,6 +84,7 @@ export class SupplierImportController {
   }
 
   @Get()
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.VIEW)
   @ApiOperation({ summary: "Get supplier import history" })
   @ApiResponse({ status: 200, type: PaginatedResponseDto<ImportHistory> })
   findAll(@Query() paginationDto: PaginationDto) {

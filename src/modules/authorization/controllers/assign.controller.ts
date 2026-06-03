@@ -10,11 +10,15 @@ import { AssignService } from '../services/assign.service';
 import { AssignUsersDto, AssignGroupsDto } from '../dto/assign.dto';
 import { AuditLogInterceptor } from '../../../common/interceptors/audit-log.interceptor';
 import { AuditLog } from '../../../common/decorators/audit-log.decorator';
+import { Roles as RolesDecorator } from '../../../common/decorators/roles.decorator';
+import { RequireAdminPermission } from '../../../common/decorators/permissions.decorator';
+import { AdminModule, SystemAction, SystemFeature } from '../entities/permission.entity';
 
 @ApiTags('Authorization - Assignment') // added MR-005 fix
 @Roles('Admin', 'Manager')
 @Controller('assign')
 @ApiBearerAuth() // added MR-005 fix
+@RolesDecorator('Admin', 'Manager')
 @UseInterceptors(AuditLogInterceptor)
 export class AssignController {
   constructor(
@@ -25,6 +29,7 @@ export class AssignController {
   ) { }
 
   @Get()
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.ASSIGNMENT)
   @ApiOperation({ summary: 'Get all assignments (users and groups)' })
   @ApiResponse({ status: 200, description: 'List of assignments' })
   async getAllAssignments() {
@@ -32,6 +37,7 @@ export class AssignController {
   }
 
   @Post('roles/:id/users')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.CREATE, SystemFeature.ASSIGNMENT)
   @ApiOperation({ summary: 'Assign users to a role' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Users assigned successfully' })
   @HttpCode(HttpStatus.OK)
@@ -54,6 +60,7 @@ export class AssignController {
   }
 
   @Delete('roles/:id/users')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.DELETE, SystemFeature.ASSIGNMENT)
   @ApiOperation({ summary: 'Remove users from a role' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Users removed successfully' })
   @HttpCode(HttpStatus.OK)
@@ -74,6 +81,7 @@ export class AssignController {
   }
 
   @Put('roles/:id/users')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.EDIT, SystemFeature.ASSIGNMENT)
   @ApiOperation({ summary: 'Update (replace) all users for a role' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Users updated successfully' })
   @HttpCode(HttpStatus.OK)
@@ -91,6 +99,7 @@ export class AssignController {
   }
 
   @Post('roles/:id/groups')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.CREATE, SystemFeature.ASSIGNMENT)
   @ApiOperation({ summary: 'Assign groups to a role' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Groups assigned successfully' })
   @HttpCode(HttpStatus.OK)
@@ -113,6 +122,7 @@ export class AssignController {
   }
 
   @Delete('roles/:id/groups')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.DELETE, SystemFeature.ASSIGNMENT)
   @ApiOperation({ summary: 'Remove groups from a role' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Groups removed successfully' })
   @HttpCode(HttpStatus.OK)
@@ -133,6 +143,7 @@ export class AssignController {
   }
 
   @Put('roles/:id/groups')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.EDIT, SystemFeature.ASSIGNMENT)
   @ApiOperation({ summary: 'Update (replace) all groups for a role' })
   @ApiResponse({ status: HttpStatus.OK, description: 'Groups updated successfully' })
   @HttpCode(HttpStatus.OK)
