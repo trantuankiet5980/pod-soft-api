@@ -10,7 +10,6 @@ import {
 import {
   DashboardQueryDto,
   DashboardRefreshDto,
-  DashboardTimeRange,
 } from "./dto/dashboard-query.dto";
 
 interface SummaryRow {

@@ -37,7 +37,7 @@ export class PrintingHousesService {
   }
 
   async findAll(query: FilterPrintingHouseDto) {
-    const { search, status, verification, priority, pricing, min_rating, sort, page = 1, limit = 20 } = query;
+    const { search, status, verification, priority, pricing, sort, page = 1, limit = 20 } = query;
     const qb = this.printingHouseRepo.createQueryBuilder("ph")
       .leftJoinAndSelect("ph.contacts", "contacts", "contacts.isPrimary = true")
       .where("ph.isDeleted = false");
