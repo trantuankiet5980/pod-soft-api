@@ -41,3 +41,6 @@ graphify-out/
 backups/
 
 /src/generated/prisma
+
+# local scratch scripts
+scratch/
