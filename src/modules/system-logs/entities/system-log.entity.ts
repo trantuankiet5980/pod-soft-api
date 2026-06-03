@@ -32,6 +32,12 @@ export class SystemLog {
   @Column({ type: "varchar", length: 255 })
   action: string;
 
+  @Column({ name: "ip_address", type: "varchar", length: 45, nullable: true })
+  ipAddress: string | null;
+
+  @Column({ name: "user_agent", type: "varchar", length: 255, nullable: true })
+  userAgent: string | null;
+
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;
 }

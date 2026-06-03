@@ -83,11 +83,15 @@ export const PERMISSION_COORDINATES: ReadonlyArray<{
   { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.EMPLOYEE_MANAGEMENT, baseDescription: "Admin Settings (Account Management)" },
   { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.PLATFORM_MANAGEMENT, baseDescription: "Admin Settings (Platform Management)" },
   { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.DESTINATION_ACCOUNTS, baseDescription: "Admin Settings (Destination Accounts)" },
+  { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.DASHBOARD_LAYOUT, baseDescription: "Admin Settings (Dashboard Layout)" },
+  { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.NAVIGATION_MENU, baseDescription: "Admin Settings (Navigation Menu)" },
   { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.AUDIT_REPORT, baseDescription: "Admin Settings (Audit Report)" },
   { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.ORGANIZATION_CHART, baseDescription: "Admin Settings (Organization Chart)" },
   { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.ROLES, baseDescription: "Admin Settings (Roles)" },
   { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.GROUPS, baseDescription: "Admin Settings (Groups)" },
   { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.ASSIGNMENT, baseDescription: "Admin Settings (Assignment)" },
+  { site: SystemSite.ADMIN, module: AdminModule.ASSETS, feature: SystemFeature.ASSET_DASHBOARD, baseDescription: "Admin Assets (Dashboard)" },
+  { site: SystemSite.ADMIN, module: AdminModule.ASSETS, feature: SystemFeature.ASSET_TYPE, baseDescription: "Admin Assets (Asset Types)" },
 
   // ── Staff Site ──
   { site: SystemSite.STAFF, module: StaffModule.ORDER, feature: SystemFeature.DEFAULT, baseDescription: "Staff Orders" },

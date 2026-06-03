@@ -19,7 +19,9 @@ import {
 } from "@nestjs/swagger";
 import { PaginationDto } from "../../common/dto/pagination.dto";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
-import { Public } from "../../common/decorators/public.decorator";
+import { Roles } from "../../common/decorators/roles.decorator";
+import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
+import { AdminModule, SystemAction } from "../authorization/entities/permission.entity";
 import { CreateSupplierSkuCostDto } from "./dto/create-supplier-sku-cost.dto";
 import { UpdateSupplierSkuCostDto } from "./dto/update-supplier-sku-cost.dto";
 import { SupplierSkuCost } from "./entities/supplier-sku-cost.entity";
@@ -27,12 +29,13 @@ import { SupplierCostService } from "./supplier-cost.service";
 
 @ApiTags("supplier-sku-costs")
 @ApiBearerAuth()
-@Public()
 @Controller("supplier-sku-costs")
+@Roles('Admin', 'Manager')
 export class SupplierCostsController {
   constructor(private readonly supplierCostService: SupplierCostService) {}
 
   @Post()
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.CREATE)
   @ApiOperation({ summary: "Create a supplier SKU cost" })
   @ApiResponse({ status: 201, type: SupplierSkuCost })
   create(@Body() dto: CreateSupplierSkuCostDto): Promise<SupplierSkuCost> {
@@ -40,6 +43,7 @@ export class SupplierCostsController {
   }
 
   @Get()
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.VIEW)
   @ApiOperation({ summary: "Get supplier SKU costs" })
   @ApiResponse({ status: 200, type: PaginatedResponseDto<SupplierSkuCost> })
   findAll(@Query() paginationDto: PaginationDto) {
@@ -47,6 +51,7 @@ export class SupplierCostsController {
   }
 
   @Get(":id")
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.VIEW)
   @ApiOperation({ summary: "Get one supplier SKU cost" })
   @ApiResponse({ status: 200, type: SupplierSkuCost })
   findOne(@Param("id", ParseIntPipe) id: number): Promise<SupplierSkuCost> {
@@ -54,6 +59,7 @@ export class SupplierCostsController {
   }
 
   @Patch(":id")
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.EDIT)
   @ApiOperation({ summary: "Update supplier SKU cost" })
   @ApiResponse({ status: 200, type: SupplierSkuCost })
   update(
@@ -64,6 +70,7 @@ export class SupplierCostsController {
   }
 
   @Delete(":id")
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.DELETE)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Delete supplier SKU cost" })
   remove(@Param("id", ParseIntPipe) id: number): Promise<void> {

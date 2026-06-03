@@ -3,12 +3,15 @@ import { ApiTags, ApiOperation, ApiResponse, ApiCookieAuth, ApiQuery } from "@ne
 import { plainToInstance } from "class-transformer";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { Permission, SystemSite } from "../entities/permission.entity";
+import { Permission, SystemSite, AdminModule, SystemAction, SystemFeature } from "../entities/permission.entity";
 import { PermissionResponseDto } from "../dto/permission-response.dto";
+import { Roles } from "../../../common/decorators/roles.decorator";
+import { RequireAdminPermission } from "../../../common/decorators/permissions.decorator";
 
 @ApiTags("permissions")
 @ApiCookieAuth()
 @Controller("permissions")
+@Roles('Admin', 'Manager')
 export class PermissionsController {
   constructor(
     @InjectRepository(Permission)
@@ -16,6 +19,7 @@ export class PermissionsController {
   ) {}
 
   @Get()
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.ROLES)
   @ApiOperation({
     summary: "List all seeded permissions. Use site query to filter by Admin or Staff site.",
   })
