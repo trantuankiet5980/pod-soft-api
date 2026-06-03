@@ -1,11 +1,14 @@
-import { Controller, Get, Post, Put, Body, Param, Req, Res } from '@nestjs/common';
+import { Controller, Get, Post, Put, Body, Param, Req, Res, Query } from '@nestjs/common';
 import { Response } from 'express';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { ContractsService } from './contracts.service';
 import { DocumentService } from './document.service';
 import { CreateContractDto } from './dto/create-contract.dto';
 import { UpdateContractDto } from './dto/update-contract.dto';
 import { Contract } from './entities/contract.entity';
 
+@ApiTags('Contracts')
+@ApiBearerAuth()
 @Controller('employees/:employeeId/contracts')
 export class ContractsController {
   constructor(
@@ -14,8 +17,13 @@ export class ContractsController {
   ) {}
 
   @Get()
-  findAll(@Param('employeeId') employeeId: string): Promise<Contract[]> {
-    return this.contractsService.findAllByEmployee(employeeId);
+  @ApiOperation({ summary: 'Find all contracts by employee with pagination' })
+  findAll(
+    @Param('employeeId') employeeId: string,
+    @Query('limit') limit?: number,
+    @Query('offset') offset?: number,
+  ): Promise<[Contract[], number]> {
+    return this.contractsService.findAllByEmployee(employeeId, limit ? Number(limit) : 10, offset ? Number(offset) : 0);
   }
 
   @Post()

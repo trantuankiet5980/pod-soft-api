@@ -1,4 +1,4 @@
-import { PartialType, OmitType } from '@nestjs/swagger';
+import { PartialType, OmitType, ApiPropertyOptional } from '@nestjs/swagger';
 import { CreateContractDto } from './create-contract.dto';
 import { IsOptional, IsString, IsDate } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -9,10 +9,12 @@ export class UpdateContractDto extends PartialType(
 ) {
   // Annex fields are handled via separate annex management, 
   // but if needed here for legacy support:
+  @ApiPropertyOptional()
   @IsOptional()
   @IsString()
   annexNo1?: string;
 
+  @ApiPropertyOptional()
   @IsOptional()
   @Type(() => Date)
   @IsDate()

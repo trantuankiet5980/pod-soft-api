@@ -5,6 +5,7 @@ import {
   CreateDateColumn,
   ManyToOne,
   JoinColumn,
+  DeleteDateColumn,
 } from "typeorm";
 import { User } from "../../users/entities/user.entity";
 import { Employee } from "../../employees/entities/employee.entity";
@@ -62,4 +63,10 @@ export class AuditLog {
 
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;
+
+  @Column({ name: 'is_deleted', default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: 'deleted_at' })
+  deletedAt: Date;
 }

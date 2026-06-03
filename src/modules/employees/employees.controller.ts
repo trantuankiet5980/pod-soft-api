@@ -1,9 +1,12 @@
 import { Controller, Get, Param, Query, Post, Body, UseGuards, Req } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { EmployeesService } from './employees.service';
 import { Employee } from './entities/employee.entity';
 import { UpsertAttendanceDto } from './dto/upsert-attendance.dto';
 import { AuthenticatedGuard } from '../auth/guards/authenticated.guard';
 
+@ApiTags('Employees')
+@ApiBearerAuth()
 @Controller('employees')
 @UseGuards(AuthenticatedGuard)
 export class EmployeesController {

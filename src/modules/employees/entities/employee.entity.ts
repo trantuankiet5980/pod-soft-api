@@ -7,6 +7,7 @@ import {
   OneToOne,
   OneToMany,
   JoinColumn,
+  DeleteDateColumn,
 } from "typeorm";
 import { User } from "../../users/entities/user.entity";
 import { Contract } from "../../contracts/entities/contract.entity";
@@ -127,6 +128,12 @@ export class Employee {
 
   @UpdateDateColumn({ name: "updated_at" })
   updatedAt: Date;
+
+  @Column({ name: 'is_deleted', default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: 'deleted_at' })
+  deletedAt: Date;
 
   // Relations
   @OneToMany(() => Contract, (contract) => contract.employee)

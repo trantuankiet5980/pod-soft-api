@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Contract, ContractStatus } from './entities/contract.entity';
@@ -11,13 +11,15 @@ import { User } from '../users/entities/user.entity';
 
 @Injectable()
 export class ContractsService {
+  private readonly logger = new Logger(ContractsService.name);
+
   constructor(
     @InjectRepository(Contract)
     private readonly contractRepository: Repository<Contract>,
     private readonly dataSource: DataSource,
   ) {}
 
-  async findAllByEmployee(identifier: string): Promise<Contract[]> {
+  async findAllByEmployee(identifier: string, limit: number = 10, offset: number = 0): Promise<[Contract[], number]> {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
     let employeeId = identifier;
 
@@ -26,14 +28,16 @@ export class ContractsService {
       const employee = await this.dataSource.getRepository(Employee).findOne({
         where: { userId: parseInt(identifier, 10) }
       });
-      if (!employee) return []; // Return empty if no employee profile exists
+      if (!employee) return [[], 0]; // Return empty if no employee profile exists
       employeeId = employee.id;
     }
 
-    return this.contractRepository.find({
+    return this.contractRepository.findAndCount({
       where: { employeeId, isDeleted: false },
       order: { createdAt: 'DESC' },
       relations: ['annexes'],
+      take: limit,
+      skip: offset,
     });
   }
 
@@ -160,7 +164,7 @@ export class ContractsService {
       await this.logAudit(userId, contract.employeeId, AuditAction.TERMINATE, 'Contract', id, null, saved);
       return saved;
     } catch (err: any) {
-      console.error('TERMINATE ERROR:', err);
+      this.logger.error('TERMINATE ERROR:', err);
       throw new BadRequestException('Terminate failed: ' + err.message);
     }
   }

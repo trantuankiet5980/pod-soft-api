@@ -5,6 +5,7 @@ import {
   CreateDateColumn,
   ManyToOne,
   JoinColumn,
+  DeleteDateColumn,
 } from "typeorm";
 import { Employee } from "../../employees/entities/employee.entity";
 import { Contract } from "./contract.entity";
@@ -57,4 +58,10 @@ export class GeneratedDocument {
 
   @Column({ type: "jsonb", default: {} })
   metadata: any;
+
+  @Column({ name: 'is_deleted', default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: 'deleted_at' })
+  deletedAt: Date;
 }
