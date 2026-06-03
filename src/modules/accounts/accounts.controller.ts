@@ -1,3 +1,4 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import {
   Controller,
   Get,
@@ -18,7 +19,6 @@ import {
   ApiBearerAuth,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
-import { Roles } from "../../common/decorators/roles.decorator";
 import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
 import { AdminModule, SystemAction, SystemFeature } from "../authorization/entities/permission.entity";
 import { AccountsService } from "./accounts.service";
@@ -30,6 +30,7 @@ import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 
 @ApiTags("accounts")
 @ApiBearerAuth()
+@Roles('Admin', 'Manager')
 @Controller("accounts")
 @Roles('Admin', 'Manager')
 export class AccountsController {

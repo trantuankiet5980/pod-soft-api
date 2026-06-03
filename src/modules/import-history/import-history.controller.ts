@@ -1,3 +1,4 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import { Controller, Get, Query } from "@nestjs/common";
 import {
   ApiTags,
@@ -6,7 +7,6 @@ import {
   ApiBearerAuth,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
-import { Roles } from "../../common/decorators/roles.decorator";
 import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
 import { AdminModule, SystemAction } from "../authorization/entities/permission.entity";
 import { ImportHistoryService } from "./import-history.service";
@@ -16,6 +16,7 @@ import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 
 @ApiTags("import-history")
 @ApiBearerAuth()
+@Roles('Admin', 'Manager')
 @Controller("import-history")
 @Roles('Admin', 'Manager')
 export class ImportHistoryController {

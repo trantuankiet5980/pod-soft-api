@@ -8,9 +8,11 @@ import { NestFactory, Reflector } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import helmet from "helmet";
 import session from "express-session";
+import cookieParser from "cookie-parser";
 import passport from "passport";
 import pgSession from "connect-pg-simple";
 import { Client } from "pg";
+import { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module";
 import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
 
@@ -48,13 +50,32 @@ async function ensureSchema(logger: Logger) {
 async function bootstrap() {
   const logger = new Logger("Bootstrap");
 
+  if (process.env.NODE_ENV !== "production") {
+    logger.warn(
+      "[Security] Server is NOT running in production mode (NODE_ENV !== 'production'). " +
+      "Session cookies will not have the Secure flag. Do not use this in a public environment."
+    );
+  }
+
   // Đảm bảo schema DB luôn đúng trước khi nhận request
   await ensureSchema(logger);
 
-  const app = await NestFactory.create(AppModule, { rawBody: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    rawBody: true,
+  });
+  const trustProxyHops = parseInt(process.env.TRUST_PROXY_HOPS || "1", 10);
+  app.set("trust proxy", trustProxyHops);
+
   const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
+
+  if (!allowedOrigins?.length) {
+    logger.warn(
+      "[Security] ALLOWED_ORIGINS is empty — CORS will reject all cross-origin requests. " +
+      "Set ALLOWED_ORIGINS env variable for production.",
+    );
+  }
 
   app.use(
     helmet({
@@ -62,8 +83,10 @@ async function bootstrap() {
     }),
   );
 
+  app.use(cookieParser());
+
   app.enableCors({
-    origin: allowedOrigins?.length ? allowedOrigins : true,
+    origin: allowedOrigins?.length ? allowedOrigins : false,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: [
@@ -76,6 +99,14 @@ async function bootstrap() {
     exposedHeaders: ["Content-Disposition"],
   });
 
+  const sessionSecret = process.env.JWT_SECRET;
+  if (!sessionSecret) {
+    throw new Error(
+      "[Security] JWT_SECRET environment variable is required. " +
+      "Generate one with: node -e \"console.log(require('crypto').randomBytes(64).toString('hex'))\"",
+    );
+  }
+
   const PgSessionStore = pgSession(session);
   app.use(
     session({
@@ -84,7 +115,7 @@ async function bootstrap() {
         tableName: "session",
         createTableIfMissing: true,
       }),
-      secret: process.env.JWT_SECRET || "ops_manager_secret",
+      secret: sessionSecret,
       resave: false,
       saveUninitialized: false,
       rolling: true, // Tự động gia hạn thời gian sống của cookie thêm 7 ngày sau mỗi request
@@ -92,6 +123,7 @@ async function bootstrap() {
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
       },
     })
   );

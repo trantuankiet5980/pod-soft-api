@@ -1,3 +1,4 @@
+import { Roles } from "../../../common/decorators/roles.decorator";
 import { Controller, Get, Post, Delete, Put, Param, Body, ParseIntPipe, HttpCode, HttpStatus, Req, UseInterceptors } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -14,6 +15,7 @@ import { RequireAdminPermission } from '../../../common/decorators/permissions.d
 import { AdminModule, SystemAction, SystemFeature } from '../entities/permission.entity';
 
 @ApiTags('Authorization - Assignment') // added MR-005 fix
+@Roles('Admin', 'Manager')
 @Controller('assign')
 @ApiBearerAuth() // added MR-005 fix
 @RolesDecorator('Admin', 'Manager')

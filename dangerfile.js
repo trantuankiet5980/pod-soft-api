@@ -64,7 +64,7 @@ if (danger.gitlab) {
 // ---------------------------------------------------------------------------
 // RULE 3 — PR size warning (> 1000 lines changed)
 // ---------------------------------------------------------------------------
-const totalChanges = danger.gitlab.mr.changes_count
+const totalChanges = (danger.gitlab && danger.gitlab.mr && danger.gitlab.mr.changes_count)
   ? parseInt(danger.gitlab.mr.changes_count, 10)
   : 0;
 

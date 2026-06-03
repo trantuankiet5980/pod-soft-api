@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Body } from "@nestjs/common";
-import { ApiTags, ApiOperation, ApiCookieAuth } from "@nestjs/swagger";
+import { ApiTags, ApiOperation, ApiCookieAuth, ApiBearerAuth } from "@nestjs/swagger";
 import { AssetsService } from "./assets.service";
 import { CreateAssetCategoryDto } from "./dto/create-category.dto";
 
@@ -8,6 +8,7 @@ import { RequireAdminPermission } from "../../common/decorators/permissions.deco
 import { AdminModule, SystemAction, SystemFeature } from "../authorization/entities/permission.entity";
 
 @ApiTags("Asset Categories")
+@ApiBearerAuth()
 @ApiCookieAuth()
 @Controller("asset-categories")
 export class AssetCategoriesController {

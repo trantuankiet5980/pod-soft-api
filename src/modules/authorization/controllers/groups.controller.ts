@@ -1,3 +1,4 @@
+import { Roles } from "../../../common/decorators/roles.decorator";
 import {
   Controller,
   Get,
@@ -27,7 +28,6 @@ import { UpdateGroupDto } from "../dto/update-group.dto";
 import { GroupResponseDto } from "../dto/group-response.dto";
 import { PaginationDto } from "../../../common/dto/pagination.dto";
 import { PaginatedResponseDto } from "../../../common/dto/paginated-response.dto";
-import { Roles } from "../../../common/decorators/roles.decorator";
 import { RequireAdminPermission } from "../../../common/decorators/permissions.decorator";
 import { AdminModule, SystemAction, SystemFeature } from "../entities/permission.entity";
 import { AuditLog } from "../../../common/decorators/audit-log.decorator";
@@ -37,6 +37,7 @@ import { AuditLogInterceptor } from "../../../common/interceptors/audit-log.inte
 @ApiTags("Groups")
 @ApiBearerAuth()
 @ApiCookieAuth()
+@Roles('Admin', 'Manager')
 @Controller("groups")
 @Roles('Admin', 'Manager')
 @UseInterceptors(AuditLogInterceptor)

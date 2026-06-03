@@ -1,3 +1,4 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseGuards, Req } from "@nestjs/common";
 import { PrintingHousesService } from "./printing-houses.service";
 import { ApiTags, ApiOperation, ApiBearerAuth } from "@nestjs/swagger";
@@ -6,11 +7,11 @@ import { CreatePrintingHouseDto } from "./dto/create-printing-house.dto";
 import { UpdatePrintingHouseDto } from "./dto/update-printing-house.dto";
 import { FilterPrintingHouseDto } from "./dto/filter-printing-house.dto";
 import { CreateDocumentLinkDto } from "./dto/create-document-link.dto";
-import { CreatePerformanceRatingDto } from "./dto/create-performance-rating.dto";
 
 @ApiTags("Printing Houses")
 @ApiBearerAuth()
 @UseGuards(AuthenticatedGuard)
+@Roles('Admin', 'Manager')
 @Controller("printing-houses")
 export class PrintingHousesController {
   constructor(private readonly printingHousesService: PrintingHousesService) {}
@@ -56,17 +57,12 @@ export class PrintingHousesController {
   removeDocument(@Param("docId") docId: string) {
     return this.printingHousesService.removeDocument(+docId);
   }
-
-  @Post(":id/ratings")
-  @ApiOperation({ summary: "Add performance rating" })
-  addRating(@Param("id") id: string, @Body() dto: CreatePerformanceRatingDto, @Req() req: any) {
-    return this.printingHousesService.addRating(+id, dto, req.user?.id);
-  }
 }
 
 @ApiTags("Printing Houses")
 @ApiBearerAuth()
 @UseGuards(AuthenticatedGuard)
+@Roles('Admin', 'Manager')
 @Controller("stats/printing-houses")
 export class PrintingHousesStatsController {
   constructor(private readonly printingHousesService: PrintingHousesService) {}
@@ -75,5 +71,11 @@ export class PrintingHousesStatsController {
   @ApiOperation({ summary: "Get dashboard stats" })
   getStats() {
     return this.printingHousesService.getDashboardStats();
+  }
+
+  @Get("report")
+  @ApiOperation({ summary: "Get report dashboard data" })
+  getReportData() {
+    return this.printingHousesService.getReportData();
   }
 }
