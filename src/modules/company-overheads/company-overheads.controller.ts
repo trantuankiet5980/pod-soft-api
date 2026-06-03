@@ -19,7 +19,7 @@ import {
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { Public } from "../../common/decorators/public.decorator";
+import { Roles } from "../../common/decorators/roles.decorator";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { PaginationDto } from "../../common/dto/pagination.dto";
 import { CompanyOverheadService } from "./company-overhead.service";
@@ -29,7 +29,7 @@ import { CompanyOverhead } from "./entities/company-overhead.entity";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
-@Public()
+@Roles('Admin', 'Manager')
 @Controller("company-overheads")
 @ApiTags("Company Overheads")
 @ApiBearerAuth()

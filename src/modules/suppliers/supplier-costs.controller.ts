@@ -19,7 +19,7 @@ import {
 } from "@nestjs/swagger";
 import { PaginationDto } from "../../common/dto/pagination.dto";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
-import { Public } from "../../common/decorators/public.decorator";
+import { Roles } from "../../common/decorators/roles.decorator";
 import { CreateSupplierSkuCostDto } from "./dto/create-supplier-sku-cost.dto";
 import { UpdateSupplierSkuCostDto } from "./dto/update-supplier-sku-cost.dto";
 import { SupplierSkuCost } from "./entities/supplier-sku-cost.entity";
@@ -27,7 +27,7 @@ import { SupplierCostService } from "./supplier-cost.service";
 
 @ApiTags("supplier-sku-costs")
 @ApiBearerAuth()
-@Public()
+@Roles('Admin', 'Manager')
 @Controller("supplier-sku-costs")
 export class SupplierCostsController {
   constructor(private readonly supplierCostService: SupplierCostService) {}

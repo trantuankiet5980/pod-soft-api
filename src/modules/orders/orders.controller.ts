@@ -1,3 +1,4 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import {
   Body,
   Controller,
@@ -33,6 +34,7 @@ import { OrdersService } from "./orders.service";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
+@Roles('Admin', 'Manager', 'Employee')
 @Controller("orders")
 @ApiTags("Orders")
 @ApiBearerAuth()
@@ -54,7 +56,6 @@ export class OrdersController {
   }
 
   @Get()
-  @Public()
   @ApiOperation({ summary: "Get all orders with filters" })
   @ApiResponse({ status: 200, type: PaginatedResponseDto<OrderResponseDto> })
   async findAll(@Query() filterDto: OrderFilterDto) {
@@ -68,7 +69,6 @@ export class OrdersController {
   }
 
   @Get(":id")
-  @Public()
   @ApiOperation({ summary: "Get order by ID" })
   @ApiResponse({ status: 200, type: OrderResponseDto })
   async findOne(

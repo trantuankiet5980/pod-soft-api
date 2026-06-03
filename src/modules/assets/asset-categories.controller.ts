@@ -1,11 +1,12 @@
 import { Controller, Get, Post, Body } from "@nestjs/common";
-import { ApiTags, ApiOperation, ApiCookieAuth } from "@nestjs/swagger";
+import { ApiTags, ApiOperation, ApiCookieAuth, ApiBearerAuth } from "@nestjs/swagger";
 import { AssetsService } from "./assets.service";
 import { CreateAssetCategoryDto } from "./dto/create-category.dto";
 
 import { Roles } from "../../common/decorators/roles.decorator";
 
 @ApiTags("Asset Categories")
+@ApiBearerAuth()
 @ApiCookieAuth()
 @Controller("asset-categories")
 export class AssetCategoriesController {

@@ -14,7 +14,7 @@ import {
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { Public } from "../../common/decorators/public.decorator";
+import { Roles } from "../../common/decorators/roles.decorator";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { ManualMapPnlItemDto } from "./dto/manual-map-pnl-item.dto";
 import { PnlAuditFilterDto } from "./dto/pnl-audit-filter.dto";
@@ -29,7 +29,7 @@ const SWAGGER_BEARER_AUTH = "bearer";
 
 @ApiTags(PNL_SWAGGER_TAG)
 @ApiBearerAuth(SWAGGER_BEARER_AUTH)
-@Public()
+@Roles('Admin', 'Manager')
 @Controller("pnl")
 export class PnlController {
   constructor(private readonly pnlService: PnlService) {}

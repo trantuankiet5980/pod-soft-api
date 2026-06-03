@@ -1,3 +1,4 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import {
   Controller,
   Get,
@@ -30,6 +31,7 @@ import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
+@Roles('Admin', 'Manager', 'Employee')
 @Controller("cash-flow/transactions")
 @ApiTags("Cash Flow Transactions")
 @ApiBearerAuth()

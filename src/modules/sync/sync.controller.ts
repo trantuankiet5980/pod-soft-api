@@ -12,7 +12,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { IsDateString, IsIn, IsInt, IsOptional } from "class-validator";
-import { Public } from "../../common/decorators/public.decorator";
+import { Roles } from "../../common/decorators/roles.decorator";
 import { SyncService } from "./sync.service";
 
 class ShopifySyncBodyDto {
@@ -46,12 +46,12 @@ class FullReconcileBodyDto {
 
 @ApiBearerAuth() // Swagger bearer auth for protected sync endpoints.
 @ApiTags("sync") // Swagger tag for sync endpoints.
+@Roles('Admin', 'Manager')
 @Controller("sync")
 export class SyncController {
   constructor(private readonly syncService: SyncService) {}
 
   @Post("shopify")
-  @Public()
   @ApiOperation({ summary: "Manually sync Shopify orders into local DB" })
   syncShopify(@Body() body: ShopifySyncBodyDto) {
     return this.syncService.syncShopify(
@@ -60,14 +60,12 @@ export class SyncController {
   }
 
   @Post("teeinblue")
-  @Public()
   @ApiOperation({ summary: "Manually sync Teeinblue orders into local DB" })
   syncTeeinblue() {
     return this.syncService.syncTeeinblue();
   }
 
   @Post("order/:shopifyOrderId")
-  @Public()
   @ApiOperation({
     summary: "Sync one Shopify order and enqueue/match Teeinblue data",
   })
@@ -76,7 +74,6 @@ export class SyncController {
   }
 
   @Post("order/:shopifyOrderId/teeinblue")
-  @Public()
   @ApiOperation({
     summary: "Re-run Teeinblue mapping for one already-synced Shopify order",
   })
@@ -85,7 +82,6 @@ export class SyncController {
   }
 
   @Post("reconcile")
-  @Public()
   @ApiOperation({ summary: "Run reconcile for recent days or a date range" })
   fullReconcile(@Body() body: FullReconcileBodyDto) {
     if (body.startDate || body.endDate) {

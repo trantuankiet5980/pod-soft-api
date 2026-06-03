@@ -1,3 +1,4 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import {
   Controller,
   Get,
@@ -7,11 +8,13 @@ import {
   HttpException,
   HttpStatus,
 } from "@nestjs/common";
-import { ApiTags, ApiOperation, ApiParam, ApiQuery } from "@nestjs/swagger";
+import { ApiTags, ApiOperation, ApiParam, ApiQuery, ApiBearerAuth } from "@nestjs/swagger";
 import { Response } from "express";
 import { TrelloService } from "./trello.service";
 
 @ApiTags("Trello")
+@ApiBearerAuth()
+@Roles('Admin', 'Manager')
 @Controller("trello")
 export class TrelloController {
   constructor(private readonly trelloService: TrelloService) {}

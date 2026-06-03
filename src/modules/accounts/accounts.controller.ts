@@ -1,3 +1,4 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import {
   Controller,
   Get,
@@ -27,6 +28,7 @@ import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 
 @ApiTags("accounts")
 @ApiBearerAuth()
+@Roles('Admin', 'Manager')
 @Controller("accounts")
 export class AccountsController {
   constructor(private readonly accountsService: AccountsService) {}

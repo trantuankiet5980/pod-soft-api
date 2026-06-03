@@ -32,6 +32,7 @@ import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { RequestUser } from "../../common/types/request-user.interface";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
+import { getEffectiveRole, getRoleNames } from "./utils/user-access.util";
 
 @Controller("users")
 @ApiTags("Users") // Swagger tags for user management (MR-005a)
@@ -41,6 +42,14 @@ import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interce
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  private toUserResponse(user: any): UserResponseDto {
+    return plainToInstance(UserResponseDto, {
+      ...user,
+      role: getEffectiveRole(user),
+      roles: getRoleNames(user),
+    });
+  }
+
   @Post()
   @Roles('Admin')
   @ApiOperation({ summary: "Create a new user (Admin only)" })
@@ -48,7 +57,8 @@ export class UsersController {
   @AuditLog("Users & Roles", "Users", "Created user {username}")
   async create(@Body() createUserDto: CreateUserDto): Promise<UserResponseDto> {
     const user = await this.usersService.create(createUserDto);
-    return plainToInstance(UserResponseDto, user);
+    const fullUser = await this.usersService.findOneOrFail(user.id);
+    return this.toUserResponse(fullUser);
   }
 
   @Get()
@@ -61,16 +71,7 @@ export class UsersController {
     const result = await this.usersService.findAll(paginationDto);
     return {
       ...result,
-      data: result.data.map((user) => {
-        const roles = (user.userRoles || [])
-          .map((ur: any) => ur.role?.name)
-          .filter(Boolean);
-        return plainToInstance(UserResponseDto, {
-          ...user,
-          role: user.role,
-          roles: [...new Set(roles)],
-        });
-      }),
+      data: result.data.map((user) => this.toUserResponse(user)),
     };
   }
 
@@ -81,7 +82,7 @@ export class UsersController {
     @Param("id", ParseIntPipe) id: number,
   ): Promise<UserResponseDto> {
     const user = await this.usersService.findOneOrFail(id);
-    return plainToInstance(UserResponseDto, user);
+    return this.toUserResponse(user);
   }
 
   @Patch(":id")
@@ -94,7 +95,7 @@ export class UsersController {
     @Body() updateUserDto: UpdateUserDto,
   ): Promise<UserResponseDto> {
     const user = await this.usersService.update(id, updateUserDto);
-    return plainToInstance(UserResponseDto, user);
+    return this.toUserResponse(user);
   }
 
   @Delete(":id")

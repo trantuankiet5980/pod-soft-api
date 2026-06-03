@@ -31,8 +31,8 @@ export class PermissionsGuard implements CanActivate {
       return true;
     }
 
-    // 2. Fetch all aggregated permissions for the user (Direct roles + Group roles)
-    const userPermissions = await this.usersService.getUserPermissions(user.id);
+    // 2. Fetch all aggregated permissions for the user from Session Payload
+    const userPermissions = user._permissions || [];
 
     // 3. Match against required permissions using Bitwise AND check
     return requiredPermissions.every((req) => {
@@ -41,12 +41,12 @@ export class PermissionsGuard implements CanActivate {
       // Aggregate action bits for this site:module:feature coordinate
       const actionsMask = userPermissions
         .filter(
-          (p) =>
+          (p: any) =>
             p.site === req.site &&
             p.module === req.module &&
             p.feature === reqFeature,
         )
-        .reduce((mask, p) => mask | p.action, 0);
+        .reduce((mask: number, p: any) => mask | p.action, 0);
 
       // Perform the Bitwise AND check
       return (actionsMask & req.action) === req.action;

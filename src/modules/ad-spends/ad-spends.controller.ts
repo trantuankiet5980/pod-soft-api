@@ -19,7 +19,7 @@ import {
 } from "@nestjs/swagger";
 import { PaginationDto } from "../../common/dto/pagination.dto";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
-import { Public } from "../../common/decorators/public.decorator";
+import { Roles } from "../../common/decorators/roles.decorator";
 import { AdSpendService } from "./ad-spend.service";
 import { CreateAdSpendDto } from "./dto/create-ad-spend.dto";
 import { UpdateAdSpendDto } from "./dto/update-ad-spend.dto";
@@ -27,7 +27,7 @@ import { AdSpend } from "./entities/ad-spend.entity";
 
 @ApiTags("ad-spends")
 @ApiBearerAuth()
-@Public()
+@Roles('Admin', 'Manager')
 @Controller("ad-spends")
 export class AdSpendsController {
   constructor(private readonly adSpendService: AdSpendService) {}

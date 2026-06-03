@@ -1,11 +1,11 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import { Controller, Get } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { Public } from "../../common/decorators/public.decorator";
 import { SupplierCostService } from "./supplier-cost.service";
 
 @ApiTags("suppliers")
 @ApiBearerAuth()
-@Public()
+@Roles('Admin', 'Manager')
 @Controller("suppliers")
 export class SuppliersController {
   constructor(private readonly supplierCostService: SupplierCostService) {}

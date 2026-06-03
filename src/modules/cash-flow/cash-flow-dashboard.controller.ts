@@ -1,3 +1,4 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import { Controller, Get, Post } from "@nestjs/common";
 import {
   ApiTags,
@@ -17,6 +18,7 @@ import { CashDistributionResponseDto } from "./dto/response/cash-distribution.re
 
 @ApiTags("cash-flow-dashboard")
 @ApiBearerAuth()
+@Roles('Admin', 'Manager')
 @Controller("cash-flow/dashboard")
 export class CashFlowDashboardController {
   constructor(

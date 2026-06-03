@@ -1,4 +1,4 @@
-import { Module } from "@nestjs/common";
+import { MiddlewareConsumer, Module, NestModule } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { ScheduleModule } from "@nestjs/schedule";
 import { ThrottlerModule } from "@nestjs/throttler";
@@ -25,9 +25,11 @@ import { UsersModule } from "./modules/users/users.module";
 import { TeamsModule } from "./modules/teams/teams.module";
 import { AssetsModule } from "./modules/assets/assets.module";
 import { CronJobsModule } from "./modules/cron-jobs/cron-jobs.module";
+import { DashboardModule } from "./modules/dashboard/dashboard.module";
 import { AuthorizationModule } from "./modules/authorization/authorization.module";
 import { SystemLogsModule } from "./modules/system-logs/system-logs.module";
 import { PrintingHousesModule } from "./modules/printing-houses/printing-houses.module";
+import { CsrfMiddleware } from "./common/middlewares/csrf.middleware";
 
 @Module({
   imports: [
@@ -73,6 +75,7 @@ import { PrintingHousesModule } from "./modules/printing-houses/printing-houses.
     TrelloModule,
     CompanyOverheadsModule,
     AssetsModule,
+    DashboardModule,
     CronJobsModule,
     AuthorizationModule,
     NavItemsModule,
@@ -82,4 +85,8 @@ import { PrintingHousesModule } from "./modules/printing-houses/printing-houses.
   controllers: [],
   providers: [],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(CsrfMiddleware).forRoutes("*");
+  }
+}

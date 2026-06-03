@@ -1,3 +1,4 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import {
   Body,
   Controller,
@@ -24,6 +25,7 @@ import { LayoutConfigService } from "./layout-config.service";
 @ApiTags("layout-config")
 @ApiBearerAuth()
 @ApiCookieAuth()
+@Roles('Admin', 'Manager')
 @Controller("layout-config")
 export class LayoutConfigController {
   constructor(private readonly layoutConfigService: LayoutConfigService) {}

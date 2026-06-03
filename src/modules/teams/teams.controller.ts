@@ -7,11 +7,11 @@ import {
 } from "@nestjs/swagger";
 import { TeamsService } from "./teams.service";
 import { CommandCenterQueryDto } from "./dto/command-center-query.dto";
-import { Public } from "../../common/decorators/public.decorator";
+import { Roles } from "../../common/decorators/roles.decorator";
 
 @ApiTags("teams")
 @ApiBearerAuth()
-@Public()
+@Roles('Admin', 'Manager')
 @Controller("teams")
 export class TeamsController {
   constructor(private readonly teamsService: TeamsService) {}

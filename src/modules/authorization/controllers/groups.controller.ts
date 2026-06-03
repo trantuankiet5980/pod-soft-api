@@ -1,3 +1,4 @@
+import { Roles } from "../../../common/decorators/roles.decorator";
 import {
   Controller,
   Get,
@@ -34,6 +35,7 @@ import { AuditLogInterceptor } from "../../../common/interceptors/audit-log.inte
 @ApiTags("Groups")
 @ApiBearerAuth()
 @ApiCookieAuth()
+@Roles('Admin', 'Manager')
 @Controller("groups")
 @UseInterceptors(AuditLogInterceptor)
 export class GroupsController {

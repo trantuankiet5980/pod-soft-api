@@ -55,7 +55,7 @@ if (danger.gitlab) {
 // ---------------------------------------------------------------------------
 // RULE 3 — PR size warning (> 1000 lines changed)
 // ---------------------------------------------------------------------------
-const totalChanges = danger.gitlab.mr.changes_count
+const totalChanges = (danger.gitlab && danger.gitlab.mr && danger.gitlab.mr.changes_count)
   ? parseInt(danger.gitlab.mr.changes_count, 10)
   : 0;
 
@@ -93,8 +93,12 @@ newSrcFiles.forEach((f) => {
 // ---------------------------------------------------------------------------
 (async () => {
   for (const file of controllerFiles) {
-    const addedLines = await getAddedLines(file);
-    const content = addedLines.join("\n");
+    let fullContent = "";
+    try {
+      fullContent = require("fs").readFileSync(file, "utf8");
+    } catch (e) {
+      // Ignore
+    }
 
     const checks = [
       {
@@ -112,7 +116,7 @@ newSrcFiles.forEach((f) => {
     ];
 
     checks.forEach(({ decorator, ruleId, doc, msg }) => {
-      if (content && !content.includes(decorator)) {
+      if (fullContent && !fullContent.includes(decorator)) {
         warn(
           `**[${ruleId}] Missing \`${decorator}\` in \`${file}\`.**\n\n` +
           `${msg}\n\n` +

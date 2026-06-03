@@ -1,3 +1,4 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import { Controller, Get, Query } from "@nestjs/common";
 import {
   ApiTags,
@@ -13,6 +14,7 @@ import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 
 @ApiTags("import-history")
 @ApiBearerAuth()
+@Roles('Admin', 'Manager')
 @Controller("import-history")
 export class ImportHistoryController {
   constructor(private readonly importHistoryService: ImportHistoryService) {}

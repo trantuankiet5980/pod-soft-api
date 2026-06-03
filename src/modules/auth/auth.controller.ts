@@ -8,12 +8,26 @@ import { plainToInstance } from "class-transformer";
 import { LocalAuthGuard } from "./guards/local-auth.guard";
 import { LoginDto } from "./dto/login.dto";
 import { Request, Response } from "express";
+import { getEffectiveRole, getRoleNames } from "../users/utils/user-access.util";
 
 @ApiTags("auth") // added MR-005 fix - updated 2026-05-29
 @ApiBearerAuth() // added MR-005 fix - updated 2026-05-29
 @Controller("auth")
 export class AuthController {
   constructor(private readonly usersService: UsersService) {}
+
+  private async buildUserResponse(userId: number): Promise<UserResponseDto> {
+    const user = await this.usersService.findOneOrFail(userId);
+    const permissions = await this.usersService.getUserPermissions(userId);
+
+    return plainToInstance(UserResponseDto, {
+      ...user,
+      role: getEffectiveRole(user),
+      roles: getRoleNames(user),
+      permissions,
+    });
+  }
+
   @Public()
   @UseGuards(LocalAuthGuard)
   @Post("login")
@@ -22,7 +36,7 @@ export class AuthController {
   @ApiBody({ type: LoginDto })
   @ApiResponse({ status: 200, description: "Successfully logged in" })
   async login(@Req() req: Request) {
-    const userDto = plainToInstance(UserResponseDto, req.user);
+    const userDto = await this.buildUserResponse((req.user as any).id);
     return { user: userDto };
   }
 
@@ -52,18 +66,6 @@ export class AuthController {
   @ApiOperation({ summary: "Get current user profile" })
   @ApiResponse({ status: 200, type: UserResponseDto })
   async getProfile(@CurrentUser() user: any): Promise<UserResponseDto> {
-    const roles = (user.userRoles || [])
-      .map((ur: any) => ur.role?.name)
-      .filter(Boolean);
-
-    // Fetch effective permissions (union of all roles, including group-inherited roles)
-    const permissions = await this.usersService.getUserPermissions(user.id);
-
-    return plainToInstance(UserResponseDto, {
-      ...user,
-      role: user.role,
-      roles: [...new Set(roles)],
-      permissions,
-    }); 
+    return this.buildUserResponse(user.id);
   }
 }
