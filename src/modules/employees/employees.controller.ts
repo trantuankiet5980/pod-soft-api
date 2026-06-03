@@ -12,6 +12,14 @@ import { AuthenticatedGuard } from '../auth/guards/authenticated.guard';
 export class EmployeesController {
   constructor(private readonly employeesService: EmployeesService) {}
 
+  @Get('attendance/summary')
+  async getAllAttendanceSummary(
+    @Query('month') month: string,
+    @Query('year') year: string,
+  ) {
+    return this.employeesService.getAllAttendanceSummary(Number(month), Number(year));
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string): Promise<Employee> {
     return this.employeesService.findOne(id);
