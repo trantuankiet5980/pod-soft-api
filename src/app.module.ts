@@ -28,6 +28,11 @@ import { CronJobsModule } from "./modules/cron-jobs/cron-jobs.module";
 import { AuthorizationModule } from "./modules/authorization/authorization.module";
 import { SystemLogsModule } from "./modules/system-logs/system-logs.module";
 import { PrintingHousesModule } from "./modules/printing-houses/printing-houses.module";
+import { LeaveTypesModule } from './modules/leave-types/leave-types.module';
+import { ApprovalWorkflowsModule } from './modules/approval-workflows/approval-workflows.module';
+import { ReportsModule } from './modules/reports/reports.module';
+import { FinanceDocumentTypesModule } from './modules/finance-document-types/finance-document-types.module';
+import { FinanceDocumentsModule } from './modules/finance-documents/finance-documents.module';
 
 @Module({
   imports: [
@@ -78,6 +83,11 @@ import { PrintingHousesModule } from "./modules/printing-houses/printing-houses.
     NavItemsModule,
     SystemLogsModule,
     PrintingHousesModule,
+    LeaveTypesModule,
+    ApprovalWorkflowsModule,
+    ReportsModule,
+    FinanceDocumentTypesModule,
+    FinanceDocumentsModule,
   ],
   controllers: [],
   providers: [],
