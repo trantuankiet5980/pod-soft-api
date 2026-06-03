@@ -18,6 +18,9 @@ import {
   ApiBearerAuth,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
+import { Roles } from "../../common/decorators/roles.decorator";
+import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
+import { AdminModule, SystemAction, SystemFeature } from "../authorization/entities/permission.entity";
 import { AccountsService } from "./accounts.service";
 import { CreateAccountDto } from "./dto/create-account.dto";
 import { UpdateAccountDto } from "./dto/update-account.dto";
@@ -28,10 +31,12 @@ import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 @ApiTags("accounts")
 @ApiBearerAuth()
 @Controller("accounts")
+@Roles('Admin', 'Manager')
 export class AccountsController {
   constructor(private readonly accountsService: AccountsService) {}
 
   @Post()
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.CREATE, SystemFeature.DESTINATION_ACCOUNTS)
   @ApiOperation({ summary: "Create a new account" })
   @ApiResponse({ status: 201, type: AccountResponseDto })
   async create(
@@ -42,6 +47,7 @@ export class AccountsController {
   }
 
   @Get()
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.DESTINATION_ACCOUNTS)
   @ApiOperation({ summary: "Get all accounts" })
   @ApiResponse({ status: 200, type: PaginatedResponseDto<AccountResponseDto> })
   async findAll(@Query() paginationDto: PaginationDto) {
@@ -55,6 +61,7 @@ export class AccountsController {
   }
 
   @Get(":id")
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.DESTINATION_ACCOUNTS)
   @ApiOperation({ summary: "Get account by ID" })
   @ApiResponse({ status: 200, type: AccountResponseDto })
   async findOne(
@@ -65,6 +72,7 @@ export class AccountsController {
   }
 
   @Patch(":id")
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.EDIT, SystemFeature.DESTINATION_ACCOUNTS)
   @ApiOperation({ summary: "Update an account" })
   @ApiResponse({ status: 200, type: AccountResponseDto })
   async update(
@@ -76,6 +84,7 @@ export class AccountsController {
   }
 
   @Delete(":id")
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.DELETE, SystemFeature.DESTINATION_ACCOUNTS)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Soft delete an account" })
   @ApiResponse({ status: 204 })

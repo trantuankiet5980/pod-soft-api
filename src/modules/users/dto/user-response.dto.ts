@@ -70,15 +70,15 @@ export class UserResponseDto {
   createdAt: Date;
 
   /**
-   * Computed highest-priority role via User entity getter.
-   * Priority: admin > staff (Employee).
+   * Computed highest-priority role.
+   * Priority: super admin/Admin role > Manager/admin-type role > Employee.
    */
   @Expose()
-  @ApiProperty({ example: "Admin", enum: ["Admin", "Employee"] })
+  @ApiProperty({ example: "Admin", enum: ["Admin", "Manager", "Employee"] })
   role: string;
 
   /**
-   * All role names assigned to this user (from user_roles table).
+   * All role names assigned to this user, including roles inherited from groups.
    * Computed explicitly in the controller.
    * e.g. ["Admin", "Staff"]
    */

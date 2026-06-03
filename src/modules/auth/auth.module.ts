@@ -6,6 +6,7 @@ import { UsersModule } from "../users/users.module";
 import { LocalStrategy } from "./strategies/local.strategy";
 import { SessionSerializer } from "./serializers/session.serializer";
 import { APP_GUARD } from "@nestjs/core";
+import { ThrottlerGuard } from "@nestjs/throttler";
 import { AuthenticatedGuard } from "./guards/authenticated.guard";
 import { RolesGuard } from "./guards/roles.guard";
 import { PermissionsGuard } from "./guards/permissions.guard";
@@ -20,6 +21,10 @@ import { PermissionsGuard } from "./guards/permissions.guard";
     AuthService,
     LocalStrategy,
     SessionSerializer,
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
     {
       provide: APP_GUARD,
       useClass: AuthenticatedGuard,

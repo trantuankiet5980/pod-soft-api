@@ -17,3 +17,27 @@ export interface RequiredPermission {
 export const PERMISSIONS_KEY = "permissions";
 export const RequirePermissions = (...permissions: RequiredPermission[]) =>
   SetMetadata(PERMISSIONS_KEY, permissions);
+
+export const RequireAdminPermission = (
+  module: AdminModule | number,
+  action: SystemAction,
+  feature: SystemFeature = SystemFeature.DEFAULT,
+) =>
+  RequirePermissions({
+    site: SystemSite.ADMIN,
+    module,
+    feature,
+    action,
+  });
+
+export const RequireStaffPermission = (
+  module: StaffModule | number,
+  action: SystemAction,
+  feature: SystemFeature = SystemFeature.DEFAULT,
+) =>
+  RequirePermissions({
+    site: SystemSite.STAFF,
+    module,
+    feature,
+    action,
+  });
