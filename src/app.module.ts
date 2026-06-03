@@ -28,6 +28,8 @@ import { CronJobsModule } from "./modules/cron-jobs/cron-jobs.module";
 import { AuthorizationModule } from "./modules/authorization/authorization.module";
 import { SystemLogsModule } from "./modules/system-logs/system-logs.module";
 import { PrintingHousesModule } from "./modules/printing-houses/printing-houses.module";
+import { EmployeesModule } from "./modules/employees/employees.module";
+import { ContractsModule } from "./modules/contracts/contracts.module";
 import { LeaveTypesModule } from './modules/leave-types/leave-types.module';
 import { ApprovalWorkflowsModule } from './modules/approval-workflows/approval-workflows.module';
 import { ReportsModule } from './modules/reports/reports.module';
@@ -83,6 +85,8 @@ import { FinanceDocumentsModule } from './modules/finance-documents/finance-docu
     NavItemsModule,
     SystemLogsModule,
     PrintingHousesModule,
+    EmployeesModule,
+    ContractsModule,
     LeaveTypesModule,
     ApprovalWorkflowsModule,
     ReportsModule,
