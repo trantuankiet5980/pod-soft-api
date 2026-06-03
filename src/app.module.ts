@@ -30,6 +30,11 @@ import { SystemLogsModule } from "./modules/system-logs/system-logs.module";
 import { PrintingHousesModule } from "./modules/printing-houses/printing-houses.module";
 import { EmployeesModule } from "./modules/employees/employees.module";
 import { ContractsModule } from "./modules/contracts/contracts.module";
+import { LeaveTypesModule } from './modules/leave-types/leave-types.module';
+import { ApprovalWorkflowsModule } from './modules/approval-workflows/approval-workflows.module';
+import { ReportsModule } from './modules/reports/reports.module';
+import { FinanceDocumentTypesModule } from './modules/finance-document-types/finance-document-types.module';
+import { FinanceDocumentsModule } from './modules/finance-documents/finance-documents.module';
 
 @Module({
   imports: [
@@ -82,6 +87,11 @@ import { ContractsModule } from "./modules/contracts/contracts.module";
     PrintingHousesModule,
     EmployeesModule,
     ContractsModule,
+    LeaveTypesModule,
+    ApprovalWorkflowsModule,
+    ReportsModule,
+    FinanceDocumentTypesModule,
+    FinanceDocumentsModule,
   ],
   controllers: [],
   providers: [],
