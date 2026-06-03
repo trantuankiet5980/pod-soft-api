@@ -20,6 +20,9 @@ import {
   ApiBearerAuth,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
+import { Roles } from "../../common/decorators/roles.decorator";
+import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
+import { AdminModule, SystemAction } from "../authorization/entities/permission.entity";
 import { CashFlowService } from "./cash-flow.service";
 import { CreateCashFlowTransactionDto } from "./dto/request/create-cash-flow-transaction.dto";
 import { UpdateCashFlowTransactionDto } from "./dto/request/update-cash-flow-transaction.dto";
@@ -33,11 +36,13 @@ import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interce
 @Controller("cash-flow/transactions")
 @ApiTags("Cash Flow Transactions")
 @ApiBearerAuth()
+@Roles('Admin', 'Manager', 'Employee')
 @UseInterceptors(AuditLogInterceptor)
 export class CashFlowTransactionsController {
   constructor(private readonly cashFlowService: CashFlowService) {}
 
   @Post()
+  @RequireAdminPermission(AdminModule.CASH_FLOW, SystemAction.CREATE)
   @ApiOperation({ summary: "Create a new cash flow record" })
   @ApiResponse({ status: 201, type: CashFlowTransactionResponseDto })
   @AuditLog("Finance & PnL", "Cash Flow Transactions", "Created cash flow transaction")
@@ -51,6 +56,7 @@ export class CashFlowTransactionsController {
   }
 
   @Get()
+  @RequireAdminPermission(AdminModule.CASH_FLOW, SystemAction.VIEW)
   @ApiOperation({ summary: "Get all cash flow records with filters" })
   @ApiResponse({
     status: 200,
@@ -67,6 +73,7 @@ export class CashFlowTransactionsController {
   }
 
   @Get(":id")
+  @RequireAdminPermission(AdminModule.CASH_FLOW, SystemAction.VIEW)
   @ApiOperation({ summary: "Get cash flow by ID" })
   @ApiResponse({ status: 200, type: CashFlowTransactionResponseDto })
   async findOne(
@@ -77,6 +84,7 @@ export class CashFlowTransactionsController {
   }
 
   @Patch(":id")
+  @RequireAdminPermission(AdminModule.CASH_FLOW, SystemAction.EDIT)
   @ApiOperation({ summary: "Update a cash flow record" })
   @ApiResponse({ status: 200, type: CashFlowTransactionResponseDto })
   @AuditLog("Finance & PnL", "Cash Flow Transactions", "Updated cash flow transaction")
@@ -91,6 +99,7 @@ export class CashFlowTransactionsController {
   }
 
   @Patch(":id/status")
+  @RequireAdminPermission(AdminModule.CASH_FLOW, SystemAction.EDIT)
   @ApiOperation({ summary: "Update cash flow status" })
   @ApiResponse({ status: 200, type: CashFlowTransactionResponseDto })
   @AuditLog("Finance & PnL", "Cash Flow Transactions", "Updated cash flow transaction status")
@@ -105,6 +114,7 @@ export class CashFlowTransactionsController {
   }
 
   @Delete(":id")
+  @RequireAdminPermission(AdminModule.CASH_FLOW, SystemAction.DELETE)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Soft delete a cash flow record" })
   @ApiResponse({ status: 204 })

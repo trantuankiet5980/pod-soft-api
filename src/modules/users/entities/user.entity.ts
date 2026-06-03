@@ -15,6 +15,7 @@ import { UserNavPreference } from "./user-nav-preference.entity";
 import { Group } from "../../authorization/entities/group.entity";
 import { UserRole as UserRoleEntity } from "../../authorization/entities/user-role.entity";
 import { Department } from "./department.entity";
+import { getEffectiveRole } from "../utils/user-access.util";
 
 
 
@@ -106,16 +107,6 @@ export class User {
    * Priority: admin > staff/employee.
    */
   get role(): string {
-    if (this.isSuperAdmin) return 'Admin';
-
-    // Check direct roles
-    if (this.userRoles?.some(ur => ur.role?.type === 'admin')) return 'Admin';
-
-    // Check group roles
-    if (this.groups?.some(g =>
-      (g as any).groupRoles?.some((gr: any) => gr.role?.type === 'admin')
-    )) return 'Admin';
-
-    return 'Employee';
+    return getEffectiveRole(this);
   }
 }

@@ -5,6 +5,9 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from "@nestjs/swagger";
+import { Roles } from "../../common/decorators/roles.decorator";
+import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
+import { AdminModule, SystemAction } from "../authorization/entities/permission.entity";
 import { CashFlowDashboardService } from "./cash-flow-dashboard.service";
 import { CashFlowSummaryService } from "./cash-flow-summary.service";
 import { DashboardSummaryResponseDto } from "./dto/response/dashboard-summary.response.dto";
@@ -18,6 +21,7 @@ import { CashDistributionResponseDto } from "./dto/response/cash-distribution.re
 @ApiTags("cash-flow-dashboard")
 @ApiBearerAuth()
 @Controller("cash-flow/dashboard")
+@Roles('Admin', 'Manager')
 export class CashFlowDashboardController {
   constructor(
     private readonly dashboardService: CashFlowDashboardService,
@@ -25,6 +29,7 @@ export class CashFlowDashboardController {
   ) {}
 
   @Post("summary/trigger")
+  @RequireAdminPermission(AdminModule.CASH_FLOW, SystemAction.EDIT)
   @ApiOperation({
     summary: "Manually trigger the daily cash summary calculation",
   })
@@ -34,6 +39,7 @@ export class CashFlowDashboardController {
   }
 
   @Get("summary")
+  @RequireAdminPermission(AdminModule.CASH_FLOW, SystemAction.VIEW)
   @ApiOperation({ summary: "Get 6 KPI cards for dashboard" })
   @ApiResponse({ status: 200, type: DashboardSummaryResponseDto })
   async getSummary(): Promise<DashboardSummaryResponseDto> {
@@ -41,6 +47,7 @@ export class CashFlowDashboardController {
   }
 
   @Get("shopify-pipeline")
+  @RequireAdminPermission(AdminModule.CASH_FLOW, SystemAction.VIEW)
   @ApiOperation({ summary: "Get Shopify cash flow pipeline" })
   @ApiResponse({ status: 200, type: ShopifyPipelineResponseDto })
   async getShopifyPipeline(): Promise<ShopifyPipelineResponseDto> {
@@ -48,6 +55,7 @@ export class CashFlowDashboardController {
   }
 
   @Get("marketplace-pipeline")
+  @RequireAdminPermission(AdminModule.CASH_FLOW, SystemAction.VIEW)
   @ApiOperation({ summary: "Get Marketplace pipeline (Amazon, Etsy, TikTok)" })
   @ApiResponse({ status: 200, type: [MarketplacePipelineItemDto] })
   async getMarketplacePipeline(): Promise<MarketplacePipelineItemDto[]> {
@@ -55,6 +63,7 @@ export class CashFlowDashboardController {
   }
 
   @Get("on-hold-stats")
+  @RequireAdminPermission(AdminModule.CASH_FLOW, SystemAction.VIEW)
   @ApiOperation({ summary: "Get On-hold statistics and breakdown" })
   @ApiResponse({ status: 200, type: OnHoldStatsResponseDto })
   async getOnHoldStats(): Promise<OnHoldStatsResponseDto> {
@@ -62,6 +71,7 @@ export class CashFlowDashboardController {
   }
 
   @Get("payout-forecast")
+  @RequireAdminPermission(AdminModule.CASH_FLOW, SystemAction.VIEW)
   @ApiOperation({ summary: "Get 7-day payout forecast and accuracy" })
   @ApiResponse({ status: 200, type: PayoutForecastResponseDto })
   async getPayoutForecast(): Promise<PayoutForecastResponseDto> {
@@ -69,6 +79,7 @@ export class CashFlowDashboardController {
   }
 
   @Get("money-status")
+  @RequireAdminPermission(AdminModule.CASH_FLOW, SystemAction.VIEW)
   @ApiOperation({ summary: "Get money status bar chart by platform" })
   @ApiResponse({ status: 200, type: [MoneyStatusByPlatformDto] })
   async getMoneyStatus(): Promise<MoneyStatusByPlatformDto[]> {
@@ -76,6 +87,7 @@ export class CashFlowDashboardController {
   }
 
   @Get("cash-distribution")
+  @RequireAdminPermission(AdminModule.CASH_FLOW, SystemAction.VIEW)
   @ApiOperation({ summary: "Get cash distribution donut chart" })
   @ApiResponse({ status: 200, type: CashDistributionResponseDto })
   async getCashDistribution(): Promise<CashDistributionResponseDto> {

@@ -14,8 +14,10 @@ import {
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { Public } from "../../common/decorators/public.decorator";
+import { Roles } from "../../common/decorators/roles.decorator";
+import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
+import { AdminModule, SystemAction } from "../authorization/entities/permission.entity";
 import { ManualMapPnlItemDto } from "./dto/manual-map-pnl-item.dto";
 import { PnlAuditFilterDto } from "./dto/pnl-audit-filter.dto";
 import { PnlAuditOrderResponseDto } from "./dto/pnl-audit-response.dto";
@@ -29,12 +31,13 @@ const SWAGGER_BEARER_AUTH = "bearer";
 
 @ApiTags(PNL_SWAGGER_TAG)
 @ApiBearerAuth(SWAGGER_BEARER_AUTH)
-@Public()
+@Roles('Admin', 'Manager')
 @Controller("pnl")
 export class PnlController {
   constructor(private readonly pnlService: PnlService) {}
 
   @Get("audit")
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.VIEW)
   @ApiOperation({ summary: "Audit P&L mapping state from local database" })
   @ApiResponse({
     status: 200,
@@ -45,6 +48,7 @@ export class PnlController {
   }
 
   @Get("audit/:id")
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.VIEW)
   @ApiOperation({ summary: "Get P&L mapping audit for one order" })
   @ApiResponse({ status: 200, type: PnlAuditOrderResponseDto })
   async findAuditOrder(
@@ -54,6 +58,7 @@ export class PnlController {
   }
 
   @Post("audit/:id/recalculate")
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.EDIT)
   @ApiOperation({
     summary: "Recalculate P&L for one order and return audit state",
   })
@@ -65,6 +70,7 @@ export class PnlController {
   }
 
   @Patch("audit/items/:orderItemId/manual-map")
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.EDIT)
   @ApiOperation({
     summary:
       "Manually map supplier SKU/cost for an order item and recalculate P&L",
@@ -78,6 +84,7 @@ export class PnlController {
   }
 
   @Get("orders")
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.VIEW)
   @ApiOperation({ summary: "Get P&L orders from local database" })
   @ApiResponse({ status: 200, type: PaginatedResponseDto<PnlOrderResponseDto> })
   async findOrders(@Query() filter: PnlOrderFilterDto) {
@@ -85,6 +92,7 @@ export class PnlController {
   }
 
   @Get("summary")
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.VIEW)
   @ApiOperation({ summary: "Get aggregated P&L summary from local database" })
   @ApiResponse({ status: 200, type: PnlSummaryResponseDto })
   async findSummary(
@@ -94,6 +102,7 @@ export class PnlController {
   }
 
   @Get("orders/:id")
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.VIEW)
   @ApiOperation({ summary: "Get P&L detail for one local order" })
   @ApiResponse({ status: 200, type: PnlOrderResponseDto })
   async findOrder(
