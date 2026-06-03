@@ -48,6 +48,22 @@ export class EmployeesService {
     return employee.id;
   }
 
+  async getAllAttendanceSummary(month: number, year: number): Promise<AttendanceRecord[]> {
+    const endDate = new Date(year, month, 0); // Last day of the month
+    
+    // Convert to YYYY-MM-DD string for comparison
+    const startStr = `${year}-${String(month).padStart(2, '0')}-01`;
+    const endStr = `${year}-${String(month).padStart(2, '0')}-${String(endDate.getDate()).padStart(2, '0')}`;
+
+    return this.attendanceRepository
+      .createQueryBuilder('attendance')
+      .leftJoinAndSelect('attendance.employee', 'employee')
+      .where('attendance.date >= :startDate', { startDate: startStr })
+      .andWhere('attendance.date <= :endDate', { endDate: endStr })
+      .andWhere('attendance.isDeleted = false')
+      .getMany();
+  }
+
   async getAttendance(identifier: string, month: number, year: number): Promise<AttendanceRecord[]> {
     const employeeId = await this.resolveEmployeeId(identifier);
     const endDate = new Date(year, month, 0); // Last day of the month
