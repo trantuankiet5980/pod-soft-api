@@ -17,19 +17,49 @@ describe("RbacManagementService", () => {
     );
   }
 
-  it("validates resolver mode values", async () => {
+  it("rejects non-dynamic resolver mode values", async () => {
     const service = createService();
 
     await expect(
-      service.setResolverMode("bad" as any, "test reason"),
+      service.setResolverMode("dual", "test reason"),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it("returns current resolver mode", async () => {
+  it("returns dynamic as the operational resolver mode", async () => {
+    const service = createService();
+
+    await expect(service.getResolverMode()).resolves.toEqual({ mode: "dynamic" });
+  });
+
+  it("persists dynamic resolver mode changes with audit metadata", async () => {
+    const systemConfigService = {
+      get: jest.fn().mockResolvedValue("legacy"),
+      set: jest.fn().mockResolvedValue(undefined),
+    };
+    const rbacAuditService = {
+      write: jest.fn().mockResolvedValue(undefined),
+    };
     const service = createService({
-      systemConfigService: { get: jest.fn().mockResolvedValue("dual") },
+      systemConfigService,
+      rbacAuditService,
     });
 
-    await expect(service.getResolverMode()).resolves.toEqual({ mode: "dual" });
+    await expect(
+      service.setResolverMode("dynamic", "cut over to dynamic", { userId: 1 }),
+    ).resolves.toEqual({ mode: "dynamic" });
+    expect(systemConfigService.set).toHaveBeenCalledWith(
+      "rbac_resolver_mode",
+      "dynamic",
+      "RBAC resolver mode; dynamic is the primary production mode",
+    );
+    expect(rbacAuditService.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "set_resolver_mode",
+        oldValue: { mode: "legacy" },
+        newValue: { mode: "dynamic" },
+        reason: "cut over to dynamic",
+        userId: 1,
+      }),
+    );
   });
 });

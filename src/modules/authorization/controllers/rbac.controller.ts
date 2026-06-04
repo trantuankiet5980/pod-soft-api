@@ -26,7 +26,6 @@ import {
   RbacManagementService,
   RoleMatrixEntry,
 } from "../services/rbac-management.service";
-import { RbacResolverMode } from "../services/permission-resolver.service";
 
 @ApiTags("RBAC")
 @ApiBearerAuth()
@@ -116,7 +115,7 @@ export class RbacController {
   @RequireAdminPermission(AdminModule.SETTING, SystemAction.EDIT, SystemFeature.ROLES)
   @ApiOperation({ summary: "Set RBAC resolver mode; reason is required" })
   setResolverMode(
-    @Body("mode") mode: RbacResolverMode,
+    @Body("mode") mode: string,
     @Body("reason") reason: string,
     @Req() req: any,
   ) {

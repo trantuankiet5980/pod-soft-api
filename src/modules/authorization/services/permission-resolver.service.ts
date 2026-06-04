@@ -50,11 +50,13 @@ export class PermissionResolverService {
   ) {}
 
   async getMode(): Promise<RbacResolverMode> {
-    const value = await this.systemConfigService.get("rbac_resolver_mode", "legacy");
-    if (value === "dual" || value === "dynamic") {
-      return value;
+    const value = await this.systemConfigService.get("rbac_resolver_mode", "dynamic");
+    if (value !== "dynamic") {
+      this.logger.warn(
+        `RBAC resolver mode "${value}" is deprecated; dynamic mode is enforced`,
+      );
     }
-    return "legacy";
+    return "dynamic";
   }
 
   async canActivate(

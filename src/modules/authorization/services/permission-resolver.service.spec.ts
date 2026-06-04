@@ -17,35 +17,56 @@ describe("PermissionResolverService", () => {
     },
   ];
 
-  it("uses legacy permissions when resolver mode is legacy", async () => {
+  it("enforces dynamic permissions even when stored mode is legacy", async () => {
+    const loggerWarnSpy = jest.spyOn(Logger.prototype, "warn").mockImplementation();
+    const rolePermissionRepo = {
+      query: jest.fn().mockResolvedValue([
+        {
+          site: SystemSite.ADMIN,
+          moduleKey: "orders",
+          featureKey: "default",
+          actionBit: SystemAction.EDIT,
+        },
+      ]),
+    };
+    const mismatchRepo = {
+      create: jest.fn().mockImplementation((value) => value),
+      save: jest.fn().mockResolvedValue({}),
+    };
     const service = new PermissionResolverService(
       { get: jest.fn().mockResolvedValue("legacy") } as any,
-      {} as any,
-      {} as any,
+      rolePermissionRepo as any,
+      mismatchRepo as any,
     );
 
     await expect(
       service.canActivate(
         {
           id: 1,
-          _permissions: [
-            {
-              site: SystemSite.ADMIN,
-              module: AdminModule.ORDER_MANAGEMENT,
-              feature: SystemFeature.DEFAULT,
-              action: SystemAction.EDIT,
-            },
-          ],
+          _permissions: [],
         },
         required,
       ),
     ).resolves.toBe(true);
+    expect(mismatchRepo.save).toHaveBeenCalled();
+    loggerWarnSpy.mockRestore();
   });
 
-  it("denies legacy checks when action bit is missing", async () => {
+  it("denies when dynamic action bit is missing", async () => {
+    const loggerWarnSpy = jest.spyOn(Logger.prototype, "warn").mockImplementation();
+    const rolePermissionRepo = {
+      query: jest.fn().mockResolvedValue([
+        {
+          site: SystemSite.ADMIN,
+          moduleKey: "orders",
+          featureKey: "default",
+          actionBit: SystemAction.VIEW,
+        },
+      ]),
+    };
     const service = new PermissionResolverService(
       { get: jest.fn().mockResolvedValue("legacy") } as any,
-      {} as any,
+      rolePermissionRepo as any,
       {} as any,
     );
 
@@ -65,10 +86,12 @@ describe("PermissionResolverService", () => {
         required,
       ),
     ).resolves.toBe(false);
+    loggerWarnSpy.mockRestore();
   });
 
-  it("returns legacy result in dual mode while recording mismatch", async () => {
+  it("returns dynamic result while recording mismatch", async () => {
     const loggerSpy = jest.spyOn(Logger.prototype, "error").mockImplementation();
+    const loggerWarnSpy = jest.spyOn(Logger.prototype, "warn").mockImplementation();
     const rolePermissionRepo = {
       query: jest.fn().mockResolvedValue([
         {
@@ -104,9 +127,10 @@ describe("PermissionResolverService", () => {
         },
         required,
       ),
-    ).resolves.toBe(true);
+    ).resolves.toBe(false);
     expect(mismatchRepo.save).toHaveBeenCalled();
     loggerSpy.mockRestore();
+    loggerWarnSpy.mockRestore();
   });
 
   it("checks dynamic-key permissions directly for new modules", async () => {

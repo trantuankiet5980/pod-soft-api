@@ -17,7 +17,6 @@ import { RbacModule } from "../entities/rbac-module.entity";
 import { RbacRolePermission } from "../entities/rbac-role-permission.entity";
 import { Group } from "../entities/group.entity";
 import { Role } from "../entities/role.entity";
-import { RbacResolverMode } from "./permission-resolver.service";
 import { RbacAuditService } from "./rbac-audit.service";
 import { SystemConfigService } from "./system-config.service";
 
@@ -431,24 +430,24 @@ export class RbacManagementService {
 
   async getResolverMode() {
     return {
-      mode: await this.systemConfigService.get("rbac_resolver_mode", "legacy"),
+      mode: "dynamic",
     };
   }
 
   async setResolverMode(
-    mode: RbacResolverMode,
+    mode: string,
     reason: string,
     auditMeta: RequestAuditMeta = {},
   ) {
-    if (!["legacy", "dual", "dynamic"].includes(mode)) {
-      throw new BadRequestException("mode must be legacy, dual, or dynamic");
+    if (mode !== "dynamic") {
+      throw new BadRequestException("dynamic RBAC is the only supported resolver mode");
     }
 
-    const oldValue = await this.systemConfigService.get("rbac_resolver_mode", "legacy");
+    const oldValue = await this.systemConfigService.get("rbac_resolver_mode", "dynamic");
     await this.systemConfigService.set(
       "rbac_resolver_mode",
       mode,
-      "RBAC resolver mode: legacy, dual, or dynamic",
+      "RBAC resolver mode; dynamic is the primary production mode",
     );
 
     await this.rbacAuditService.write({

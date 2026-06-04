@@ -12,18 +12,18 @@ describe("RbacController", () => {
 
   it("passes audit request metadata when changing resolver mode", async () => {
     const service = {
-      setResolverMode: jest.fn().mockResolvedValue({ mode: "dual" }),
+      setResolverMode: jest.fn().mockResolvedValue({ mode: "dynamic" }),
     };
     const controller = new RbacController(service as any);
 
-    await controller.setResolverMode("dual", "test", {
+    await controller.setResolverMode("dynamic", "test", {
       user: { id: 1 },
       headers: { "user-agent": "jest" },
       ip: "127.0.0.1",
     });
 
     expect(service.setResolverMode).toHaveBeenCalledWith(
-      "dual",
+      "dynamic",
       "test",
       expect.objectContaining({ userId: 1 }),
     );
