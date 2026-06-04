@@ -11,8 +11,6 @@ import { CreateWalletDepositDto } from "./dto/create-wallet-deposit.dto";
 import { UpdateWalletDepositDto } from "./dto/update-wallet-deposit.dto";
 import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
 import { AdminModule, SystemAction } from "../authorization/entities/permission.entity";
-import { CreateWalletDepositDto } from "./dto/create-wallet-deposit.dto";
-import { UpdateWalletDepositDto } from "./dto/update-wallet-deposit.dto";
 
 @ApiTags("Printing Houses")
 @ApiBearerAuth()
