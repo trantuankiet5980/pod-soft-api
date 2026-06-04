@@ -73,6 +73,13 @@ export class RbacController {
     return this.rbacManagementService.previewUserPermissions(id);
   }
 
+  @Get("groups/:id/preview")
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.GROUPS)
+  @ApiOperation({ summary: "Preview effective dynamic permissions for a group" })
+  previewGroupPermissions(@Param("id", ParseIntPipe) id: number) {
+    return this.rbacManagementService.previewGroupPermissions(id);
+  }
+
   @Get("navigation/validate")
   @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.NAVIGATION_MENU)
   @ApiOperation({ summary: "Validate navigation items against RBAC metadata" })

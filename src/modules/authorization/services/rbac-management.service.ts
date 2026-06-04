@@ -15,6 +15,7 @@ import { RbacFeatureAction } from "../entities/rbac-feature-action.entity";
 import { RbacFeature } from "../entities/rbac-feature.entity";
 import { RbacModule } from "../entities/rbac-module.entity";
 import { RbacRolePermission } from "../entities/rbac-role-permission.entity";
+import { Group } from "../entities/group.entity";
 import { Role } from "../entities/role.entity";
 import { RbacResolverMode } from "./permission-resolver.service";
 import { RbacAuditService } from "./rbac-audit.service";
@@ -45,6 +46,8 @@ export class RbacManagementService {
     private readonly featureActionRepository: Repository<RbacFeatureAction>,
     @InjectRepository(RbacRolePermission)
     private readonly rolePermissionRepository: Repository<RbacRolePermission>,
+    @InjectRepository(Group)
+    private readonly groupRepository: Repository<Group>,
     @InjectRepository(Role)
     private readonly roleRepository: Repository<Role>,
     @InjectRepository(NavItem)
@@ -243,24 +246,42 @@ export class RbacManagementService {
       [userId],
     );
 
-    const actions = await this.actionRepository.find({ order: { bitValue: "ASC" } });
-
     return {
       userId,
-      permissions: rows.map((row: any) => {
-        const actionBit = Number(row.actionBit);
-        return {
-          site: Number(row.site),
-          moduleKey: row.moduleKey,
-          moduleLabel: row.moduleLabel,
-          featureKey: row.featureKey,
-          featureLabel: row.featureLabel,
-          actionBit,
-          actions: actions
-            .filter((action) => (actionBit & action.bitValue) === action.bitValue)
-            .map((action) => action.key),
-        };
-      }),
+      permissions: await this.mapPermissionPreviewRows(rows),
+    };
+  }
+
+  async previewGroupPermissions(groupId: number) {
+    const group = await this.groupRepository.findOne({ where: { id: groupId } });
+    if (!group) {
+      throw new NotFoundException(`Group #${groupId} not found`);
+    }
+
+    const rows = await this.rolePermissionRepository.query(
+      `
+        SELECT
+          m.site AS "site",
+          m.key AS "moduleKey",
+          m.label AS "moduleLabel",
+          f.key AS "featureKey",
+          f.label AS "featureLabel",
+          COALESCE(BIT_OR(rp.action_bit), 0)::int AS "actionBit"
+        FROM "rbac_role_permissions" rp
+        INNER JOIN "rbac_modules" m ON m.id = rp.module_id
+        INNER JOIN "rbac_features" f ON f.id = rp.feature_id
+        INNER JOIN "group_roles" gr
+          ON gr.role_id = rp.role_id AND gr.group_id = $1
+        GROUP BY m.site, m.key, m.label, f.key, f.label
+        ORDER BY m.site ASC, m.key ASC, f.key ASC
+      `,
+      [groupId],
+    );
+
+    return {
+      groupId,
+      group,
+      permissions: await this.mapPermissionPreviewRows(rows),
     };
   }
 
@@ -531,5 +552,24 @@ export class RbacManagementService {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "");
+  }
+
+  private async mapPermissionPreviewRows(rows: any[]) {
+    const actions = await this.actionRepository.find({ order: { bitValue: "ASC" } });
+
+    return rows.map((row: any) => {
+      const actionBit = Number(row.actionBit);
+      return {
+        site: Number(row.site),
+        moduleKey: row.moduleKey,
+        moduleLabel: row.moduleLabel,
+        featureKey: row.featureKey,
+        featureLabel: row.featureLabel,
+        actionBit,
+        actions: actions
+          .filter((action) => (actionBit & action.bitValue) === action.bitValue)
+          .map((action) => action.key),
+      };
+    });
   }
 }

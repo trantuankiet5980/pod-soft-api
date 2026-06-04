@@ -28,4 +28,17 @@ describe("RbacController", () => {
       expect.objectContaining({ userId: 1 }),
     );
   });
+
+  it("delegates group permission preview to service", async () => {
+    const service = {
+      previewGroupPermissions: jest.fn().mockResolvedValue({ groupId: 7, permissions: [] }),
+    };
+    const controller = new RbacController(service as any);
+
+    await expect(controller.previewGroupPermissions(7)).resolves.toEqual({
+      groupId: 7,
+      permissions: [],
+    });
+    expect(service.previewGroupPermissions).toHaveBeenCalledWith(7);
+  });
 });

@@ -9,6 +9,7 @@ describe("RbacManagementService", () => {
       overrides.featureRepository ?? ({} as any),
       overrides.featureActionRepository ?? ({} as any),
       overrides.rolePermissionRepository ?? ({} as any),
+      overrides.groupRepository ?? ({} as any),
       overrides.roleRepository ?? ({} as any),
       overrides.navItemRepository ?? ({} as any),
       overrides.systemConfigService ?? ({} as any),
