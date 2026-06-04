@@ -7,6 +7,8 @@ import { CreatePrintingHouseDto } from "./dto/create-printing-house.dto";
 import { UpdatePrintingHouseDto } from "./dto/update-printing-house.dto";
 import { FilterPrintingHouseDto } from "./dto/filter-printing-house.dto";
 import { CreateDocumentLinkDto } from "./dto/create-document-link.dto";
+import { CreateWalletDepositDto } from "./dto/create-wallet-deposit.dto";
+import { UpdateWalletDepositDto } from "./dto/update-wallet-deposit.dto";
 import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
 import { AdminModule, SystemAction } from "../authorization/entities/permission.entity";
 import { CreateWalletDepositDto } from "./dto/create-wallet-deposit.dto";
