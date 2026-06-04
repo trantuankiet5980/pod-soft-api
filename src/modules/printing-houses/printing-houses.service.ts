@@ -167,7 +167,8 @@ export class PrintingHousesService {
   }
 
   async update(id: number, dto: UpdatePrintingHouseDto, userId: number) {
-    const item = await this.printingHouseRepo.findOne({ where: { id, isDeleted: false } });
+    try {
+      const item = await this.printingHouseRepo.findOne({ where: { id, isDeleted: false } });
     if (!item) throw new NotFoundException("Printing house not found");
 
     if (dto.contacts) {
@@ -176,9 +177,15 @@ export class PrintingHousesService {
     if (dto.contactPersons) {
       await this.contactPersonRepo.delete({ printingHouseId: id });
     }
+    if (dto.documents) {
+      await this.documentLinkRepo.delete({ printingHouseId: id });
+    }
 
-    const merged = this.printingHouseRepo.merge(item, { ...dto, updatedById: userId });
-    return this.printingHouseRepo.save(merged);
+      const merged = this.printingHouseRepo.merge(item, { ...dto, updatedById: userId });
+      return await this.printingHouseRepo.save(merged);
+    } catch (error) {
+      throw error;
+    }
   }
 
   async remove(id: number) {

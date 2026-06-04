@@ -6,6 +6,7 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
+  DeleteDateColumn,
 } from "typeorm";
 import { User } from "../../users/entities/user.entity";
 import { PrintingHouse } from "./printing-house.entity";
@@ -53,4 +54,10 @@ export class WalletDeposit {
 
   @UpdateDateColumn({ name: "updated_at", nullable: true })
   updatedAt: Date;
+
+  @Column({ name: "is_deleted", default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: "deleted_at" })
+  deletedAt: Date;
 }
