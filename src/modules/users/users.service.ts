@@ -70,6 +70,9 @@ export class UsersService {
     const [users, total] = await query
       .leftJoinAndSelect("user.userRoles", "userRoles")
       .leftJoinAndSelect("userRoles.role", "role")
+      .leftJoinAndSelect("user.groups", "groups")
+      .leftJoinAndSelect("groups.groupRoles", "groupRoles")
+      .leftJoinAndSelect("groupRoles.role", "groupRole")
       .leftJoinAndSelect("user.departmentObj", "departmentObj")
       .skip((page - 1) * limit)
       .take(limit)

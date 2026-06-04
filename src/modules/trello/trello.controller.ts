@@ -9,26 +9,33 @@ import {
 } from "@nestjs/common";
 import { ApiTags, ApiOperation, ApiParam, ApiQuery } from "@nestjs/swagger";
 import { Response } from "express";
+import { Roles } from "../../common/decorators/roles.decorator";
+import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
+import { AdminModule, SystemAction, SystemFeature } from "../authorization/entities/permission.entity";
 import { TrelloService } from "./trello.service";
 
 @ApiTags("Trello")
 @Controller("trello")
+@Roles('Admin', 'Manager')
 export class TrelloController {
   constructor(private readonly trelloService: TrelloService) {}
 
   @Get("workspaces")
+  @RequireAdminPermission(AdminModule.OPERATION_CENTER, SystemAction.VIEW, SystemFeature.TRELLO)
   @ApiOperation({ summary: "Get all Trello workspaces" })
   async getWorkspaces() {
     return this.trelloService.fetchWorkspaces();
   }
 
   @Get("boards")
+  @RequireAdminPermission(AdminModule.OPERATION_CENTER, SystemAction.VIEW, SystemFeature.TRELLO)
   @ApiOperation({ summary: "Get all Trello boards" })
   async getAllBoards() {
     return this.trelloService.fetchAllBoards();
   }
 
   @Get("workspaces/:workspaceId/boards")
+  @RequireAdminPermission(AdminModule.OPERATION_CENTER, SystemAction.VIEW, SystemFeature.TRELLO)
   @ApiOperation({ summary: "Get boards by workspace" })
   @ApiParam({
     name: "workspaceId",
@@ -39,6 +46,7 @@ export class TrelloController {
   }
 
   @Get("boards/:boardId")
+  @RequireAdminPermission(AdminModule.OPERATION_CENTER, SystemAction.VIEW, SystemFeature.TRELLO)
   @ApiOperation({ summary: "Get board detail with lists, cards, and members" })
   @ApiParam({ name: "boardId", description: "Trello board ID" })
   async getBoardDetail(@Param("boardId") boardId: string) {
@@ -46,6 +54,7 @@ export class TrelloController {
   }
 
   @Get("boards/:boardId/report")
+  @RequireAdminPermission(AdminModule.OPERATION_CENTER, SystemAction.VIEW, SystemFeature.TRELLO)
   @ApiOperation({ summary: "Get board monitoring report" })
   @ApiParam({ name: "boardId", description: "Trello board ID" })
   async getBoardReport(@Param("boardId") boardId: string) {
@@ -53,6 +62,7 @@ export class TrelloController {
   }
 
   @Get("boards/:boardId/command-center")
+  @RequireAdminPermission(AdminModule.OPERATION_CENTER, SystemAction.VIEW, SystemFeature.TRELLO)
   @ApiOperation({ summary: "Get command center report for operations" })
   @ApiParam({ name: "boardId", description: "Trello board ID" })
   async getCommandCenterReport(@Param("boardId") boardId: string) {
@@ -60,6 +70,7 @@ export class TrelloController {
   }
 
   @Get("cards/:cardId")
+  @RequireAdminPermission(AdminModule.OPERATION_CENTER, SystemAction.VIEW, SystemFeature.TRELLO)
   @ApiOperation({ summary: "Get card details" })
   @ApiParam({ name: "cardId", description: "Trello card ID" })
   async getCardDetails(@Param("cardId") cardId: string) {
@@ -67,6 +78,7 @@ export class TrelloController {
   }
 
   @Get("cards/:cardId/actions")
+  @RequireAdminPermission(AdminModule.OPERATION_CENTER, SystemAction.VIEW, SystemFeature.TRELLO)
   @ApiOperation({ summary: "Get card actions/activity history" })
   @ApiParam({ name: "cardId", description: "Trello card ID" })
   async getCardActions(@Param("cardId") cardId: string) {
@@ -74,6 +86,7 @@ export class TrelloController {
   }
 
   @Get("image-proxy")
+  @RequireAdminPermission(AdminModule.OPERATION_CENTER, SystemAction.VIEW, SystemFeature.TRELLO)
   @ApiOperation({ summary: "Proxy Trello images with authentication" })
   @ApiQuery({ name: "url", description: "The Trello image URL to proxy" })
   async proxyImage(@Query("url") url: string, @Res() res: Response) {

@@ -5,6 +5,7 @@
 // =============================================================================
 
 const { danger, warn, fail, message, markdown } = require("danger");
+const fs = require("fs");
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -30,6 +31,14 @@ async function getAddedLines(filePath) {
     return diff.added.split("\n").filter(Boolean);
   } catch (_) {
     return [];
+  }
+}
+
+function getFileContent(filePath) {
+  try {
+    return fs.readFileSync(filePath, "utf8");
+  } catch (_) {
+    return "";
   }
 }
 
@@ -93,8 +102,7 @@ newSrcFiles.forEach((f) => {
 // ---------------------------------------------------------------------------
 (async () => {
   for (const file of controllerFiles) {
-    const addedLines = await getAddedLines(file);
-    const content = addedLines.join("\n");
+    const content = getFileContent(file);
 
     const checks = [
       {
