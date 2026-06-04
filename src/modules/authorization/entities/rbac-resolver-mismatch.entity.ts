@@ -27,7 +27,7 @@ export class RbacResolverMismatch {
   requiredPermissions: Record<string, unknown>[];
 
   @Column({ name: "alert_status", type: "varchar", length: 20, default: "pending" })
-  alertStatus: "pending" | "sent" | "failed";
+  alertStatus: "pending" | "sent" | "failed" | "skipped";
 
   @Column({ name: "alert_error", type: "text", nullable: true })
   alertError: string | null;

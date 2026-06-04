@@ -30,9 +30,11 @@ import { RbacAuditService } from "./services/rbac-audit.service";
 import { RbacManagementService } from "./services/rbac-management.service";
 import { RbacController } from "./controllers/rbac.controller";
 import { NavItem } from "../nav-items/entities/nav-item.entity";
+import { EmailModule } from "../email/email.module";
 
 @Module({
   imports: [
+    EmailModule,
     TypeOrmModule.forFeature([
       Permission,
       Role,
