@@ -48,6 +48,7 @@ class FullReconcileBodyDto {
 
 @ApiBearerAuth() // Swagger bearer auth for protected sync endpoints.
 @ApiTags("sync") // Swagger tag for sync endpoints.
+@Roles('Admin', 'Manager')
 @Controller("sync")
 @Roles('Admin', 'Manager')
 export class SyncController {

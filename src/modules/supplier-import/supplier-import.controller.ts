@@ -16,6 +16,7 @@ import {
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
+import { BadRequestException } from "@nestjs/common";
 import "multer";
 import { PaginationDto } from "../../common/dto/pagination.dto";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
@@ -28,6 +29,12 @@ import {
   SupplierImportService,
 } from "./supplier-import.service";
 
+const ALLOWED_MIMETYPES = [
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", // .xlsx
+  "application/vnd.ms-excel",                                          // .xls
+  "text/csv",                                                          // .csv
+];
+
 @ApiTags("supplier-imports")
 @ApiBearerAuth()
 @Controller("supplier-imports")
@@ -37,7 +44,15 @@ export class SupplierImportController {
 
   @Post(":supplierCode/upload")
   @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.CREATE)
-  @UseInterceptors(FileInterceptor("file"))
+  @UseInterceptors(FileInterceptor("file", {
+    limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB max
+    fileFilter: (_req, file, cb) => {
+      if (!ALLOWED_MIMETYPES.includes(file.mimetype)) {
+        return cb(new BadRequestException("Only .xlsx, .xls, and .csv files are allowed"), false);
+      }
+      cb(null, true);
+    },
+  }))
   @ApiConsumes("multipart/form-data")
   @ApiBody({
     schema: {

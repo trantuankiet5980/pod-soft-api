@@ -26,6 +26,9 @@ export default () => ({
     ),
     teeinblueMinutes: parseInt(process.env.TEEINBLUE_SYNC_MINUTES || "10", 10),
   },
+  dashboard: {
+    refreshDays: parseInt(process.env.DASHBOARD_REFRESH_DAYS || "30", 10),
+  },
   app: {
     baseUrl: process.env.APP_BASE_URL,
   },

@@ -1,29 +1,24 @@
-# Stage 1: Build
 FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Copy package files and install dependencies
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 
-# Copy source and build
 COPY . .
 RUN npm run build
 
-# Stage 2: Production
 FROM node:20-alpine
 
 WORKDIR /app
 
-# Copy only production dependencies
 COPY package*.json ./
-RUN npm install --omit=dev
+RUN npm ci --omit=dev
 
-# Copy built assets from builder stage
-COPY --from=builder /app/dist ./dist
+COPY --from=builder --chown=node:node /app/dist ./dist
 
-EXPOSE 3000
+EXPOSE 8080
 
-# Command to run the application
-CMD ["node", "dist/main"]
+USER node
+
+CMD ["node", "dist/src/main"]

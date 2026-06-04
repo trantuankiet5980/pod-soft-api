@@ -1,3 +1,4 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import { Controller, Get, Post } from "@nestjs/common";
 import {
   ApiTags,
@@ -5,7 +6,6 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from "@nestjs/swagger";
-import { Roles } from "../../common/decorators/roles.decorator";
 import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
 import { AdminModule, SystemAction } from "../authorization/entities/permission.entity";
 import { CashFlowDashboardService } from "./cash-flow-dashboard.service";
@@ -20,6 +20,7 @@ import { CashDistributionResponseDto } from "./dto/response/cash-distribution.re
 
 @ApiTags("cash-flow-dashboard")
 @ApiBearerAuth()
+@Roles('Admin', 'Manager')
 @Controller("cash-flow/dashboard")
 @Roles('Admin', 'Manager')
 export class CashFlowDashboardController {

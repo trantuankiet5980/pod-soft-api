@@ -1,3 +1,4 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import {
   Body,
   Controller,
@@ -16,7 +17,6 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
-import { Roles } from "../../common/decorators/roles.decorator";
 import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
 import { AdminModule, SystemAction, SystemFeature } from "../authorization/entities/permission.entity";
 import { LayoutComponentConfigDto } from "./dto/layout-component-config.dto";
@@ -27,6 +27,7 @@ import { LayoutConfigService } from "./layout-config.service";
 @ApiTags("layout-config")
 @ApiBearerAuth()
 @ApiCookieAuth()
+@Roles('Admin', 'Manager')
 @Controller("layout-config")
 @Roles('Admin', 'Manager')
 export class LayoutConfigController {

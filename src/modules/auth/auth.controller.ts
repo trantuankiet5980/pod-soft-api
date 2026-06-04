@@ -15,6 +15,7 @@ import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiCookieAuth, ApiBearerAu
 import { Throttle } from "@nestjs/throttler";
 import { DataSource } from "typeorm";
 import { Public } from "../../common/decorators/public.decorator";
+import { AuthenticatedOnly } from "../../common/decorators/authenticated-only.decorator";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Roles } from "../../common/decorators/roles.decorator";
 import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
@@ -83,6 +84,7 @@ export class AuthController {
   }
 
   @Get("me")
+  @AuthenticatedOnly()
   @ApiCookieAuth()
   @ApiOperation({ summary: "Get current user profile" })
   @ApiResponse({ status: 200, type: UserResponseDto })

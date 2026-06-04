@@ -1,3 +1,4 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import {
   Controller,
   Get,
@@ -30,20 +31,22 @@ import {
 } from "./dto/task-response.dto";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
+import { AuthenticatedOnly } from "../../common/decorators/authenticated-only.decorator";
 import { RequestUser } from "../../common/types/request-user.interface";
 import {
   CreateTaskChecklistDto,
   UpdateTaskChecklistDto,
 } from "./dto/task-checklist.dto";
 
-import { Roles } from "../../common/decorators/roles.decorator";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
+@Roles('Admin', 'Manager', 'Employee')
 @Controller("tasks")
 @ApiTags("Tasks") // Swagger tags for task board (MR-005a)
 @ApiBearerAuth() // JWT Authentication required (MR-005b)
 @Roles('Admin', 'Manager', 'Employee')
+@AuthenticatedOnly()
 @UseInterceptors(AuditLogInterceptor)
 export class TasksController {
   constructor(private readonly tasksService: TasksService) { }

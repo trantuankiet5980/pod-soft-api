@@ -9,6 +9,7 @@ import * as path from "path";
 import { CronWork, CronWorkStatus } from "./entities/cron-work.entity";
 import { SyncService } from "../sync/sync.service";
 import { CashFlowSummaryService } from "../cash-flow/cash-flow-summary.service";
+import { DashboardService } from "../dashboard/dashboard.service";
 
 @Injectable()
 export class CronJobsService {
@@ -21,6 +22,7 @@ export class CronJobsService {
     private readonly configService: ConfigService,
     private readonly syncService: SyncService,
     private readonly cashFlowSummaryService: CashFlowSummaryService,
+    private readonly dashboardService: DashboardService,
   ) {}
 
   @Cron("*/5 * * * *")
@@ -183,6 +185,11 @@ export class CronJobsService {
       case "cash-flow-summary":
         await this.cashFlowSummaryService.calculateDailySummary();
         break;
+      case "dashboard-daily-metrics":
+        await this.dashboardService.refreshRecentDashboardMetrics(
+          this.getDashboardRefreshDays(),
+        );
+        break;
       case "db-backup":
         await this.backupDatabase();
         break;
@@ -258,5 +265,11 @@ export class CronJobsService {
 
   private isCronEnabled(): boolean {
     return this.configService.get<boolean>("sync.cronEnabled") ?? true;
+  }
+
+  private getDashboardRefreshDays(): number {
+    const days = this.configService.get<number>("dashboard.refreshDays") ?? 30;
+    if (!Number.isFinite(days)) return 30;
+    return Math.min(Math.max(Math.trunc(days), 1), 3650);
   }
 }

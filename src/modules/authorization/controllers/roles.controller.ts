@@ -1,3 +1,4 @@
+import { Roles } from "../../../common/decorators/roles.decorator";
 import {
   Controller,
   Get,
@@ -26,12 +27,12 @@ import { UpdateRoleDto } from "../dto/update-role.dto";
 import { RoleResponseDto } from "../dto/role-response.dto";
 import { PaginationDto } from "../../../common/dto/pagination.dto";
 import { PaginatedResponseDto } from "../../../common/dto/paginated-response.dto";
-import { Roles } from "../../../common/decorators/roles.decorator";
 import { RequireAdminPermission } from "../../../common/decorators/permissions.decorator";
 import { AdminModule, SystemAction, SystemFeature } from "../entities/permission.entity";
 import { AuditLog } from "../../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../../common/interceptors/audit-log.interceptor";
 
+@Roles('Admin', 'Manager')
 @Controller("roles")
 @ApiTags("Roles")
 @ApiBearerAuth()

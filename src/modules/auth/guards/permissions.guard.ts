@@ -43,7 +43,7 @@ export class PermissionsGuard implements CanActivate {
       // Aggregate action bits for this site:module:feature coordinate
       const actionsMask = permissions
         .filter(
-          (p) =>
+          (p: any) =>
             p.site === req.site &&
             p.module === req.module &&
             p.feature === reqFeature,

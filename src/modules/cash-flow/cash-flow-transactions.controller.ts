@@ -1,3 +1,4 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import {
   Controller,
   Get,
@@ -20,7 +21,6 @@ import {
   ApiBearerAuth,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
-import { Roles } from "../../common/decorators/roles.decorator";
 import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
 import { AdminModule, SystemAction } from "../authorization/entities/permission.entity";
 import { CashFlowService } from "./cash-flow.service";
@@ -33,6 +33,7 @@ import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
+@Roles('Admin', 'Manager', 'Employee')
 @Controller("cash-flow/transactions")
 @ApiTags("Cash Flow Transactions")
 @ApiBearerAuth()

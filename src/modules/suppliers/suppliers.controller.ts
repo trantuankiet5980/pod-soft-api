@@ -1,6 +1,6 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import { Controller, Get } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { Roles } from "../../common/decorators/roles.decorator";
 import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
 import { AdminModule, SystemAction } from "../authorization/entities/permission.entity";
 import { SupplierCostService } from "./supplier-cost.service";
