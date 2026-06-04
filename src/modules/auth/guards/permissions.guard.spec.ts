@@ -1,159 +1,208 @@
 import { ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { PermissionsGuard } from "./permissions.guard";
-import { UsersService } from "../../users/users.service";
 import {
-  SystemSite,
   AdminModule,
   StaffModule,
-  SystemFeature,
   SystemAction,
+  SystemFeature,
+  SystemSite,
 } from "../../authorization/entities/permission.entity";
+import { RequiredPermission } from "../../../common/decorators/permissions.decorator";
 
 describe("PermissionsGuard", () => {
   let guard: PermissionsGuard;
   let reflector: jest.Mocked<Reflector>;
-  let usersService: jest.Mocked<UsersService>;
+
+  const createContext = (user: unknown): ExecutionContext =>
+    ({
+      getHandler: jest.fn(),
+      getClass: jest.fn(),
+      switchToHttp: jest.fn().mockReturnValue({
+        getRequest: jest.fn().mockReturnValue({ user }),
+      }),
+    }) as unknown as ExecutionContext;
+
+  const requirePermissions = (permissions?: RequiredPermission[]) => {
+    reflector.getAllAndOverride.mockReturnValue(permissions);
+  };
 
   beforeEach(() => {
     reflector = { getAllAndOverride: jest.fn() } as any;
-    usersService = { getUserPermissions: jest.fn() } as any;
-    guard = new PermissionsGuard(reflector, usersService);
+    guard = new PermissionsGuard(reflector);
   });
 
-  it("should allow access if no permissions are required", async () => {
-    reflector.getAllAndOverride.mockReturnValue(undefined);
+  it("allows access when no permissions are required", async () => {
+    requirePermissions(undefined);
 
-    const context = {
-      getHandler: jest.fn(),
-      getClass: jest.fn(),
-      switchToHttp: jest.fn().mockReturnValue({
-        getRequest: jest.fn().mockReturnValue({ user: { id: 1 } }),
-      }),
-    } as unknown as ExecutionContext;
-
-    expect(await guard.canActivate(context)).toBe(true);
+    await expect(guard.canActivate(createContext({ id: 1 }))).resolves.toBe(true);
   });
 
-  it("should deny access if user is not present in request", async () => {
-    reflector.getAllAndOverride.mockReturnValue([
-      { site: SystemSite.STAFF, module: StaffModule.ORDER, action: SystemAction.VIEW },
+  it("denies access when a protected endpoint has no authenticated user", async () => {
+    requirePermissions([
+      {
+        site: SystemSite.STAFF,
+        module: StaffModule.ORDER,
+        action: SystemAction.VIEW,
+      },
     ]);
 
-    const context = {
-      getHandler: jest.fn(),
-      getClass: jest.fn(),
-      switchToHttp: jest.fn().mockReturnValue({
-        getRequest: jest.fn().mockReturnValue({ user: null }),
-      }),
-    } as unknown as ExecutionContext;
-
-    expect(await guard.canActivate(context)).toBe(false);
+    await expect(guard.canActivate(createContext(null))).resolves.toBe(false);
   });
 
-  it("should allow access for super admin bypassing all permissions", async () => {
-    reflector.getAllAndOverride.mockReturnValue([
-      { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.EMPLOYEE_MANAGEMENT, action: SystemAction.DELETE },
+  it("allows SuperAdmin to bypass explicit permission checks", async () => {
+    requirePermissions([
+      {
+        site: SystemSite.ADMIN,
+        module: AdminModule.SETTING,
+        feature: SystemFeature.EMPLOYEE_MANAGEMENT,
+        action: SystemAction.DELETE,
+      },
     ]);
 
-    const context = {
-      getHandler: jest.fn(),
-      getClass: jest.fn(),
-      switchToHttp: jest.fn().mockReturnValue({
-        getRequest: jest.fn().mockReturnValue({ user: { id: 1, isSuperAdmin: true } }),
-      }),
-    } as unknown as ExecutionContext;
-
-    expect(await guard.canActivate(context)).toBe(true);
-    expect(usersService.getUserPermissions).not.toHaveBeenCalled();
+    await expect(
+      guard.canActivate(createContext({ id: 1, isSuperAdmin: true, _permissions: [] })),
+    ).resolves.toBe(true);
   });
 
-  it("should correctly aggregate bitwise permissions and allow access", async () => {
-    // User has VIEW (1) and EDIT (4) on Admin → OrderManagement → DEFAULT
-    // Guard is asking for VIEW (1) → should pass because (1 | 4) & 1 === 1
-    reflector.getAllAndOverride.mockReturnValue([
-      { site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT, feature: SystemFeature.DEFAULT, action: SystemAction.VIEW },
+  it("allows access when the aggregated action mask includes the required action", async () => {
+    requirePermissions([
+      {
+        site: SystemSite.ADMIN,
+        module: AdminModule.ORDER_MANAGEMENT,
+        feature: SystemFeature.DEFAULT,
+        action: SystemAction.VIEW,
+      },
     ]);
 
-    usersService.getUserPermissions.mockResolvedValue([
-      { id: 1, site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT, feature: SystemFeature.DEFAULT, action: SystemAction.VIEW, description: "" },
-      { id: 2, site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT, feature: SystemFeature.DEFAULT, action: SystemAction.EDIT, description: "" },
-    ]);
+    const user = {
+      id: 1,
+      isSuperAdmin: false,
+      _permissions: [
+        {
+          site: SystemSite.ADMIN,
+          module: AdminModule.ORDER_MANAGEMENT,
+          feature: SystemFeature.DEFAULT,
+          action: SystemAction.VIEW,
+        },
+        {
+          site: SystemSite.ADMIN,
+          module: AdminModule.ORDER_MANAGEMENT,
+          feature: SystemFeature.DEFAULT,
+          action: SystemAction.EDIT,
+        },
+      ],
+    };
 
-    const context = {
-      getHandler: jest.fn(),
-      getClass: jest.fn(),
-      switchToHttp: jest.fn().mockReturnValue({
-        getRequest: jest.fn().mockReturnValue({ user: { id: 1, isSuperAdmin: false } }),
-      }),
-    } as unknown as ExecutionContext;
-
-    expect(await guard.canActivate(context)).toBe(true);
+    await expect(guard.canActivate(createContext(user))).resolves.toBe(true);
   });
 
-  it("should deny access if user lacks the required bitwise permission", async () => {
-    // User has VIEW (1) and EDIT (4). Aggregated mask = 5.
-    // Guard requires DELETE (8). (5 & 8) !== 8 → false.
-    reflector.getAllAndOverride.mockReturnValue([
-      { site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT, feature: SystemFeature.DEFAULT, action: SystemAction.DELETE },
+  it("denies EDIT when the user only has VIEW on the same feature", async () => {
+    requirePermissions([
+      {
+        site: SystemSite.ADMIN,
+        module: AdminModule.ORDER_MANAGEMENT,
+        feature: SystemFeature.DEFAULT,
+        action: SystemAction.EDIT,
+      },
     ]);
 
-    usersService.getUserPermissions.mockResolvedValue([
-      { id: 1, site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT, feature: SystemFeature.DEFAULT, action: SystemAction.VIEW, description: "" },
-      { id: 2, site: SystemSite.ADMIN, module: AdminModule.ORDER_MANAGEMENT, feature: SystemFeature.DEFAULT, action: SystemAction.EDIT, description: "" },
-    ]);
+    const user = {
+      id: 1,
+      isSuperAdmin: false,
+      _permissions: [
+        {
+          site: SystemSite.ADMIN,
+          module: AdminModule.ORDER_MANAGEMENT,
+          feature: SystemFeature.DEFAULT,
+          action: SystemAction.VIEW,
+        },
+      ],
+    };
 
-    const context = {
-      getHandler: jest.fn(),
-      getClass: jest.fn(),
-      switchToHttp: jest.fn().mockReturnValue({
-        getRequest: jest.fn().mockReturnValue({ user: { id: 1, isSuperAdmin: false } }),
-      }),
-    } as unknown as ExecutionContext;
-
-    expect(await guard.canActivate(context)).toBe(false);
+    await expect(guard.canActivate(createContext(user))).resolves.toBe(false);
   });
 
-  it("should use SystemFeature.DEFAULT when feature is not provided in required permission", async () => {
-    // Decorator omits `feature`, guard defaults it to SystemFeature.DEFAULT (0)
-    reflector.getAllAndOverride.mockReturnValue([
-      { site: SystemSite.ADMIN, module: AdminModule.CASH_FLOW, action: SystemAction.VIEW },
+  it("defaults missing required feature to SystemFeature.DEFAULT", async () => {
+    requirePermissions([
+      {
+        site: SystemSite.ADMIN,
+        module: AdminModule.CASH_FLOW,
+        action: SystemAction.VIEW,
+      },
     ]);
 
-    usersService.getUserPermissions.mockResolvedValue([
-      { id: 3, site: SystemSite.ADMIN, module: AdminModule.CASH_FLOW, feature: SystemFeature.DEFAULT, action: SystemAction.VIEW, description: "" },
-    ]);
+    const user = {
+      id: 1,
+      isSuperAdmin: false,
+      _permissions: [
+        {
+          site: SystemSite.ADMIN,
+          module: AdminModule.CASH_FLOW,
+          feature: SystemFeature.DEFAULT,
+          action: SystemAction.VIEW,
+        },
+      ],
+    };
 
-    const context = {
-      getHandler: jest.fn(),
-      getClass: jest.fn(),
-      switchToHttp: jest.fn().mockReturnValue({
-        getRequest: jest.fn().mockReturnValue({ user: { id: 1, isSuperAdmin: false } }),
-      }),
-    } as unknown as ExecutionContext;
-
-    expect(await guard.canActivate(context)).toBe(true);
+    await expect(guard.canActivate(createContext(user))).resolves.toBe(true);
   });
 
-  it("should match feature-specific permissions (e.g. Operation Center → Trello)", async () => {
-    // User only has Trello VIEW, not MS_TEAM VIEW
-    reflector.getAllAndOverride.mockReturnValue([
-      { site: SystemSite.ADMIN, module: AdminModule.OPERATION_CENTER, feature: SystemFeature.MS_TEAM, action: SystemAction.VIEW },
+  it("denies access when the user has the right module/action but a different feature", async () => {
+    requirePermissions([
+      {
+        site: SystemSite.ADMIN,
+        module: AdminModule.OPERATION_CENTER,
+        feature: SystemFeature.MS_TEAM,
+        action: SystemAction.VIEW,
+      },
     ]);
 
-    usersService.getUserPermissions.mockResolvedValue([
-      { id: 4, site: SystemSite.ADMIN, module: AdminModule.OPERATION_CENTER, feature: SystemFeature.TRELLO, action: SystemAction.VIEW, description: "" },
+    const user = {
+      id: 1,
+      isSuperAdmin: false,
+      _permissions: [
+        {
+          site: SystemSite.ADMIN,
+          module: AdminModule.OPERATION_CENTER,
+          feature: SystemFeature.TRELLO,
+          action: SystemAction.VIEW,
+        },
+      ],
+    };
+
+    await expect(guard.canActivate(createContext(user))).resolves.toBe(false);
+  });
+
+  it("requires every permission declared by the endpoint", async () => {
+    requirePermissions([
+      {
+        site: SystemSite.ADMIN,
+        module: AdminModule.ORDER_MANAGEMENT,
+        feature: SystemFeature.DEFAULT,
+        action: SystemAction.VIEW,
+      },
+      {
+        site: SystemSite.ADMIN,
+        module: AdminModule.CASH_FLOW,
+        feature: SystemFeature.DEFAULT,
+        action: SystemAction.VIEW,
+      },
     ]);
 
-    const context = {
-      getHandler: jest.fn(),
-      getClass: jest.fn(),
-      switchToHttp: jest.fn().mockReturnValue({
-        getRequest: jest.fn().mockReturnValue({ user: { id: 1, isSuperAdmin: false } }),
-      }),
-    } as unknown as ExecutionContext;
+    const user = {
+      id: 1,
+      isSuperAdmin: false,
+      _permissions: [
+        {
+          site: SystemSite.ADMIN,
+          module: AdminModule.ORDER_MANAGEMENT,
+          feature: SystemFeature.DEFAULT,
+          action: SystemAction.VIEW,
+        },
+      ],
+    };
 
-    // TRELLO feature !== MS_TEAM feature → no mask match → false
-    expect(await guard.canActivate(context)).toBe(false);
+    await expect(guard.canActivate(createContext(user))).resolves.toBe(false);
   });
 });

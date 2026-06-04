@@ -32,6 +32,7 @@ import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { RequestUser } from "../../common/types/request-user.interface";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
+import { AuthenticatedOnly } from "../../common/decorators/authenticated-only.decorator";
 import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
 import { AdminModule, SystemAction, SystemFeature } from "../authorization/entities/permission.entity";
 import { getEffectiveRole, getRoleNames } from "./utils/user-access.util";
@@ -128,6 +129,7 @@ export class UsersController {
   }
 
   @Get("me/nav-preferences")
+  @AuthenticatedOnly()
   @ApiOperation({ summary: "Get current user navigation preferences" })
   @ApiResponse({ status: 200 })
   async getNavPreference(@CurrentUser() user: RequestUser): Promise<{ manager: string[]; employee: string[]; subItems?: Record<string, string[]> }> {
@@ -135,6 +137,7 @@ export class UsersController {
   }
 
   @Patch("me/nav-preferences")
+  @AuthenticatedOnly()
   @ApiOperation({ summary: "Update current user navigation preferences" })
   @ApiResponse({ status: 204 })
   @HttpCode(HttpStatus.NO_CONTENT)

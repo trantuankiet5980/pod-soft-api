@@ -6,6 +6,8 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { Roles } from "../../common/decorators/roles.decorator";
+import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
+import { AdminModule, SystemAction } from "../authorization/entities/permission.entity";
 import {
   DashboardOverviewResponseDto,
   DashboardRefreshResponseDto,
@@ -24,6 +26,7 @@ export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 
   @Get("commerce")
+  @RequireAdminPermission(AdminModule.DASHBOARD, SystemAction.VIEW)
   @ApiOperation({
     summary: "Get precomputed commerce dashboard metrics",
   })
@@ -35,6 +38,7 @@ export class DashboardController {
   }
 
   @Post("commerce/refresh")
+  @RequireAdminPermission(AdminModule.DASHBOARD, SystemAction.EDIT)
   @ApiOperation({
     summary: "Refresh precomputed commerce dashboard metrics",
   })
