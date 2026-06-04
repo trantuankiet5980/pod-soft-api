@@ -1,6 +1,7 @@
 import { ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { PermissionsGuard } from "./permissions.guard";
+import { PermissionResolverService } from "../../authorization/services/permission-resolver.service";
 import {
   AdminModule,
   StaffModule,
@@ -13,6 +14,7 @@ import { RequiredPermission } from "../../../common/decorators/permissions.decor
 describe("PermissionsGuard", () => {
   let guard: PermissionsGuard;
   let reflector: jest.Mocked<Reflector>;
+  let systemConfigService: { get: jest.Mock };
 
   const createContext = (user: unknown): ExecutionContext =>
     ({
@@ -29,7 +31,11 @@ describe("PermissionsGuard", () => {
 
   beforeEach(() => {
     reflector = { getAllAndOverride: jest.fn() } as any;
-    guard = new PermissionsGuard(reflector);
+    systemConfigService = { get: jest.fn().mockResolvedValue("legacy") };
+    guard = new PermissionsGuard(
+      reflector,
+      new PermissionResolverService(systemConfigService as any, {} as any, {} as any),
+    );
   });
 
   it("allows access when no permissions are required", async () => {

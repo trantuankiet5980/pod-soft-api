@@ -10,10 +10,12 @@ import { ThrottlerGuard } from "@nestjs/throttler";
 import { AuthenticatedGuard } from "./guards/authenticated.guard";
 import { RolesGuard } from "./guards/roles.guard";
 import { PermissionsGuard } from "./guards/permissions.guard";
+import { AuthorizationModule } from "../authorization/authorization.module";
 
 @Module({
   imports: [
     UsersModule,
+    AuthorizationModule,
     PassportModule.register({ session: true }),
   ],
   controllers: [AuthController],

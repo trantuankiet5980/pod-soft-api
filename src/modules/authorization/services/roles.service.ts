@@ -7,6 +7,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
 import { Role } from "../entities/role.entity";
 import { Permission } from "../entities/permission.entity";
+import { RbacRolePermission } from "../entities/rbac-role-permission.entity";
 import { CreateRoleDto } from "../dto/create-role.dto";
 import { UpdateRoleDto } from "../dto/update-role.dto";
 import { PaginationDto } from "../../../common/dto/pagination.dto";
@@ -18,6 +19,8 @@ export class RolesService {
     private readonly roleRepository: Repository<Role>,
     @InjectRepository(Permission)
     private readonly permissionRepository: Repository<Permission>,
+    @InjectRepository(RbacRolePermission)
+    private readonly rbacRolePermissionRepository: Repository<RbacRolePermission>,
   ) {}
 
   async create(dto: CreateRoleDto): Promise<Role> {
@@ -37,7 +40,9 @@ export class RolesService {
       permissions,
     });
 
-    return this.roleRepository.save(role);
+    const saved = await this.roleRepository.save(role);
+    await this.syncDynamicRolePermissions(saved.id);
+    return saved;
   }
 
   async findAll(paginationDto: PaginationDto) {
@@ -94,7 +99,9 @@ export class RolesService {
         : [];
     }
 
-    return this.roleRepository.save(role);
+    const saved = await this.roleRepository.save(role);
+    await this.syncDynamicRolePermissions(saved.id);
+    return saved;
   }
 
   async remove(id: number): Promise<void> {
@@ -112,5 +119,34 @@ export class RolesService {
       throw new NotFoundException(`Permissions not found: [${missing.join(", ")}]`);
     }
     return permissions;
+  }
+
+  private async syncDynamicRolePermissions(roleId: number): Promise<void> {
+    await this.rbacRolePermissionRepository.manager.transaction(async (manager) => {
+      await manager.delete(RbacRolePermission, { roleId });
+
+      await manager.query(
+        `
+          INSERT INTO "rbac_role_permissions" ("role_id", "module_id", "feature_id", "action_bit")
+          SELECT
+            rp.role_id,
+            m.id AS module_id,
+            f.id AS feature_id,
+            COALESCE(BIT_OR(p.action), 0)::int AS action_bit
+          FROM "role_permissions" rp
+          INNER JOIN "permissions" p ON p.id = rp.permission_id
+          INNER JOIN "rbac_modules" m
+            ON m.site = p.site AND m.legacy_module = p.module
+          INNER JOIN "rbac_features" f
+            ON f.module_id = m.id AND f.legacy_feature = p.feature
+          WHERE rp.role_id = $1
+          GROUP BY rp.role_id, m.id, f.id
+          ON CONFLICT ("role_id", "module_id", "feature_id") DO UPDATE
+          SET "action_bit" = EXCLUDED."action_bit",
+              "updated_at" = now()
+        `,
+        [roleId],
+      );
+    });
   }
 }
