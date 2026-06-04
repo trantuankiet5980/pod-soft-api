@@ -31,6 +31,7 @@ import {
 } from "./dto/task-response.dto";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
+import { AuthenticatedOnly } from "../../common/decorators/authenticated-only.decorator";
 import { RequestUser } from "../../common/types/request-user.interface";
 import {
   CreateTaskChecklistDto,
@@ -45,6 +46,7 @@ import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interce
 @ApiTags("Tasks") // Swagger tags for task board (MR-005a)
 @ApiBearerAuth() // JWT Authentication required (MR-005b)
 @Roles('Admin', 'Manager', 'Employee')
+@AuthenticatedOnly()
 @UseInterceptors(AuditLogInterceptor)
 export class TasksController {
   constructor(private readonly tasksService: TasksService) { }

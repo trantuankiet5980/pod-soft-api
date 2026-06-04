@@ -34,9 +34,15 @@ run_tests:
   script:
     - npm install
     - npm run lint
-    # - npm run test
+    - npm run rbac:scan
+    - npm run test:rbac
   dependencies:
     - install_and_build
+  artifacts:
+    when: always
+    paths:
+      - reports/rbac-permission-scan.md
+    expire_in: 1 week
   only:
     - main
     - merge_requests
