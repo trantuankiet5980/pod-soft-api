@@ -10,6 +10,16 @@ class UpdateSubItemDto {
   @ApiPropertyOptional()
   @IsString()
   href: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  feature?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  module?: string;
 }
 
 export class UpdateNavItemDto {

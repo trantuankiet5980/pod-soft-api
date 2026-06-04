@@ -315,12 +315,24 @@ export class RbacManagementService {
       }
 
       for (const sub of item.subItems ?? []) {
+        const subModuleKey = sub.module || item.key;
+        const subModule = moduleMap.get(`${site}:${subModuleKey}`);
+        if (!subModule) {
+          warnings.push({
+            type: "missing_module",
+            key: subModuleKey,
+            message: `Sub nav "${sub.label}" has no RBAC module ${subModuleKey}`,
+          });
+          continue;
+        }
+
+        const subFeatures = new Set((subModule.features ?? []).map((feature) => feature.key));
         const featureKey = sub.feature || this.featureKeyFromHref(sub.href, sub.label);
-        if (!features.has(featureKey)) {
+        if (!subFeatures.has(featureKey)) {
           warnings.push({
             type: "missing_feature",
-            key: `${item.key}:${featureKey}`,
-            message: `Sub nav "${sub.label}" has no RBAC feature ${item.key}/${featureKey}`,
+            key: `${subModuleKey}:${featureKey}`,
+            message: `Sub nav "${sub.label}" has no RBAC feature ${subModuleKey}/${featureKey}`,
           });
         }
       }
