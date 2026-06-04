@@ -69,16 +69,7 @@ model asset_assignments {
   users         users?                        @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_8f63f1e4acfd969a774a3c68ca2")
 }
 
-model asset_categories {
-  id          Int       @id(map: "PK_d21442187e7b0237566389805a8") @default(autoincrement())
-  name        String    @db.VarChar(100)
-  code_prefix String?   @db.VarChar(10)
-  description String?
-  created_at  DateTime  @default(now()) @db.Timestamp(6)
-  updated_at  DateTime  @default(now()) @db.Timestamp(6)
-  deleted_at  DateTime? @db.Timestamp(6)
-  assets      assets[]
-}
+
 
 model asset_histories {
   id           Int                         @id(map: "PK_e704e6069e3df3d31959f5aa5b0") @default(autoincrement())
@@ -96,7 +87,7 @@ model assets {
   id                   Int                 @id(map: "PK_da96729a8b113377cfb6a62439c") @default(autoincrement())
   code                 String              @unique(map: "UQ_bff60c1b89bff7edff592d85ea4") @db.VarChar(50)
   name                 String              @db.VarChar(200)
-  category_id          Int
+  type                 AssetType           @default(HARDWARE)
   quantity             Int                 @default(1)
   in_use_quantity      Int                 @default(0)
   damaged_quantity     Int                 @default(0)
@@ -113,7 +104,6 @@ model assets {
   deleted_at           DateTime?           @db.Timestamp(6)
   asset_assignments    asset_assignments[]
   asset_histories      asset_histories[]
-  asset_categories     asset_categories    @relation(fields: [category_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_bfdc3fe63eb7269f4a286252641")
 }
 
 model cash_flow_transactions {
@@ -746,4 +736,9 @@ enum asset_histories_action_enum {
   DISPOSED
   CREATED
   UPDATED
+}
+
+enum AssetType {
+  HARDWARE
+  SOFTWARE
 }

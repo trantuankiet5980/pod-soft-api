@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsString, IsNotEmpty, IsOptional, IsNumber, IsDateString } from "class-validator";
+import { IsString, IsNotEmpty, IsOptional, IsNumber, IsDateString, IsEnum } from "class-validator";
 
 export class CreateAssetDto {
   @ApiProperty()
@@ -7,17 +7,45 @@ export class CreateAssetDto {
   @IsNotEmpty()
   name: string;
 
-  @ApiProperty()
-  @IsNumber()
+  @ApiProperty({ enum: ['HARDWARE', 'SOFTWARE'] })
+  @IsEnum(['HARDWARE', 'SOFTWARE'])
   @IsNotEmpty()
-  categoryId: number;
+  type: string;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  code?: string;
+
+  @ApiPropertyOptional()
+  @IsNumber()
+  @IsOptional()
+  subcategoryId?: number;
+
+  @ApiPropertyOptional({ enum: ['HIGH', 'MEDIUM', 'LOW'] })
+  @IsEnum(['HIGH', 'MEDIUM', 'LOW'])
+  @IsOptional()
+  priority?: string;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  description?: string;
 
   @ApiPropertyOptional()
   @IsNumber()
   @IsOptional()
   quantity?: number;
 
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  unit?: string;
 
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  status?: string;
 
   @ApiPropertyOptional()
   @IsDateString()
@@ -47,15 +75,15 @@ export class CreateAssetDto {
   @ApiPropertyOptional()
   @IsNumber()
   @IsOptional()
-  salvageValue?: number;
-
-  @ApiPropertyOptional()
-  @IsNumber()
-  @IsOptional()
   departmentId?: number;
 
   @ApiPropertyOptional()
   @IsNumber()
   @IsOptional()
   employeeId?: number;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  notes?: string;
 }

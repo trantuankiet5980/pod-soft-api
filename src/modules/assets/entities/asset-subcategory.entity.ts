@@ -9,16 +9,19 @@ import {
 } from "typeorm";
 import { Asset } from "./asset.entity";
 
-@Entity("asset_categories")
-export class AssetCategory {
+@Entity("asset_subcategories")
+export class AssetSubcategory {
   @PrimaryGeneratedColumn()
   id: number;
 
   @Column({ length: 100 })
   name: string;
 
-  @Column({ name: "code_prefix", length: 10, nullable: true })
-  codePrefix: string;
+  @Column({ type: "enum", enum: ["HARDWARE", "SOFTWARE"], default: "HARDWARE" })
+  type: string;
+
+  @Column({ length: 50, nullable: true })
+  icon: string;
 
   @Column({ type: "text", nullable: true })
   description: string;
@@ -29,9 +32,12 @@ export class AssetCategory {
   @UpdateDateColumn({ name: "updated_at" })
   updatedAt: Date;
 
+  @Column({ name: "is_deleted", default: false })
+  isDeleted: boolean;
+
   @DeleteDateColumn({ name: "deleted_at" })
   deletedAt: Date;
 
-  @OneToMany(() => Asset, (asset) => asset.category)
+  @OneToMany(() => Asset, (asset) => asset.subcategory)
   assets: Asset[];
 }

@@ -35,8 +35,8 @@ export class AssetsController {
   @Roles('Admin', 'Manager')
   @RequireAdminPermission(AdminModule.ASSETS, SystemAction.VIEW, SystemFeature.ASSET_DASHBOARD)
   @ApiOperation({ summary: "Get dashboard summary" })
-  getDashboardSummary() {
-    return this.assetsService.getDashboardSummary();
+  getDashboardSummary(@Query() query: any) {
+    return this.assetsService.getDashboardSummary(query);
   }
 
   @Get("dashboard/by-department")
@@ -101,5 +101,29 @@ export class AssetsController {
   @ApiOperation({ summary: "Get asset full history" })
   getHistory(@Param("id", ParseIntPipe) id: number) {
     return this.assetsService.getAssetHistory(id);
+  }
+
+  @Patch("assignments/:assignmentId")
+  @Roles('Admin', 'Manager')
+  @RequireAdminPermission(AdminModule.ASSETS, SystemAction.EDIT, SystemFeature.ASSET_TYPE)
+  @ApiOperation({ summary: "Update assignment (e.g. assign employee)" })
+  updateAssignment(
+    @Param("assignmentId", ParseIntPipe) assignmentId: number,
+    @Body() body: { employeeId?: number },
+    @Req() req: any,
+  ) {
+    return this.assetsService.updateAssignment(assignmentId, body, req.user.id);
+  }
+
+  @Patch("items/:itemId")
+  @Roles('Admin', 'Manager')
+  @RequireAdminPermission(AdminModule.ASSETS, SystemAction.EDIT, SystemFeature.ASSET_TYPE)
+  @ApiOperation({ summary: "Update specific asset item details (name, code, status)" })
+  updateItem(
+    @Param("itemId", ParseIntPipe) itemId: number,
+    @Body() body: any,
+    @Req() req: any,
+  ) {
+    return this.assetsService.updateAssetItem(itemId, body, req.user.id);
   }
 }
