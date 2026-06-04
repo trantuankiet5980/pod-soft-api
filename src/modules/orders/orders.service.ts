@@ -198,6 +198,7 @@ export class OrdersService {
       shippingAddress: normalizedOrder.shippingAddress ?? order.shippingAddress,
       financialStatus: normalizedOrder.financialStatus,
       fulfillmentStatus: normalizedOrder.fulfillmentStatus,
+      shipmentStatus: normalizedOrder.shipmentStatus,
       currency: normalizedOrder.currency,
       subtotalPrice: normalizedOrder.subtotalPrice,
       totalPrice: normalizedOrder.totalPrice,
@@ -261,6 +262,8 @@ export class OrdersService {
       financialStatus: order.financialStatus ?? normalizedOrder.financialStatus,
       fulfillmentStatus:
         normalizedOrder.fulfillmentStatus ?? order.fulfillmentStatus,
+      shipmentStatus:
+        normalizedOrder.shipmentStatus ?? order.shipmentStatus,
       currency: order.currency ?? normalizedOrder.currency,
       status: this.deriveOrderStatus(order, normalizedOrder, true),
       platformUpdatedAt: order.platformUpdatedAt ?? normalizedOrder.updatedAt,

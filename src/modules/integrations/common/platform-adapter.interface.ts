@@ -36,6 +36,7 @@ export interface NormalizedOrder {
   shippingAddress?: string;
   financialStatus?: string;
   fulfillmentStatus?: string;
+  shipmentStatus?: string;
   currency?: string;
   subtotalPrice: number;
   totalPrice: number;
