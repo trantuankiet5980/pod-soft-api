@@ -6,6 +6,8 @@ import { DocumentService } from './document.service';
 import { CreateContractDto } from './dto/create-contract.dto';
 import { UpdateContractDto } from './dto/update-contract.dto';
 import { Contract } from './entities/contract.entity';
+import { RequireAdminPermission } from '../../common/decorators/permissions.decorator';
+import { AdminModule, SystemAction, SystemFeature } from '../authorization/entities/permission.entity';
 
 @ApiTags('Contracts')
 @ApiBearerAuth()
@@ -17,6 +19,7 @@ export class ContractsController {
   ) {}
 
   @Get()
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.EMPLOYEE_MANAGEMENT)
   @ApiOperation({ summary: 'Find all contracts by employee with pagination' })
   findAll(
     @Param('employeeId') employeeId: string,
@@ -27,6 +30,7 @@ export class ContractsController {
   }
 
   @Post()
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.CREATE, SystemFeature.EMPLOYEE_MANAGEMENT)
   create(
     @Param('employeeId') employeeId: string,
     @Body() createContractDto: CreateContractDto,
@@ -38,6 +42,7 @@ export class ContractsController {
   }
 
   @Put(':id')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.EDIT, SystemFeature.EMPLOYEE_MANAGEMENT)
   update(
     @Param('id') id: string,
     @Body() updateDto: UpdateContractDto,
@@ -48,18 +53,21 @@ export class ContractsController {
   }
 
   @Post(':id/activate')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.EDIT, SystemFeature.EMPLOYEE_MANAGEMENT)
   activate(@Param('id') id: string, @Req() req: any): Promise<Contract> {
     const userId = req.user?.id || 1;
     return this.contractsService.activate(id, userId);
   }
 
   @Post(':id/terminate')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.EDIT, SystemFeature.EMPLOYEE_MANAGEMENT)
   terminate(@Param('id') id: string, @Req() req: any): Promise<Contract> {
     const userId = req.user?.id || 1;
     return this.contractsService.terminate(id, userId);
   }
 
   @Post(':id/documents/generate')
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.EMPLOYEE_MANAGEMENT)
   async generateDocument(
     @Param('id') contractId: string,
     @Body('documentType') documentType: string,
