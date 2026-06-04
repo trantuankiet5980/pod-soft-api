@@ -23,6 +23,7 @@ const PERMISSION_DECORATORS = new Set([
   "RequirePermissions",
   "RequireAdminPermission",
   "RequireStaffPermission",
+  "RequireRbacPermission",
 ]);
 
 function toPosix(filePath) {

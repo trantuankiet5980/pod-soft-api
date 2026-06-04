@@ -108,4 +108,47 @@ describe("PermissionResolverService", () => {
     expect(mismatchRepo.save).toHaveBeenCalled();
     loggerSpy.mockRestore();
   });
+
+  it("checks dynamic-key permissions directly for new modules", async () => {
+    const rolePermissionRepo = {
+      query: jest
+        .fn()
+        .mockResolvedValueOnce([
+          {
+            site: SystemSite.ADMIN,
+            moduleKey: "email",
+            featureKey: "templates",
+            actionBit: SystemAction.VIEW,
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            key: "view",
+            bitValue: SystemAction.VIEW,
+          },
+        ]),
+    };
+    const service = new PermissionResolverService(
+      { get: jest.fn().mockResolvedValue("legacy") } as any,
+      rolePermissionRepo as any,
+      {} as any,
+    );
+
+    await expect(
+      service.canActivate(
+        {
+          id: 1,
+          _permissions: [],
+        },
+        [
+          {
+            site: SystemSite.ADMIN,
+            moduleKey: "email",
+            featureKey: "templates",
+            actionKey: "view",
+          },
+        ],
+      ),
+    ).resolves.toBe(true);
+  });
 });

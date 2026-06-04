@@ -2,7 +2,11 @@ import { Injectable, Logger, Optional } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { RequiredPermission } from "../../../common/decorators/permissions.decorator";
+import {
+  DynamicRequiredPermission,
+  LegacyRequiredPermission,
+  RequiredPermission,
+} from "../../../common/decorators/permissions.decorator";
 import { EmailService } from "../../email/email.service";
 import { SystemFeature } from "../entities/permission.entity";
 import { RbacResolverMismatch } from "../entities/rbac-resolver-mismatch.entity";
@@ -31,6 +35,7 @@ export class PermissionResolverService {
     number,
     { rows: DynamicPermissionRow[]; expiresAt: number }
   >();
+  private actionBitCache: { values: Map<string, number>; expiresAt: number } | null = null;
 
   constructor(
     private readonly systemConfigService: SystemConfigService,
@@ -57,7 +62,16 @@ export class PermissionResolverService {
     requiredPermissions: RequiredPermission[],
     context: PermissionCheckContext = {},
   ): Promise<boolean> {
-    const legacyAllowed = this.checkLegacy(user, requiredPermissions);
+    const hasDynamicRequirement = requiredPermissions.some((req) =>
+      this.isDynamicPermission(req),
+    );
+
+    if (hasDynamicRequirement) {
+      return this.checkDynamic(user, requiredPermissions);
+    }
+
+    const legacyPermissions = requiredPermissions as LegacyRequiredPermission[];
+    const legacyAllowed = this.checkLegacy(user, legacyPermissions);
     const mode = await this.getMode();
 
     if (mode === "legacy") {
@@ -89,7 +103,7 @@ export class PermissionResolverService {
     this.dynamicPermissionCache.clear();
   }
 
-  private checkLegacy(user: any, requiredPermissions: RequiredPermission[]): boolean {
+  private checkLegacy(user: any, requiredPermissions: LegacyRequiredPermission[]): boolean {
     if (!user) return false;
     if (user.isSuperAdmin === true) return true;
 
@@ -125,14 +139,11 @@ export class PermissionResolverService {
 
     const permissions = await this.getDynamicPermissions(user.id);
 
-    return requiredPermissions.every((req) => {
-      const resolved = resolveLegacyCoordinate({
-        site: req.site,
-        module: Number(req.module),
-        feature: req.feature ?? SystemFeature.DEFAULT,
-        action: req.action,
-      });
+    const resolvedRequirements = await Promise.all(
+      requiredPermissions.map((req) => this.resolveDynamicRequirement(req)),
+    );
 
+    return resolvedRequirements.every((resolved) => {
       if (!resolved) {
         return false;
       }
@@ -148,6 +159,53 @@ export class PermissionResolverService {
 
       return (actionMask & resolved.actionBit) === resolved.actionBit;
     });
+  }
+
+  private async resolveDynamicRequirement(req: RequiredPermission) {
+    if (this.isDynamicPermission(req)) {
+      const actionBit = await this.getActionBit(req.actionKey);
+      if (!actionBit) {
+        return null;
+      }
+
+      return {
+        site: req.site,
+        moduleKey: req.moduleKey,
+        featureKey: req.featureKey ?? "default",
+        actionBit,
+      };
+    }
+
+    return resolveLegacyCoordinate({
+      site: req.site,
+      module: Number(req.module),
+      feature: req.feature ?? SystemFeature.DEFAULT,
+      action: req.action,
+    });
+  }
+
+  private async getActionBit(actionKey: string): Promise<number | null> {
+    const cached = this.actionBitCache;
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.values.get(actionKey) ?? null;
+    }
+
+    const rows = await this.rbacRolePermissionRepository.query(
+      `
+        SELECT "key", "bit_value" AS "bitValue"
+        FROM "rbac_actions"
+        WHERE "is_active" = true
+      `,
+    );
+    const values = new Map<string, number>(
+      rows.map((row: any) => [String(row.key), Number(row.bitValue)]),
+    );
+    this.actionBitCache = {
+      values,
+      expiresAt: Date.now() + 60_000,
+    };
+
+    return values.get(actionKey) ?? null;
   }
 
   private async getDynamicPermissions(userId: number): Promise<DynamicPermissionRow[]> {
@@ -313,5 +371,11 @@ export class PermissionResolverService {
         alertError: sent ? null : errors.join("; ") || "no_alert_channel_succeeded",
       },
     );
+  }
+
+  private isDynamicPermission(
+    permission: RequiredPermission,
+  ): permission is DynamicRequiredPermission {
+    return "moduleKey" in permission;
   }
 }

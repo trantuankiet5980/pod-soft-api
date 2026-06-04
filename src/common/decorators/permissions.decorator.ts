@@ -7,12 +7,21 @@ import {
   SystemAction,
 } from "../../modules/authorization/entities/permission.entity";
 
-export interface RequiredPermission {
+export interface LegacyRequiredPermission {
   site: SystemSite;
   module: AdminModule | StaffModule | number;
   feature?: SystemFeature; // defaults to SystemFeature.DEFAULT
   action: SystemAction;    // The single action (VIEW, CREATE, etc.) to check
 }
+
+export interface DynamicRequiredPermission {
+  site: SystemSite;
+  moduleKey: string;
+  featureKey?: string; // defaults to "default"
+  actionKey: string;
+}
+
+export type RequiredPermission = LegacyRequiredPermission | DynamicRequiredPermission;
 
 export const PERMISSIONS_KEY = "permissions";
 export const RequirePermissions = (...permissions: RequiredPermission[]) =>
@@ -41,3 +50,6 @@ export const RequireStaffPermission = (
     feature,
     action,
   });
+
+export const RequireRbacPermission = (permission: DynamicRequiredPermission) =>
+  RequirePermissions(permission);
