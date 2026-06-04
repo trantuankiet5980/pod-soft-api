@@ -70,18 +70,21 @@ export class PrintingHousesController {
   }
 
   @Post(":id/deposits")
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.CREATE)
   @ApiOperation({ summary: "Add wallet deposit" })
   addDeposit(@Param("id") id: string, @Body() dto: CreateWalletDepositDto, @Req() req: any) {
     return this.printingHousesService.addWalletDeposit(+id, dto.amount, dto.notes, dto.depositDate, req.user?.id);
   }
 
   @Put(":id/deposits/:depositId")
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.EDIT)
   @ApiOperation({ summary: "Update wallet deposit" })
   updateDeposit(@Param("id") id: string, @Param("depositId") depositId: string, @Body() dto: UpdateWalletDepositDto, @Req() req: any) {
     return this.printingHousesService.updateWalletDeposit(+id, +depositId, dto, req.user?.id);
   }
 
   @Get(":id/deposits")
+  @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.VIEW)
   @ApiOperation({ summary: "Get wallet deposits" })
   getDeposits(@Param("id") id: string) {
     return this.printingHousesService.getWalletDeposits(+id);
