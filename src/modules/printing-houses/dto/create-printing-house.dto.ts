@@ -1,6 +1,7 @@
 import { IsString, IsOptional, IsEnum, IsArray, ValidateNested, IsBoolean, MaxLength, IsNumber } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { CreateDocumentLinkDto } from "./create-document-link.dto";
 
 export class CreateContactEntryDto {
   @ApiProperty({ example: "email" })
@@ -127,4 +128,11 @@ export class CreatePrintingHouseDto {
   @ValidateNested({ each: true })
   @Type(() => CreateContactPersonDto)
   contactPersons?: CreateContactPersonDto[];
+
+  @ApiPropertyOptional({ type: [CreateDocumentLinkDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateDocumentLinkDto)
+  documents?: CreateDocumentLinkDto[];
 }
