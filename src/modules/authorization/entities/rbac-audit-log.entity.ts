@@ -1,6 +1,7 @@
 import {
   Column,
   CreateDateColumn,
+  DeleteDateColumn,
   Entity,
   JoinColumn,
   ManyToOne,
@@ -43,6 +44,12 @@ export class RbacAuditLog {
 
   @Column({ name: "user_agent", type: "varchar", length: 255, nullable: true })
   userAgent: string | null;
+
+  @Column({ name: "is_deleted", default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: "deleted_at" })
+  deletedAt: Date | null;
 
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;

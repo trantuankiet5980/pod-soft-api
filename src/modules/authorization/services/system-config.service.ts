@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { SystemConfig } from "../entities/system-config.entity";
@@ -18,14 +18,22 @@ export class SystemConfigService {
       return cached.value;
     }
 
-    const config = await this.systemConfigRepository.findOne({ where: { key } });
+    const config = await this.findByKey(key);
     const value = config?.value ?? fallback;
     this.cache.set(key, { value, expiresAt: Date.now() + 30_000 });
     return value;
   }
 
+  async findOneOrFail(key: string): Promise<SystemConfig> {
+    const config = await this.findByKey(key);
+    if (!config) {
+      throw new NotFoundException(`System config "${key}" not found`);
+    }
+    return config;
+  }
+
   async set(key: string, value: string, description?: string): Promise<SystemConfig> {
-    let config = await this.systemConfigRepository.findOne({ where: { key } });
+    let config = await this.findByKey(key);
     if (!config) {
       config = this.systemConfigRepository.create({
         key,
@@ -50,5 +58,13 @@ export class SystemConfigService {
       return;
     }
     this.cache.clear();
+  }
+
+  private async findByKey(key: string): Promise<SystemConfig | null> {
+    const [config] = await this.systemConfigRepository.find({
+      where: { key },
+      take: 1,
+    });
+    return config ?? null;
   }
 }

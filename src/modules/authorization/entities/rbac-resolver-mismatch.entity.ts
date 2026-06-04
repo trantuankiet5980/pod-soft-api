@@ -1,4 +1,10 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from "typeorm";
+import {
+  Column,
+  CreateDateColumn,
+  DeleteDateColumn,
+  Entity,
+  PrimaryGeneratedColumn,
+} from "typeorm";
 
 @Entity("rbac_resolver_mismatches")
 export class RbacResolverMismatch {
@@ -31,6 +37,12 @@ export class RbacResolverMismatch {
 
   @Column({ name: "alert_error", type: "text", nullable: true })
   alertError: string | null;
+
+  @Column({ name: "is_deleted", default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: "deleted_at" })
+  deletedAt: Date | null;
 
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;

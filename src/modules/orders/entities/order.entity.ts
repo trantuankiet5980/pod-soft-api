@@ -70,6 +70,9 @@ export class Order {
   @Column({ name: "fulfillment_status", length: 50, nullable: true })
   fulfillmentStatus: string;
 
+  @Column({ name: "shipment_status", length: 50, nullable: true })
+  shipmentStatus: string;
+
   @Column({ length: 10, nullable: true })
   currency: string;
 

@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { In, Repository } from "typeorm";
+import { EntityManager, In, Repository } from "typeorm";
 import { NavItem } from "../../nav-items/entities/nav-item.entity";
 import {
   Permission,
@@ -30,6 +30,15 @@ interface RequestAuditMeta {
   userId?: number | null;
   ipAddress?: string | null;
   userAgent?: string | null;
+}
+
+interface PermissionPreviewRow {
+  site: number;
+  moduleKey: string;
+  moduleLabel: string;
+  featureKey: string;
+  featureLabel: string;
+  actionBit: number;
 }
 
 @Injectable()
@@ -220,30 +229,39 @@ export class RbacManagementService {
   }
 
   async previewUserPermissions(userId: number) {
-    const rows = await this.rolePermissionRepository.query(
-      `
-        SELECT
-          m.site AS "site",
-          m.key AS "moduleKey",
-          m.label AS "moduleLabel",
-          f.key AS "featureKey",
-          f.label AS "featureLabel",
-          COALESCE(BIT_OR(rp.action_bit), 0)::int AS "actionBit"
-        FROM "rbac_role_permissions" rp
-        INNER JOIN "rbac_modules" m ON m.id = rp.module_id
-        INNER JOIN "rbac_features" f ON f.id = rp.feature_id
-        LEFT JOIN "user_roles" ur
-          ON ur.role_id = rp.role_id AND ur.user_id = $1
-        LEFT JOIN "group_roles" gr
-          ON gr.role_id = rp.role_id
-        LEFT JOIN "user_groups" ug
-          ON ug.group_id = gr.group_id AND ug.user_id = $1
-        WHERE ur.user_id IS NOT NULL OR ug.user_id IS NOT NULL
-        GROUP BY m.site, m.key, m.label, f.key, f.label
-        ORDER BY m.site ASC, m.key ASC, f.key ASC
-      `,
-      [userId],
-    );
+    const rows = await this.rolePermissionRepository
+      .createQueryBuilder("rp")
+      .innerJoin("rp.module", "m")
+      .innerJoin("rp.feature", "f")
+      .leftJoin(
+        "user_roles",
+        "ur",
+        "ur.role_id = rp.role_id AND ur.user_id = :userId",
+        { userId },
+      )
+      .leftJoin("group_roles", "gr", "gr.role_id = rp.role_id")
+      .leftJoin(
+        "user_groups",
+        "ug",
+        "ug.group_id = gr.group_id AND ug.user_id = :userId",
+        { userId },
+      )
+      .select("m.site", "site")
+      .addSelect("m.key", "moduleKey")
+      .addSelect("m.label", "moduleLabel")
+      .addSelect("f.key", "featureKey")
+      .addSelect("f.label", "featureLabel")
+      .addSelect("COALESCE(BIT_OR(rp.action_bit), 0)::int", "actionBit")
+      .where("ur.user_id IS NOT NULL OR ug.user_id IS NOT NULL")
+      .groupBy("m.site")
+      .addGroupBy("m.key")
+      .addGroupBy("m.label")
+      .addGroupBy("f.key")
+      .addGroupBy("f.label")
+      .orderBy("m.site", "ASC")
+      .addOrderBy("m.key", "ASC")
+      .addOrderBy("f.key", "ASC")
+      .getRawMany<PermissionPreviewRow>();
 
     return {
       userId,
@@ -257,25 +275,31 @@ export class RbacManagementService {
       throw new NotFoundException(`Group #${groupId} not found`);
     }
 
-    const rows = await this.rolePermissionRepository.query(
-      `
-        SELECT
-          m.site AS "site",
-          m.key AS "moduleKey",
-          m.label AS "moduleLabel",
-          f.key AS "featureKey",
-          f.label AS "featureLabel",
-          COALESCE(BIT_OR(rp.action_bit), 0)::int AS "actionBit"
-        FROM "rbac_role_permissions" rp
-        INNER JOIN "rbac_modules" m ON m.id = rp.module_id
-        INNER JOIN "rbac_features" f ON f.id = rp.feature_id
-        INNER JOIN "group_roles" gr
-          ON gr.role_id = rp.role_id AND gr.group_id = $1
-        GROUP BY m.site, m.key, m.label, f.key, f.label
-        ORDER BY m.site ASC, m.key ASC, f.key ASC
-      `,
-      [groupId],
-    );
+    const rows = await this.rolePermissionRepository
+      .createQueryBuilder("rp")
+      .innerJoin("rp.module", "m")
+      .innerJoin("rp.feature", "f")
+      .innerJoin(
+        "group_roles",
+        "gr",
+        "gr.role_id = rp.role_id AND gr.group_id = :groupId",
+        { groupId },
+      )
+      .select("m.site", "site")
+      .addSelect("m.key", "moduleKey")
+      .addSelect("m.label", "moduleLabel")
+      .addSelect("f.key", "featureKey")
+      .addSelect("f.label", "featureLabel")
+      .addSelect("COALESCE(BIT_OR(rp.action_bit), 0)::int", "actionBit")
+      .groupBy("m.site")
+      .addGroupBy("m.key")
+      .addGroupBy("m.label")
+      .addGroupBy("f.key")
+      .addGroupBy("f.label")
+      .orderBy("m.site", "ASC")
+      .addOrderBy("m.key", "ASC")
+      .addOrderBy("f.key", "ASC")
+      .getRawMany<PermissionPreviewRow>();
 
     return {
       groupId,
@@ -484,32 +508,46 @@ export class RbacManagementService {
   private async syncLegacyRolePermissions(
     roleId: number,
     entries: Array<{ module: RbacModule; feature: RbacFeature; actionBit: number }>,
-    manager: any,
+    manager: EntityManager,
   ) {
-    const legacyPairs = entries
-      .filter(
-        (entry) =>
-          entry.module.legacyModule !== null &&
-          entry.feature.legacyFeature !== null,
-      )
-      .map((entry) => ({
+    const legacyPairs: Array<{
+      site: RbacModule["site"];
+      module: number;
+      feature: NonNullable<RbacFeature["legacyFeature"]>;
+    }> = [];
+
+    for (const entry of entries) {
+      if (entry.module.legacyModule === null || entry.feature.legacyFeature === null) {
+        continue;
+      }
+
+      legacyPairs.push({
         site: entry.module.site,
         module: entry.module.legacyModule,
         feature: entry.feature.legacyFeature,
-      }));
+      });
+    }
 
+    const permissionIdsToRemove = new Set<number>();
     for (const pair of legacyPairs) {
-      await manager.query(
-        `
-          DELETE FROM "role_permissions"
-          WHERE "role_id" = $1
-            AND "permission_id" IN (
-              SELECT id FROM "permissions"
-              WHERE site = $2 AND module = $3 AND feature = $4
-            )
-        `,
-        [roleId, pair.site, pair.module, pair.feature],
-      );
+      const permissionsToRemove = await manager.find(Permission, {
+        where: {
+          site: pair.site,
+          module: pair.module,
+          feature: pair.feature,
+        },
+      });
+      permissionsToRemove.forEach((permission) => {
+        permissionIdsToRemove.add(permission.id);
+      });
+    }
+
+    if (permissionIdsToRemove.size > 0) {
+      await manager
+        .createQueryBuilder()
+        .relation(Role, "permissions")
+        .of(roleId)
+        .remove([...permissionIdsToRemove]);
     }
 
     const baseActions = [
@@ -518,6 +556,8 @@ export class RbacManagementService {
       SystemAction.EDIT,
       SystemAction.DELETE,
     ];
+
+    const permissionIdsToAdd = new Set<number>();
 
     for (const entry of entries) {
       if (entry.module.legacyModule === null || entry.feature.legacyFeature === null) {
@@ -538,16 +578,17 @@ export class RbacManagementService {
         },
       });
 
-      for (const permission of legacyPermissions) {
-        await manager.query(
-          `
-            INSERT INTO "role_permissions" ("role_id", "permission_id")
-            VALUES ($1, $2)
-            ON CONFLICT ("role_id", "permission_id") DO NOTHING
-          `,
-          [roleId, permission.id],
-        );
-      }
+      legacyPermissions.forEach((permission) => {
+        permissionIdsToAdd.add(permission.id);
+      });
+    }
+
+    if (permissionIdsToAdd.size > 0) {
+      await manager
+        .createQueryBuilder()
+        .relation(Role, "permissions")
+        .of(roleId)
+        .add([...permissionIdsToAdd]);
     }
   }
 
@@ -565,10 +606,10 @@ export class RbacManagementService {
       .replace(/^-+|-+$/g, "");
   }
 
-  private async mapPermissionPreviewRows(rows: any[]) {
+  private async mapPermissionPreviewRows(rows: PermissionPreviewRow[]) {
     const actions = await this.actionRepository.find({ order: { bitValue: "ASC" } });
 
-    return rows.map((row: any) => {
+    return rows.map((row) => {
       const actionBit = Number(row.actionBit);
       return {
         site: Number(row.site),

@@ -14,6 +14,7 @@ import { User } from "../../users/entities/user.entity";
 import { ContactEntry } from "./contact-entry.entity";
 import { ContactPerson } from "./contact-person.entity";
 import { DocumentLink } from "./document-link.entity";
+import { WalletDeposit } from "./wallet-deposit.entity";
 
 @Entity("printing_houses")
 @Index("idx_printing_houses_code", ["code"], { unique: true })
@@ -94,4 +95,7 @@ export class PrintingHouse {
 
   @OneToMany(() => DocumentLink, (doc) => doc.printingHouse, { cascade: true })
   documents: DocumentLink[];
+
+  @OneToMany(() => WalletDeposit, (deposit) => deposit.printingHouse, { cascade: true })
+  walletDeposits: WalletDeposit[];
 }

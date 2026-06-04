@@ -9,6 +9,7 @@ import {
 } from "../../../common/decorators/permissions.decorator";
 import { EmailService } from "../../email/email.service";
 import { SystemFeature } from "../entities/permission.entity";
+import { RbacAction } from "../entities/rbac-action.entity";
 import { RbacResolverMismatch } from "../entities/rbac-resolver-mismatch.entity";
 import { RbacRolePermission } from "../entities/rbac-role-permission.entity";
 import { resolveLegacyCoordinate } from "../rbac/rbac-static-catalog";
@@ -39,6 +40,8 @@ export class PermissionResolverService {
 
   constructor(
     private readonly systemConfigService: SystemConfigService,
+    @InjectRepository(RbacAction)
+    private readonly rbacActionRepository: Repository<RbacAction>,
     @InjectRepository(RbacRolePermission)
     private readonly rbacRolePermissionRepository: Repository<RbacRolePermission>,
     @InjectRepository(RbacResolverMismatch)
@@ -192,15 +195,12 @@ export class PermissionResolverService {
       return cached.values.get(actionKey) ?? null;
     }
 
-    const rows = await this.rbacRolePermissionRepository.query(
-      `
-        SELECT "key", "bit_value" AS "bitValue"
-        FROM "rbac_actions"
-        WHERE "is_active" = true
-      `,
-    );
+    const rows = await this.rbacActionRepository.find({
+      where: { isActive: true },
+      select: ["key", "bitValue"],
+    });
     const values = new Map<string, number>(
-      rows.map((row: any) => [String(row.key), Number(row.bitValue)]),
+      rows.map((row) => [row.key, row.bitValue]),
     );
     this.actionBitCache = {
       values,
@@ -216,29 +216,34 @@ export class PermissionResolverService {
       return cached.rows;
     }
 
-    const rows = await this.rbacRolePermissionRepository.query(
-      `
-        SELECT
-          m.site AS "site",
-          m.key AS "moduleKey",
-          f.key AS "featureKey",
-          COALESCE(BIT_OR(rp.action_bit), 0)::int AS "actionBit"
-        FROM "rbac_role_permissions" rp
-        INNER JOIN "rbac_modules" m ON m.id = rp.module_id
-        INNER JOIN "rbac_features" f ON f.id = rp.feature_id
-        LEFT JOIN "user_roles" ur
-          ON ur.role_id = rp.role_id AND ur.user_id = $1
-        LEFT JOIN "group_roles" gr
-          ON gr.role_id = rp.role_id
-        LEFT JOIN "user_groups" ug
-          ON ug.group_id = gr.group_id AND ug.user_id = $1
-        WHERE ur.user_id IS NOT NULL OR ug.user_id IS NOT NULL
-        GROUP BY m.site, m.key, f.key
-      `,
-      [userId],
-    );
+    const rows = await this.rbacRolePermissionRepository
+      .createQueryBuilder("rp")
+      .innerJoin("rp.module", "m")
+      .innerJoin("rp.feature", "f")
+      .leftJoin(
+        "user_roles",
+        "ur",
+        "ur.role_id = rp.role_id AND ur.user_id = :userId",
+        { userId },
+      )
+      .leftJoin("group_roles", "gr", "gr.role_id = rp.role_id")
+      .leftJoin(
+        "user_groups",
+        "ug",
+        "ug.group_id = gr.group_id AND ug.user_id = :userId",
+        { userId },
+      )
+      .select("m.site", "site")
+      .addSelect("m.key", "moduleKey")
+      .addSelect("f.key", "featureKey")
+      .addSelect("COALESCE(BIT_OR(rp.action_bit), 0)::int", "actionBit")
+      .where("ur.user_id IS NOT NULL OR ug.user_id IS NOT NULL")
+      .groupBy("m.site")
+      .addGroupBy("m.key")
+      .addGroupBy("f.key")
+      .getRawMany<DynamicPermissionRow>();
 
-    const normalized = rows.map((row: any) => ({
+    const normalized = rows.map((row) => ({
       site: Number(row.site),
       moduleKey: String(row.moduleKey),
       featureKey: String(row.featureKey),

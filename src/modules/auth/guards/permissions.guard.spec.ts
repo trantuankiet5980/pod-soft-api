@@ -22,6 +22,23 @@ describe("PermissionsGuard", () => {
     actionBit: number;
   }>;
 
+  const createRolePermissionRepo = () => {
+    const queryBuilder = {
+      innerJoin: jest.fn().mockReturnThis(),
+      leftJoin: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      groupBy: jest.fn().mockReturnThis(),
+      addGroupBy: jest.fn().mockReturnThis(),
+      getRawMany: jest.fn().mockImplementation(() => Promise.resolve(dynamicPermissionRows)),
+    };
+
+    return {
+      createQueryBuilder: jest.fn().mockReturnValue(queryBuilder),
+    };
+  };
+
   const createContext = (user: unknown): ExecutionContext =>
     ({
       getHandler: jest.fn(),
@@ -44,8 +61,14 @@ describe("PermissionsGuard", () => {
       new PermissionResolverService(
         systemConfigService as any,
         {
-          query: jest.fn().mockImplementation(() => Promise.resolve(dynamicPermissionRows)),
+          find: jest.fn().mockResolvedValue([
+            {
+              key: "view",
+              bitValue: SystemAction.VIEW,
+            },
+          ]),
         } as any,
+        createRolePermissionRepo() as any,
         {
           create: jest.fn().mockImplementation((value) => value),
           save: jest.fn().mockResolvedValue({}),

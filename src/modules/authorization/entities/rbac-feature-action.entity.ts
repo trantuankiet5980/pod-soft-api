@@ -1,6 +1,7 @@
 import {
   Column,
   CreateDateColumn,
+  DeleteDateColumn,
   Entity,
   JoinColumn,
   ManyToOne,
@@ -31,6 +32,12 @@ export class RbacFeatureAction {
   @ManyToOne(() => RbacAction, { onDelete: "CASCADE" })
   @JoinColumn({ name: "action_id" })
   action: RbacAction;
+
+  @Column({ name: "is_deleted", default: false })
+  isDeleted: boolean;
+
+  @DeleteDateColumn({ name: "deleted_at" })
+  deletedAt: Date | null;
 
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;

@@ -42,6 +42,7 @@ export interface ShopifyFulfillment {
   tracking_url?: string;
   tracking_urls?: string[];
   status?: string;
+  shipment_status?: string;
 }
 
 export interface ShopifyOrder {

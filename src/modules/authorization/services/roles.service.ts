@@ -7,6 +7,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
 import { Role } from "../entities/role.entity";
 import { Permission } from "../entities/permission.entity";
+import { RbacModule } from "../entities/rbac-module.entity";
 import { RbacRolePermission } from "../entities/rbac-role-permission.entity";
 import { CreateRoleDto } from "../dto/create-role.dto";
 import { UpdateRoleDto } from "../dto/update-role.dto";
@@ -125,28 +126,68 @@ export class RolesService {
     await this.rbacRolePermissionRepository.manager.transaction(async (manager) => {
       await manager.delete(RbacRolePermission, { roleId });
 
-      await manager.query(
-        `
-          INSERT INTO "rbac_role_permissions" ("role_id", "module_id", "feature_id", "action_bit")
-          SELECT
-            rp.role_id,
-            m.id AS module_id,
-            f.id AS feature_id,
-            COALESCE(BIT_OR(p.action), 0)::int AS action_bit
-          FROM "role_permissions" rp
-          INNER JOIN "permissions" p ON p.id = rp.permission_id
-          INNER JOIN "rbac_modules" m
-            ON m.site = p.site AND m.legacy_module = p.module
-          INNER JOIN "rbac_features" f
-            ON f.module_id = m.id AND f.legacy_feature = p.feature
-          WHERE rp.role_id = $1
-          GROUP BY rp.role_id, m.id, f.id
-          ON CONFLICT ("role_id", "module_id", "feature_id") DO UPDATE
-          SET "action_bit" = EXCLUDED."action_bit",
-              "updated_at" = now()
-        `,
-        [roleId],
-      );
+      const role = await manager.findOne(Role, {
+        where: { id: roleId },
+        relations: ["permissions"],
+      });
+      if (!role) {
+        return;
+      }
+
+      const modules = await manager.find(RbacModule, { relations: ["features"] });
+      const targetByLegacyCoordinate = new Map<
+        string,
+        { moduleId: number; featureId: number }
+      >();
+
+      for (const module of modules) {
+        if (module.legacyModule === null) continue;
+
+        for (const feature of module.features ?? []) {
+          if (feature.legacyFeature === null) continue;
+
+          targetByLegacyCoordinate.set(
+            `${module.site}:${module.legacyModule}:${feature.legacyFeature}`,
+            { moduleId: module.id, featureId: feature.id },
+          );
+        }
+      }
+
+      const matrixByFeature = new Map<
+        string,
+        { moduleId: number; featureId: number; actionBit: number }
+      >();
+
+      for (const permission of role.permissions ?? []) {
+        const target = targetByLegacyCoordinate.get(
+          `${permission.site}:${permission.module}:${permission.feature}`,
+        );
+        if (!target) continue;
+
+        const key = `${target.moduleId}:${target.featureId}`;
+        const current = matrixByFeature.get(key) ?? {
+          moduleId: target.moduleId,
+          featureId: target.featureId,
+          actionBit: 0,
+        };
+        current.actionBit |= permission.action;
+        matrixByFeature.set(key, current);
+      }
+
+      const rows = [...matrixByFeature.values()]
+        .filter((entry) => entry.actionBit > 0)
+        .map((entry) =>
+          manager.create(RbacRolePermission, {
+            roleId,
+            moduleId: entry.moduleId,
+            featureId: entry.featureId,
+            actionBit: entry.actionBit,
+          }),
+        );
+
+      if (rows.length > 0) {
+        await manager.save(RbacRolePermission, rows);
+      }
     });
   }
 }

@@ -151,6 +151,9 @@ export function normalizeShopifyOrder(order: ShopifyOrder): NormalizedOrder {
     shippingAddress: shippingAddress(order),
     financialStatus: order.financial_status,
     fulfillmentStatus: order.fulfillment_status ?? undefined,
+    shipmentStatus: Array.isArray(order.fulfillments) 
+      ? order.fulfillments.filter(f => f && f.shipment_status).pop()?.shipment_status ?? undefined 
+      : undefined,
     currency: order.currency,
     subtotalPrice: toNumber(order.subtotal_price),
     totalPrice: toNumber(order.total_price),

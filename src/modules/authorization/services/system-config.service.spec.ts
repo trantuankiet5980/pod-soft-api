@@ -2,7 +2,7 @@ import { SystemConfigService } from "./system-config.service";
 
 describe("SystemConfigService", () => {
   it("returns fallback when config is missing", async () => {
-    const repo = { findOne: jest.fn().mockResolvedValue(null) };
+    const repo = { find: jest.fn().mockResolvedValue([]) };
     const service = new SystemConfigService(repo as any);
 
     await expect(service.get("missing", "legacy")).resolves.toBe("legacy");
@@ -10,7 +10,9 @@ describe("SystemConfigService", () => {
 
   it("saves and invalidates config values", async () => {
     const repo = {
-      findOne: jest.fn().mockResolvedValue({ key: "rbac_resolver_mode", value: "legacy" }),
+      find: jest
+        .fn()
+        .mockResolvedValue([{ key: "rbac_resolver_mode", value: "legacy" }]),
       save: jest.fn().mockImplementation(async (value) => value),
     };
     const service = new SystemConfigService(repo as any);
