@@ -55,7 +55,7 @@ export class AssetsController {
     return []; // Handled inside summary for now, but placeholder for separate call
   }
 
-  @Get(":id")
+  @Get(":id([0-9]+)")
   @Roles('Admin', 'Manager', 'Employee')
   @RequireAdminPermission(AdminModule.ASSETS, SystemAction.VIEW, SystemFeature.ASSET_TYPE)
   @ApiOperation({ summary: "Get asset details by ID" })
@@ -63,7 +63,7 @@ export class AssetsController {
     return this.assetsService.getAssetById(id);
   }
 
-  @Patch(":id")
+  @Patch(":id([0-9]+)")
   @Roles('Admin', 'Manager')
   @RequireAdminPermission(AdminModule.ASSETS, SystemAction.EDIT, SystemFeature.ASSET_TYPE)
   @ApiOperation({ summary: "Update an asset (e.g. name, quantity)" })
@@ -71,7 +71,7 @@ export class AssetsController {
     return this.assetsService.updateAsset(id, updateDto, req.user.id);
   }
 
-  @Post(":id/assign")
+  @Post(":id([0-9]+)/assign")
   @Roles('Admin', 'Manager')
   @RequireAdminPermission(AdminModule.ASSETS, SystemAction.EDIT, SystemFeature.ASSET_TYPE)
   @ApiOperation({ summary: "Assign an asset to a user/department" })
@@ -79,7 +79,7 @@ export class AssetsController {
     return this.assetsService.assignAsset(id, assignDto, req.user.id);
   }
 
-  @Post(":id/revoke")
+  @Post(":id([0-9]+)/revoke")
   @Roles('Admin', 'Manager')
   @RequireAdminPermission(AdminModule.ASSETS, SystemAction.EDIT, SystemFeature.ASSET_TYPE)
   @ApiOperation({ summary: "Revoke an asset from a user" })
@@ -87,7 +87,7 @@ export class AssetsController {
     return this.assetsService.revokeAsset(id, revokeDto, req.user.id);
   }
 
-  @Patch(":id/status")
+  @Patch(":id([0-9]+)/status")
   @Roles('Admin', 'Manager')
   @RequireAdminPermission(AdminModule.ASSETS, SystemAction.EDIT, SystemFeature.ASSET_TYPE)
   @ApiOperation({ summary: "Update asset quantity status" })
@@ -95,7 +95,7 @@ export class AssetsController {
     return this.assetsService.updateStatus(id, statusDto, req.user.id);
   }
 
-  @Get(":id/history")
+  @Get(":id([0-9]+)/history")
   @Roles('Admin', 'Manager')
   @RequireAdminPermission(AdminModule.ASSETS, SystemAction.VIEW, SystemFeature.ASSET_TYPE)
   @ApiOperation({ summary: "Get asset full history" })
