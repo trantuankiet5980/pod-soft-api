@@ -95,6 +95,7 @@ async function bootstrap() {
       "X-Shopify-Hmac-Sha256",
       "X-Shopify-Topic",
       "X-Shopify-Shop-Domain",
+      "X-XSRF-TOKEN",
     ],
     exposedHeaders: ["Content-Disposition"],
   });

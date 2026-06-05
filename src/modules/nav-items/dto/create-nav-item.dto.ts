@@ -15,6 +15,11 @@ class SubItemDto {
   @IsOptional()
   @IsString()
   feature?: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  module?: string;
 }
 
 export class CreateNavItemDto {
