@@ -4,7 +4,7 @@ import { PrintingHouse } from "./entities/printing-house.entity";
 import { ContactEntry } from "./entities/contact-entry.entity";
 import { ContactPerson } from "./entities/contact-person.entity";
 import { DocumentLink } from "./entities/document-link.entity";
-import { PerformanceRating } from "./entities/performance-rating.entity";
+import { WalletDeposit } from "./entities/wallet-deposit.entity";
 import { PrintingHousesService } from "./printing-houses.service";
 import { PrintingHousesController, PrintingHousesStatsController } from "./printing-houses.controller";
 
@@ -15,7 +15,7 @@ import { PrintingHousesController, PrintingHousesStatsController } from "./print
       ContactEntry,
       ContactPerson,
       DocumentLink,
-      PerformanceRating,
+      WalletDeposit,
     ]),
   ],
   controllers: [PrintingHousesController, PrintingHousesStatsController],

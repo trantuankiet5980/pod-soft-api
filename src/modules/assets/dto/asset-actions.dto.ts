@@ -33,6 +33,11 @@ export class RevokeAssetDto {
   @ApiPropertyOptional()
   @IsNumber()
   @IsOptional()
+  assignmentId?: number;
+
+  @ApiPropertyOptional()
+  @IsNumber()
+  @IsOptional()
   quantity?: number;
 
   @ApiPropertyOptional()

@@ -6,6 +6,7 @@
 
 const { danger, warn, fail, message, markdown } = require("danger");
 const fs = require("fs");
+const { analyzeCoverage } = require("./scripts/check-rbac-coverage");
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -64,7 +65,7 @@ if (danger.gitlab) {
 // ---------------------------------------------------------------------------
 // RULE 3 — PR size warning (> 1000 lines changed)
 // ---------------------------------------------------------------------------
-const totalChanges = danger.gitlab.mr.changes_count
+const totalChanges = (danger.gitlab && danger.gitlab.mr && danger.gitlab.mr.changes_count)
   ? parseInt(danger.gitlab.mr.changes_count, 10)
   : 0;
 
@@ -299,12 +300,57 @@ newSrcFiles.forEach((f) => {
   // ---------------------------------------------------------------------------
   // RULE 12 — package.json changes should also update package-lock.json
   // ---------------------------------------------------------------------------
+  async function packageDependencyChanged() {
+    if (!MODIFIED_FILES.includes("package.json")) return false;
+
+    const diff = await danger.git.diffForFile("package.json");
+    if (!diff) return false;
+
+    const dependencySections = [
+      "dependencies",
+      "devDependencies",
+      "peerDependencies",
+      "optionalDependencies",
+      "bundledDependencies",
+      "overrides",
+    ];
+    const changedText = `${diff.added || ""}\n${diff.removed || ""}`;
+
+    if (
+      dependencySections.some((section) =>
+        new RegExp(`"${section}"\\s*:`).test(changedText),
+      )
+    ) {
+      return true;
+    }
+
+    const packageJson = JSON.parse(getFileContent("package.json") || "{}");
+    const currentDependencyNames = new Set(
+      dependencySections.flatMap((section) =>
+        Object.keys(packageJson[section] || {}),
+      ),
+    );
+
+    return changedText.split("\n").some((line) => {
+      const keyMatch = line.match(/^\s*"([^"]+)"\s*:/);
+      if (!keyMatch) return false;
+
+      const key = keyMatch[1];
+      const looksLikeVersionSpec =
+        /^\s*"[^"]+"\s*:\s*"(?:[\^~<>=]?\d|npm:|file:|link:|workspace:|git\+|github:|https?:|latest|next)/.test(
+          line,
+        );
+
+      return currentDependencyNames.has(key) || looksLikeVersionSpec;
+    });
+  }
+
   if (
-    MODIFIED_FILES.includes("package.json") &&
+    (await packageDependencyChanged()) &&
     !MODIFIED_FILES.includes("package-lock.json")
   ) {
     warn(
-      "**[MR-012] `package.json` was modified but `package-lock.json` was not.**\n\n" +
+      "**[MR-012] `package.json` dependencies changed but `package-lock.json` was not.**\n\n" +
       "When changing dependencies, always commit the updated lockfile.\n" +
       "Run `npm install` after modifying `package.json`.\n\n" +
       "> 📖 Reference: [npm lockfile docs](https://docs.npmjs.com/cli/v10/configuring-npm/package-lock-json)"
@@ -412,6 +458,36 @@ newSrcFiles.forEach((f) => {
         "If this endpoint returns a list of items, it **MUST** implement pagination to prevent DDOS and performance issues.\n" +
         "If it returns a single item, use `@Get(':id')` instead.\n\n" +
         "> 📖 Reference: [NestJS Controllers](https://docs.nestjs.com/controllers)"
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // RULE 19 - Protected controller endpoints must declare explicit RBAC
+  // ---------------------------------------------------------------------------
+  if (controllerFiles.length > 0) {
+    const coverage = analyzeCoverage({ includeFiles: controllerFiles });
+
+    if (coverage.unapprovedMissingPermission.length > 0) {
+      fail(
+        "**[MR-019] Protected endpoint(s) missing RBAC permission decorator.**\n\n" +
+        "Every non-public controller endpoint must declare one of:\n" +
+        "- `@RequireAdminPermission(...)`\n" +
+        "- `@RequireStaffPermission(...)`\n" +
+        "- `@RequirePermissions(...)`\n" +
+        "- `@AuthenticatedOnly()` for intentionally session-only endpoints\n" +
+        "- `@Public()` for intentionally public endpoints\n\n" +
+        "Missing endpoints:\n" +
+        coverage.unapprovedMissingPermission.map((endpoint) => `- \`${endpoint.id}\``).join("\n") +
+        "\n\nRun `npm run rbac:scan` locally for the full report."
+      );
+    }
+
+    if (coverage.allowedMissingPermission.length > 0) {
+      warn(
+        "**[MR-019a] This MR touches legacy endpoint(s) still missing RBAC decorators.**\n\n" +
+        "These endpoints are currently allowlisted so the pipeline can stay green, but they should be fixed during RBAC Phase 1 cleanup:\n" +
+        coverage.allowedMissingPermission.map((endpoint) => `- \`${endpoint.id}\``).join("\n")
       );
     }
   }

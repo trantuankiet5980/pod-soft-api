@@ -1,15 +1,17 @@
+import { Roles } from "../../../common/decorators/roles.decorator";
 import { Controller, Get, Query } from "@nestjs/common";
-import { ApiTags, ApiOperation, ApiResponse, ApiCookieAuth, ApiQuery } from "@nestjs/swagger";
+import { ApiTags, ApiOperation, ApiResponse, ApiCookieAuth, ApiQuery, ApiBearerAuth } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { Permission, SystemSite, AdminModule, SystemAction, SystemFeature } from "../entities/permission.entity";
 import { PermissionResponseDto } from "../dto/permission-response.dto";
-import { Roles } from "../../../common/decorators/roles.decorator";
 import { RequireAdminPermission } from "../../../common/decorators/permissions.decorator";
 
 @ApiTags("permissions")
+@ApiBearerAuth()
 @ApiCookieAuth()
+@Roles('Admin', 'Manager')
 @Controller("permissions")
 @Roles('Admin', 'Manager')
 export class PermissionsController {

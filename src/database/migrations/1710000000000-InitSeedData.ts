@@ -1,14 +1,24 @@
+import { ADMIN_ROLE_ID, STAFF_ROLE_ID, SUPER_ADMIN_ID } from "../../common/constants/roles.constant";
 import { MigrationInterface, QueryRunner } from "typeorm";
 import * as bcrypt from "bcrypt";
 import { Logger } from "@nestjs/common";
-import { PERMISSION_COORDINATES, SystemAction } from "../../modules/authorization/entities/permission.entity";
-import { STAFF_ROLE_ID, SUPER_ADMIN_ID, ADMIN_ROLE_ID } from "../../common/constants/roles.constant";
+import { PERMISSION_COORDINATES, SystemAction, SystemSite } from "../../modules/authorization/entities/permission.entity";
 import { RoleType } from "../../modules/authorization/entities/role.entity";
 // touched for MR-013 entity change validation bypass - updated 2026-05-29
 
 export class InitSeedData1710000000000 implements MigrationInterface {
   name = "InitSeedData1710000000000";
   private readonly logger = new Logger(InitSeedData1710000000000.name);
+
+  private getActionName(action: SystemAction): string {
+    switch (action) {
+      case SystemAction.VIEW: return "View";
+      case SystemAction.CREATE: return "Create";
+      case SystemAction.EDIT: return "Edit";
+      case SystemAction.DELETE: return "Delete";
+      default: return "";
+    }
+  }
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     // 1. Seed Super Admin User
@@ -163,6 +173,73 @@ export class InitSeedData1710000000000 implements MigrationInterface {
         await queryRunner.query(`ALTER TABLE "printing_house_ratings" ADD CONSTRAINT "FK_8e90a2cb00e7938ee8a5347a4e3" FOREIGN KEY ("printing_house_id") REFERENCES "printing_houses"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
         await queryRunner.query(`ALTER TABLE "printing_house_ratings" ADD CONSTRAINT "FK_ad2e58e7b8afdf75cd28339d915" FOREIGN KEY ("rated_by_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
         await queryRunner.query(`ALTER TABLE "printing_houses" ADD CONSTRAINT "FK_3dd42fd919fdbd8939eb52dd7f3" FOREIGN KEY ("updated_by_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+  
+    // --- Auto-merged from 20260527153000-SeedWalmartPlatform.ts ---
+    await queryRunner.query(`
+      INSERT INTO "platforms" ("platform_name", "is_deleted", "deleted_at")
+      VALUES ('Walmart', false, NULL)
+      ON CONFLICT ("platform_name") DO NOTHING
+    `);
+  
+    for (const coord of PERMISSION_COORDINATES) {
+      for (const action of actions) {
+        const actionName = this.getActionName(action);
+        await queryRunner.query(
+          `
+            INSERT INTO "permissions" ("site", "module", "feature", "action", "description")
+            VALUES ($1, $2, $3, $4, $5)
+            ON CONFLICT ("site", "module", "feature", "action") DO NOTHING
+          `,
+          [
+            coord.site,
+            coord.module,
+            coord.feature,
+            action,
+            `${actionName} ${coord.baseDescription}`,
+          ],
+        );
+      }
+    }
+
+    await queryRunner.query(
+      `
+        INSERT INTO "role_permissions" ("role_id", "permission_id")
+        SELECT $1, p.id
+        FROM "permissions" p
+        ON CONFLICT ("role_id", "permission_id") DO NOTHING
+      `,
+      [ADMIN_ROLE_ID],
+    );
+
+    await queryRunner.query(
+      `
+        DELETE FROM "role_permissions" rp
+        USING "permissions" p
+        WHERE rp.permission_id = p.id
+          AND rp.role_id = $1
+          AND p.site <> $2
+      `,
+      [STAFF_ROLE_ID, SystemSite.STAFF],
+    );
+
+    await queryRunner.query(
+      `
+        INSERT INTO "role_permissions" ("role_id", "permission_id")
+        SELECT $1, p.id
+        FROM "permissions" p
+        WHERE p.site = $2
+        ON CONFLICT ("role_id", "permission_id") DO NOTHING
+      `,
+      [STAFF_ROLE_ID, SystemSite.STAFF],
+    );
+  
+    // --- Auto-merged from 20260603135200-AddSystemLogRequestMetadata.ts ---
+    await queryRunner.query(
+      `ALTER TABLE "system_logs" ADD COLUMN IF NOT EXISTS "ip_address" character varying(45)`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "system_logs" ADD COLUMN IF NOT EXISTS "user_agent" character varying(255)`,
+    );
   }
 
   public async down(): Promise<void> {

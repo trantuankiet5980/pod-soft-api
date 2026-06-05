@@ -1,3 +1,5 @@
+
+
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
@@ -12,7 +14,7 @@ export class DepartmentsService {
     private readonly departmentRepository: Repository<Department>,
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
-  ) {}
+  ) { }
 
   async findAll(query: PaginationDto = {}): Promise<{ data: Department[]; total: number; page: number; limit: number; totalPages: number }> {
     const { page = 1, limit = 1000, search } = query;
@@ -74,7 +76,7 @@ export class DepartmentsService {
     }
 
     return this.userRepository.find({
-      where: { department: department.name, isDeleted: false },
+      where: { departmentId: departmentId, isDeleted: false },
       select: ["id", "username", "fullName", "email", "avatarUrl", "position"],
       order: { fullName: "ASC" },
     });

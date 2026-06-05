@@ -3,6 +3,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth, ApiCookieAuth } from "@nestjs/swa
 import { DepartmentsService } from "./departments.service";
 import { Roles } from "../../common/decorators/roles.decorator";
 import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
+import { AuthenticatedOnly } from "../../common/decorators/authenticated-only.decorator";
 import { AdminModule, SystemAction, SystemFeature } from "../authorization/entities/permission.entity";
 import { PaginationDto } from "../../common/dto/pagination.dto";
 import { CreateDepartmentDto } from "./dto/create-department.dto";
@@ -17,6 +18,7 @@ export class DepartmentsController {
 
   @Get()
   @Roles('Admin', 'Manager', 'Employee')
+  @AuthenticatedOnly()
   @ApiOperation({ summary: "Get all departments" })
   async findAll(@Query() query: PaginationDto) {
     return this.departmentsService.findAll(query);
@@ -24,6 +26,7 @@ export class DepartmentsController {
 
   @Get(":id/employees")
   @Roles('Admin', 'Manager', 'Employee')
+  @AuthenticatedOnly()
   @ApiOperation({ summary: "Get employees in a department" })
   async findEmployees(@Param("id", ParseIntPipe) id: number) {
     return this.departmentsService.findEmployeesByDepartment(id);
@@ -39,6 +42,7 @@ export class DepartmentsController {
 
   @Get(':id')
   @Roles('Admin', 'Manager', 'Employee')
+  @AuthenticatedOnly()
   @ApiOperation({ summary: 'Get a department by id' })
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.departmentsService.findOne(id);

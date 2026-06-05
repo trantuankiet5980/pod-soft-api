@@ -14,7 +14,7 @@ import { User } from "../../users/entities/user.entity";
 import { ContactEntry } from "./contact-entry.entity";
 import { ContactPerson } from "./contact-person.entity";
 import { DocumentLink } from "./document-link.entity";
-import { PerformanceRating } from "./performance-rating.entity";
+import { WalletDeposit } from "./wallet-deposit.entity";
 
 @Entity("printing_houses")
 @Index("idx_printing_houses_code", ["code"], { unique: true })
@@ -22,6 +22,21 @@ import { PerformanceRating } from "./performance-rating.entity";
 export class PrintingHouse {
   @PrimaryGeneratedColumn()
   id: number;
+
+  @Column({ name: "logo_url", type: "text", nullable: true })
+  logoUrl: string;
+
+  @Column({ name: "quality_rating", length: 50, default: "Medium" })
+  qualityRating: string;
+
+  @Column({ name: "shipping_countries", type: "simple-array", nullable: true })
+  shippingCountries: string[];
+
+  @Column({ type: "text", nullable: true })
+  description: string;
+
+  @Column({ name: "wallet_balance", type: "decimal", precision: 15, scale: 2, default: 0 })
+  walletBalance: number;
 
   @Column({ length: 50, unique: true })
   code: string;
@@ -81,6 +96,6 @@ export class PrintingHouse {
   @OneToMany(() => DocumentLink, (doc) => doc.printingHouse, { cascade: true })
   documents: DocumentLink[];
 
-  @OneToMany(() => PerformanceRating, (rating) => rating.printingHouse, { cascade: true })
-  ratings: PerformanceRating[];
+  @OneToMany(() => WalletDeposit, (deposit) => deposit.printingHouse, { cascade: true })
+  walletDeposits: WalletDeposit[];
 }

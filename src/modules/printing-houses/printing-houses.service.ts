@@ -5,12 +5,12 @@ import { PrintingHouse } from "./entities/printing-house.entity";
 import { ContactEntry } from "./entities/contact-entry.entity";
 import { ContactPerson } from "./entities/contact-person.entity";
 import { DocumentLink } from "./entities/document-link.entity";
-import { PerformanceRating } from "./entities/performance-rating.entity";
+import { WalletDeposit } from "./entities/wallet-deposit.entity";
 import { CreatePrintingHouseDto } from "./dto/create-printing-house.dto";
 import { UpdatePrintingHouseDto } from "./dto/update-printing-house.dto";
 import { FilterPrintingHouseDto } from "./dto/filter-printing-house.dto";
 import { CreateDocumentLinkDto } from "./dto/create-document-link.dto";
-import { CreatePerformanceRatingDto } from "./dto/create-performance-rating.dto";
+import { UpdateWalletDepositDto } from "./dto/update-wallet-deposit.dto";
 
 @Injectable()
 export class PrintingHousesService {
@@ -23,8 +23,8 @@ export class PrintingHousesService {
     private contactPersonRepo: Repository<ContactPerson>,
     @InjectRepository(DocumentLink)
     private documentLinkRepo: Repository<DocumentLink>,
-    @InjectRepository(PerformanceRating)
-    private performanceRatingRepo: Repository<PerformanceRating>,
+    @InjectRepository(WalletDeposit)
+    private walletDepositRepo: Repository<WalletDeposit>,
     private dataSource: DataSource
   ) {}
 
@@ -41,7 +41,7 @@ export class PrintingHousesService {
   }
 
   async findAll(query: FilterPrintingHouseDto) {
-    const { search, status, verification, priority, pricing, min_rating, sort, page = 1, limit = 20 } = query;
+    const { search, status, verification, priority, pricing, sort, page = 1, limit = 20 } = query;
     const qb = this.printingHouseRepo.createQueryBuilder("ph")
       .leftJoinAndSelect("ph.contacts", "contacts", "contacts.isPrimary = true")
       .where("ph.isDeleted = false");
@@ -58,19 +58,9 @@ export class PrintingHousesService {
     if (pricing) qb.andWhere("ph.pricingLevel = :pricing", { pricing });
     
     // Add subquery for average rating if needed to sort or filter
-    qb.addSelect((subQuery) => {
-      return subQuery
-        .select("COALESCE(AVG(r.scoreAverage), 0)", "avgRating")
-        .from(PerformanceRating, "r")
-        .where("r.printingHouseId = ph.id");
-    }, "calculatedAvgRating");
 
-    if (min_rating) {
-      qb.andHaving("(SELECT COALESCE(AVG(score_average), 0) FROM printing_house_ratings WHERE printing_house_id = ph.id) >= :minRating", { minRating: min_rating });
-    }
 
-    if (sort === "rating") qb.orderBy("calculatedAvgRating", "DESC");
-    else if (sort === "priority") {
+    if (sort === "priority") {
       qb.orderBy(
         "CASE WHEN ph.priorityLevel = 'high' THEN 1 WHEN ph.priorityLevel = 'normal' THEN 2 ELSE 3 END",
         "ASC"
@@ -84,25 +74,55 @@ export class PrintingHousesService {
       .take(limit)
       .getManyAndCount();
 
-    // Attach computed rating manually since getMany ignores addSelect without getRawAndEntities
-    const rawEntities = await qb.getRawAndEntities();
-    const resultItems = items.map((item) => {
-      const raw = rawEntities.raw.find((r) => r.ph_id === item.id);
-      return {
-        ...item,
-        averageRating: raw ? Number(raw.calculatedAvgRating || 0) : 0,
-      };
-    });
+    if (items.length > 0) {
+      const companyNames = items.map(i => i.companyName);
+      
+      const statsResult = await this.dataSource.createQueryBuilder()
+        .select('sc.supplier_name', 'companyName')
+        .addSelect('COUNT(DISTINCT o.id)', 'totalOrders')
+        .addSelect("COUNT(DISTINCT CASE WHEN o.fulfillment_status = 'fulfilled' AND o.financial_status = 'paid' AND o.shipment_status = 'delivered' THEN o.id END)", 'done')
+        .addSelect("COUNT(DISTINCT CASE WHEN NOT (o.fulfillment_status = 'fulfilled' AND o.financial_status = 'paid' AND o.shipment_status = 'delivered') AND o.status != 'Cancelled' THEN o.id END)", 'pending')
+        .addSelect("COALESCE(SUM(CASE WHEN o.fulfillment_status = 'fulfilled' AND o.financial_status = 'paid' AND o.shipment_status = 'delivered' THEN oi.quantity * (sc.base_cost + sc.shipping_cost) ELSE 0 END), 0)", 'totalSpend')
+        .from('orders', 'o')
+        .innerJoin('order_items', 'oi', 'o.id = oi.order_id')
+        .innerJoin(
+          subQuery => subQuery
+            .select('DISTINCT ON (supplier_sku) supplier_sku, supplier_name, base_cost, shipping_cost')
+            .from('supplier_sku_costs', 'ssc')
+            .orderBy('supplier_sku')
+            .addOrderBy('effective_from', 'DESC'),
+          'sc',
+          'oi.supplier_sku = sc.supplier_sku'
+        )
+        .where('sc.supplier_name IN (:...companyNames)', { companyNames })
+        .andWhere('o.is_deleted = false')
+        .andWhere('oi.is_deleted = false')
+        .groupBy('sc.supplier_name')
+        .getRawMany();
 
-    return { data: resultItems, total, page, limit };
+      const statsMap = new Map();
+      statsResult.forEach(row => {
+        statsMap.set(row.companyName, {
+          totalOrders: Number(row.totalOrders || 0),
+          done: Number(row.done || 0),
+          pending: Number(row.pending || 0),
+          totalSpend: Number(row.totalSpend || 0)
+        });
+      });
+
+      items.forEach(item => {
+        (item as any).orderStats = statsMap.get(item.companyName) || { totalOrders: 0, done: 0, pending: 0, totalSpend: 0 };
+      });
+    }
+
+    return { data: items, total, page, limit };
   }
 
   async findOne(id: number) {
     const item = await this.printingHouseRepo.findOne({
       where: { id, isDeleted: false },
-      relations: ["contacts", "contactPersons", "documents", "ratings", "ratings.ratedBy"],
+      relations: ["contacts", "contactPersons", "documents"],
       order: {
-        ratings: { ratedAt: "DESC" },
         documents: { createdAt: "DESC" }
       }
     });
@@ -111,20 +131,17 @@ export class PrintingHousesService {
     // Compute stats
     const orderStats = await this.getOrderStats(item.companyName);
     
-    let averageRating = 0;
-    if (item.ratings.length > 0) {
-      averageRating = item.ratings.reduce((acc, r) => acc + Number(r.scoreAverage), 0) / item.ratings.length;
-    }
 
-    return { ...item, orderStats, averageRating };
+    return { ...item, orderStats };
   }
 
   async getOrderStats(companyName: string) {
     // Uses SupplierSkuCost to map companyName -> supplierName -> supplierSku -> OrderItem -> Order
     const result = await this.dataSource.createQueryBuilder()
       .select('COUNT(DISTINCT o.id)', 'totalOrders')
-      .addSelect("COUNT(DISTINCT CASE WHEN o.status != 'Delivered' AND o.status != 'Cancelled' THEN o.id END)", 'ongoingJobs')
-      .addSelect('COALESCE(SUM(oi.quantity * (sc.base_cost + sc.shipping_cost)), 0)', 'totalSpend')
+      .addSelect("COUNT(DISTINCT CASE WHEN o.fulfillment_status = 'fulfilled' AND o.financial_status = 'paid' AND o.shipment_status = 'delivered' THEN o.id END)", 'done')
+      .addSelect("COUNT(DISTINCT CASE WHEN NOT (o.fulfillment_status = 'fulfilled' AND o.financial_status = 'paid' AND o.shipment_status = 'delivered') AND o.status != 'Cancelled' THEN o.id END)", 'pending')
+      .addSelect("COALESCE(SUM(CASE WHEN o.fulfillment_status = 'fulfilled' AND o.financial_status = 'paid' AND o.shipment_status = 'delivered' THEN oi.quantity * (sc.base_cost + sc.shipping_cost) ELSE 0 END), 0)", 'totalSpend')
       .from('orders', 'o')
       .innerJoin('order_items', 'oi', 'o.id = oi.order_id')
       .innerJoin(
@@ -143,13 +160,15 @@ export class PrintingHousesService {
 
     return {
       totalOrders: Number(result?.totalOrders || 0),
-      ongoingJobs: Number(result?.ongoingJobs || 0),
+      done: Number(result?.done || 0),
+      pending: Number(result?.pending || 0),
       totalSpend: Number(result?.totalSpend || 0)
     };
   }
 
   async update(id: number, dto: UpdatePrintingHouseDto, userId: number) {
-    const item = await this.printingHouseRepo.findOne({ where: { id, isDeleted: false } });
+    try {
+      const item = await this.printingHouseRepo.findOne({ where: { id, isDeleted: false } });
     if (!item) throw new NotFoundException("Printing house not found");
 
     if (dto.contacts) {
@@ -158,9 +177,15 @@ export class PrintingHousesService {
     if (dto.contactPersons) {
       await this.contactPersonRepo.delete({ printingHouseId: id });
     }
+    if (dto.documents) {
+      await this.documentLinkRepo.delete({ printingHouseId: id });
+    }
 
-    const merged = this.printingHouseRepo.merge(item, { ...dto, updatedById: userId });
-    return this.printingHouseRepo.save(merged);
+      const merged = this.printingHouseRepo.merge(item, { ...dto, updatedById: userId });
+      return await this.printingHouseRepo.save(merged);
+    } catch (error) {
+      throw error;
+    }
   }
 
   async remove(id: number) {
@@ -185,18 +210,6 @@ export class PrintingHousesService {
     return { success: true };
   }
 
-  // Ratings
-  async addRating(printingHouseId: number, dto: CreatePerformanceRatingDto, userId: number) {
-    const avg = (dto.scoreQuality + dto.scoreDelivery + dto.scoreCommunication + dto.scoreProblemHandling) / 4;
-    const rating = this.performanceRatingRepo.create({
-      ...dto,
-      scoreAverage: avg,
-      printingHouseId,
-      ratedById: userId,
-      ratedAt: new Date(),
-    });
-    return this.performanceRatingRepo.save(rating);
-  }
 
   // Stats for Dashboard
   async getDashboardStats() {
@@ -208,5 +221,108 @@ export class PrintingHousesService {
     const suspended = await qb.clone().andWhere("ph.operationalStatus = 'suspended'").getCount();
 
     return { total, verified, high_priority: highPriority, pending, suspended };
+  }
+
+  async getReportData() {
+    const printingHouses = await this.printingHouseRepo.find({
+      where: { isDeleted: false },
+      relations: ["contacts", "contactPersons", "documents"]
+    });
+
+    const result = await this.dataSource.createQueryBuilder()
+      .select('sc.supplier_name', 'companyName')
+      .addSelect('COUNT(DISTINCT o.id)', 'totalOrders')
+      .addSelect("COUNT(DISTINCT CASE WHEN o.fulfillment_status = 'fulfilled' AND o.financial_status = 'paid' AND o.shipment_status = 'delivered' THEN o.id END)", 'done')
+      .addSelect("COUNT(DISTINCT CASE WHEN NOT (o.fulfillment_status = 'fulfilled' AND o.financial_status = 'paid' AND o.shipment_status = 'delivered') AND o.status != 'Cancelled' THEN o.id END)", 'pending')
+      .addSelect("COALESCE(SUM(CASE WHEN o.fulfillment_status = 'fulfilled' AND o.financial_status = 'paid' AND o.shipment_status = 'delivered' THEN oi.quantity * (sc.base_cost + sc.shipping_cost) ELSE 0 END), 0)", 'totalSpend')
+      .from('orders', 'o')
+      .innerJoin('order_items', 'oi', 'o.id = oi.order_id')
+      .innerJoin(
+        subQuery => subQuery
+          .select('DISTINCT ON (supplier_sku) supplier_sku, supplier_name, base_cost, shipping_cost')
+          .from('supplier_sku_costs', 'ssc')
+          .orderBy('supplier_sku')
+          .addOrderBy('effective_from', 'DESC'),
+        'sc',
+        'oi.supplier_sku = sc.supplier_sku'
+      )
+      .where('o.is_deleted = false')
+      .andWhere('oi.is_deleted = false')
+      .groupBy('sc.supplier_name')
+      .getRawMany();
+
+    const statsMap = new Map();
+    result.forEach(row => {
+      statsMap.set(row.companyName, {
+        totalOrders: Number(row.totalOrders || 0),
+        done: Number(row.done || 0),
+        pending: Number(row.pending || 0),
+        totalSpend: Number(row.totalSpend || 0)
+      });
+    });
+
+    return printingHouses.map(ph => ({
+      ...ph,
+      orderStats: statsMap.get(ph.companyName) || { totalOrders: 0, done: 0, pending: 0, totalSpend: 0 }
+    }));
+  }
+
+  // Wallet Deposits
+  async addWalletDeposit(printingHouseId: number, amount: number, notes: string | undefined, depositDate: string | undefined, userId: number) {
+    const ph = await this.printingHouseRepo.findOne({ where: { id: printingHouseId } });
+    if (!ph) throw new NotFoundException("Printing house not found");
+
+    const deposit = this.walletDepositRepo.create({
+      printingHouseId,
+      amount,
+      notes,
+      depositDate: depositDate ? new Date(depositDate) : new Date(),
+      createdById: userId
+    });
+
+    await this.walletDepositRepo.save(deposit);
+
+    // Update wallet balance
+    ph.walletBalance = Number(ph.walletBalance) + Number(amount);
+    await this.printingHouseRepo.save(ph);
+
+    return deposit;
+  }
+
+  async getWalletDeposits(printingHouseId: number) {
+    return this.walletDepositRepo.find({
+      where: { printingHouseId },
+      relations: ["createdBy", "updatedBy"],
+      order: { createdAt: "DESC" }
+    });
+  }
+
+  async updateWalletDeposit(printingHouseId: number, depositId: number, dto: UpdateWalletDepositDto, userId: number) {
+    const deposit = await this.walletDepositRepo.findOne({ where: { id: depositId, printingHouseId } });
+    if (!deposit) throw new NotFoundException("Wallet deposit not found");
+
+    const oldAmount = deposit.amount;
+
+    if (dto.amount !== undefined) deposit.amount = dto.amount;
+    if (dto.notes !== undefined) deposit.notes = dto.notes;
+    if (dto.depositDate !== undefined) deposit.depositDate = new Date(dto.depositDate);
+    
+    deposit.editReason = dto.editReason;
+    deposit.updatedById = userId;
+
+    await this.walletDepositRepo.save(deposit);
+
+    if (dto.amount !== undefined && Number(oldAmount) !== Number(dto.amount)) {
+      const ph = await this.printingHouseRepo.findOne({ where: { id: printingHouseId } });
+      if (ph) {
+        ph.walletBalance = Number(ph.walletBalance) - Number(oldAmount) + Number(dto.amount);
+        await this.printingHouseRepo.save(ph);
+      }
+    }
+
+    return this.walletDepositRepo.findOne({
+      where: { id: depositId },
+      relations: ["createdBy", "updatedBy"]
+    });
   }
 }

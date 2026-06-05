@@ -1,0 +1,65 @@
+import { BadRequestException } from "@nestjs/common";
+import { RbacManagementService } from "./rbac-management.service";
+
+describe("RbacManagementService", () => {
+  function createService(overrides: Partial<Record<string, any>> = {}) {
+    return new RbacManagementService(
+      overrides.actionRepository ?? ({} as any),
+      overrides.moduleRepository ?? ({} as any),
+      overrides.featureRepository ?? ({} as any),
+      overrides.featureActionRepository ?? ({} as any),
+      overrides.rolePermissionRepository ?? ({} as any),
+      overrides.groupRepository ?? ({} as any),
+      overrides.roleRepository ?? ({} as any),
+      overrides.navItemRepository ?? ({} as any),
+      overrides.systemConfigService ?? ({} as any),
+      overrides.rbacAuditService ?? ({} as any),
+    );
+  }
+
+  it("rejects non-dynamic resolver mode values", async () => {
+    const service = createService();
+
+    await expect(
+      service.setResolverMode("dual", "test reason"),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("returns dynamic as the operational resolver mode", async () => {
+    const service = createService();
+
+    await expect(service.getResolverMode()).resolves.toEqual({ mode: "dynamic" });
+  });
+
+  it("persists dynamic resolver mode changes with audit metadata", async () => {
+    const systemConfigService = {
+      get: jest.fn().mockResolvedValue("legacy"),
+      set: jest.fn().mockResolvedValue(undefined),
+    };
+    const rbacAuditService = {
+      write: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = createService({
+      systemConfigService,
+      rbacAuditService,
+    });
+
+    await expect(
+      service.setResolverMode("dynamic", "cut over to dynamic", { userId: 1 }),
+    ).resolves.toEqual({ mode: "dynamic" });
+    expect(systemConfigService.set).toHaveBeenCalledWith(
+      "rbac_resolver_mode",
+      "dynamic",
+      "RBAC resolver mode; dynamic is the primary production mode",
+    );
+    expect(rbacAuditService.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "set_resolver_mode",
+        oldValue: { mode: "legacy" },
+        newValue: { mode: "dynamic" },
+        reason: "cut over to dynamic",
+        userId: 1,
+      }),
+    );
+  });
+});

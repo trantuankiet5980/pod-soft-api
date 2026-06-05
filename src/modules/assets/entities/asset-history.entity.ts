@@ -6,7 +6,7 @@ import {
   ManyToOne,
   JoinColumn,
 } from "typeorm";
-import { Asset } from "./asset.entity";
+import { AssetItem } from "./asset-item.entity";
 import { User } from "../../users/entities/user.entity";
 import { AssetAction } from "../enums/asset.enum";
 
@@ -17,12 +17,12 @@ export class AssetHistory {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ManyToOne(() => Asset, (asset) => asset.histories, { onDelete: "CASCADE" })
-  @JoinColumn({ name: "asset_id" })
-  asset: Asset;
+  @ManyToOne(() => AssetItem, (item) => item.histories, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "asset_item_id" })
+  item: AssetItem;
 
-  @Column({ name: "asset_id" })
-  assetId: number;
+  @Column({ name: "asset_item_id" })
+  itemId: number;
 
   @Column({ type: "enum", enum: AssetAction })
   action: AssetAction;

@@ -1,6 +1,7 @@
-import { IsString, IsOptional, IsEnum, IsArray, ValidateNested, IsBoolean, MaxLength } from "class-validator";
+import { IsString, IsOptional, IsEnum, IsArray, ValidateNested, IsBoolean, MaxLength, IsNumber } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { CreateDocumentLinkDto } from "./create-document-link.dto";
 
 export class CreateContactEntryDto {
   @ApiProperty({ example: "email" })
@@ -46,6 +47,32 @@ export class CreatePrintingHouseDto {
   @IsString()
   @MaxLength(255)
   companyName: string;
+
+  @ApiPropertyOptional({ example: "https://res.cloudinary.com/..." })
+  @IsOptional()
+  @IsString()
+  logoUrl?: string;
+
+  @ApiPropertyOptional({ example: "Good" })
+  @IsOptional()
+  @IsEnum(["Good", "Medium", "Bad"])
+  qualityRating?: string;
+
+  @ApiPropertyOptional({ example: ["US", "VN"] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  shippingCountries?: string[];
+
+  @ApiPropertyOptional({ example: "High speed printing" })
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @ApiPropertyOptional({ example: 1000 })
+  @IsOptional()
+  @IsNumber()
+  walletBalance?: number;
 
   @ApiPropertyOptional({ example: "TAX12345" })
   @IsOptional()
@@ -101,4 +128,11 @@ export class CreatePrintingHouseDto {
   @ValidateNested({ each: true })
   @Type(() => CreateContactPersonDto)
   contactPersons?: CreateContactPersonDto[];
+
+  @ApiPropertyOptional({ type: [CreateDocumentLinkDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateDocumentLinkDto)
+  documents?: CreateDocumentLinkDto[];
 }

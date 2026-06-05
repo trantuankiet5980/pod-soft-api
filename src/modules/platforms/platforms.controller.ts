@@ -1,3 +1,4 @@
+import { Roles } from "../../common/decorators/roles.decorator";
 import {
   Controller,
   Get,
@@ -20,7 +21,6 @@ import {
   ApiBearerAuth,
 } from "@nestjs/swagger";
 import { plainToInstance } from "class-transformer";
-import { Roles } from "../../common/decorators/roles.decorator";
 import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
 import { AdminModule, SystemAction, SystemFeature } from "../authorization/entities/permission.entity";
 import { PlatformsService } from "./platforms.service";
@@ -32,6 +32,7 @@ import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { AuditLog } from "../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../common/interceptors/audit-log.interceptor";
 
+@Roles('Admin', 'Manager')
 @Controller("platforms")
 @ApiTags("Platforms")
 @ApiBearerAuth()

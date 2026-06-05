@@ -104,6 +104,7 @@ export function normalizeTeeinblueOrder(
     orderName: order.order_name ?? String(order.id),
     financialStatus: order.financial_status,
     fulfillmentStatus: order.fulfillment_status ?? order.tib_status,
+    shipmentStatus: undefined,
     currency: order.currency,
     subtotalPrice: toNumber(order.total_price),
     totalPrice: toNumber(order.total_price),

@@ -35,8 +35,8 @@ export class AssetsController {
   @Roles('Admin', 'Manager')
   @RequireAdminPermission(AdminModule.ASSETS, SystemAction.VIEW, SystemFeature.ASSET_DASHBOARD)
   @ApiOperation({ summary: "Get dashboard summary" })
-  getDashboardSummary() {
-    return this.assetsService.getDashboardSummary();
+  getDashboardSummary(@Query() query: any) {
+    return this.assetsService.getDashboardSummary(query);
   }
 
   @Get("dashboard/by-department")
@@ -55,7 +55,7 @@ export class AssetsController {
     return []; // Handled inside summary for now, but placeholder for separate call
   }
 
-  @Get(":id")
+  @Get(":id([0-9]+)")
   @Roles('Admin', 'Manager', 'Employee')
   @RequireAdminPermission(AdminModule.ASSETS, SystemAction.VIEW, SystemFeature.ASSET_TYPE)
   @ApiOperation({ summary: "Get asset details by ID" })
@@ -63,7 +63,7 @@ export class AssetsController {
     return this.assetsService.getAssetById(id);
   }
 
-  @Patch(":id")
+  @Patch(":id([0-9]+)")
   @Roles('Admin', 'Manager')
   @RequireAdminPermission(AdminModule.ASSETS, SystemAction.EDIT, SystemFeature.ASSET_TYPE)
   @ApiOperation({ summary: "Update an asset (e.g. name, quantity)" })
@@ -71,7 +71,7 @@ export class AssetsController {
     return this.assetsService.updateAsset(id, updateDto, req.user.id);
   }
 
-  @Post(":id/assign")
+  @Post(":id([0-9]+)/assign")
   @Roles('Admin', 'Manager')
   @RequireAdminPermission(AdminModule.ASSETS, SystemAction.EDIT, SystemFeature.ASSET_TYPE)
   @ApiOperation({ summary: "Assign an asset to a user/department" })
@@ -79,7 +79,7 @@ export class AssetsController {
     return this.assetsService.assignAsset(id, assignDto, req.user.id);
   }
 
-  @Post(":id/revoke")
+  @Post(":id([0-9]+)/revoke")
   @Roles('Admin', 'Manager')
   @RequireAdminPermission(AdminModule.ASSETS, SystemAction.EDIT, SystemFeature.ASSET_TYPE)
   @ApiOperation({ summary: "Revoke an asset from a user" })
@@ -87,7 +87,7 @@ export class AssetsController {
     return this.assetsService.revokeAsset(id, revokeDto, req.user.id);
   }
 
-  @Patch(":id/status")
+  @Patch(":id([0-9]+)/status")
   @Roles('Admin', 'Manager')
   @RequireAdminPermission(AdminModule.ASSETS, SystemAction.EDIT, SystemFeature.ASSET_TYPE)
   @ApiOperation({ summary: "Update asset quantity status" })
@@ -95,11 +95,35 @@ export class AssetsController {
     return this.assetsService.updateStatus(id, statusDto, req.user.id);
   }
 
-  @Get(":id/history")
+  @Get(":id([0-9]+)/history")
   @Roles('Admin', 'Manager')
   @RequireAdminPermission(AdminModule.ASSETS, SystemAction.VIEW, SystemFeature.ASSET_TYPE)
   @ApiOperation({ summary: "Get asset full history" })
   getHistory(@Param("id", ParseIntPipe) id: number) {
     return this.assetsService.getAssetHistory(id);
+  }
+
+  @Patch("assignments/:assignmentId")
+  @Roles('Admin', 'Manager')
+  @RequireAdminPermission(AdminModule.ASSETS, SystemAction.EDIT, SystemFeature.ASSET_TYPE)
+  @ApiOperation({ summary: "Update assignment (e.g. assign employee)" })
+  updateAssignment(
+    @Param("assignmentId", ParseIntPipe) assignmentId: number,
+    @Body() body: { employeeId?: number },
+    @Req() req: any,
+  ) {
+    return this.assetsService.updateAssignment(assignmentId, body, req.user.id);
+  }
+
+  @Patch("items/:itemId")
+  @Roles('Admin', 'Manager')
+  @RequireAdminPermission(AdminModule.ASSETS, SystemAction.EDIT, SystemFeature.ASSET_TYPE)
+  @ApiOperation({ summary: "Update specific asset item details (name, code, status)" })
+  updateItem(
+    @Param("itemId", ParseIntPipe) itemId: number,
+    @Body() body: any,
+    @Req() req: any,
+  ) {
+    return this.assetsService.updateAssetItem(itemId, body, req.user.id);
   }
 }

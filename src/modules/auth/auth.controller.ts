@@ -15,6 +15,7 @@ import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiCookieAuth, ApiBearerAu
 import { Throttle } from "@nestjs/throttler";
 import { DataSource } from "typeorm";
 import { Public } from "../../common/decorators/public.decorator";
+import { AuthenticatedOnly } from "../../common/decorators/authenticated-only.decorator";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Roles } from "../../common/decorators/roles.decorator";
 import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
@@ -34,7 +35,7 @@ export class AuthController {
   constructor(
     private readonly usersService: UsersService,
     private readonly dataSource: DataSource,
-  ) {}
+  ) { }
 
   private async buildUserResponse(userId: number): Promise<UserResponseDto> {
     const user = await this.usersService.findOneOrFail(userId);
@@ -46,6 +47,15 @@ export class AuthController {
       roles: getRoleNames(user),
       permissions,
     });
+  }
+
+  @Public()
+  @Get("csrf")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Issue a CSRF cookie for browser clients" })
+  @ApiResponse({ status: 200, description: "CSRF cookie issued" })
+  getCsrfToken() {
+    return { ok: true };
   }
 
   @Public()
@@ -69,9 +79,9 @@ export class AuthController {
   @ApiResponse({ status: 200, description: "Successfully logged out" })
   async logout(@Req() req: Request, @Res() res: Response) {
     return new Promise<void>((resolve, reject) => {
-      req.logout((err) => {
+      req.logout((err: any) => {
         if (err) return reject(err);
-        req.session.destroy((err2) => {
+        (req as any).session.destroy((err2: any) => {
           if (err2) return reject(err2);
           // Expire connect.sid cookie trên browser ngay lập tức
           res.clearCookie('connect.sid', { path: '/' });
@@ -83,6 +93,7 @@ export class AuthController {
   }
 
   @Get("me")
+  @AuthenticatedOnly()
   @ApiCookieAuth()
   @ApiOperation({ summary: "Get current user profile" })
   @ApiResponse({ status: 200, type: UserResponseDto })

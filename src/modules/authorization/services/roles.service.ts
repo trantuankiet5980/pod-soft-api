@@ -7,6 +7,8 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
 import { Role } from "../entities/role.entity";
 import { Permission } from "../entities/permission.entity";
+import { RbacModule } from "../entities/rbac-module.entity";
+import { RbacRolePermission } from "../entities/rbac-role-permission.entity";
 import { CreateRoleDto } from "../dto/create-role.dto";
 import { UpdateRoleDto } from "../dto/update-role.dto";
 import { PaginationDto } from "../../../common/dto/pagination.dto";
@@ -18,6 +20,8 @@ export class RolesService {
     private readonly roleRepository: Repository<Role>,
     @InjectRepository(Permission)
     private readonly permissionRepository: Repository<Permission>,
+    @InjectRepository(RbacRolePermission)
+    private readonly rbacRolePermissionRepository: Repository<RbacRolePermission>,
   ) {}
 
   async create(dto: CreateRoleDto): Promise<Role> {
@@ -37,7 +41,9 @@ export class RolesService {
       permissions,
     });
 
-    return this.roleRepository.save(role);
+    const saved = await this.roleRepository.save(role);
+    await this.syncDynamicRolePermissions(saved.id);
+    return saved;
   }
 
   async findAll(paginationDto: PaginationDto) {
@@ -94,7 +100,9 @@ export class RolesService {
         : [];
     }
 
-    return this.roleRepository.save(role);
+    const saved = await this.roleRepository.save(role);
+    await this.syncDynamicRolePermissions(saved.id);
+    return saved;
   }
 
   async remove(id: number): Promise<void> {
@@ -112,5 +120,74 @@ export class RolesService {
       throw new NotFoundException(`Permissions not found: [${missing.join(", ")}]`);
     }
     return permissions;
+  }
+
+  private async syncDynamicRolePermissions(roleId: number): Promise<void> {
+    await this.rbacRolePermissionRepository.manager.transaction(async (manager) => {
+      await manager.delete(RbacRolePermission, { roleId });
+
+      const role = await manager.findOne(Role, {
+        where: { id: roleId },
+        relations: ["permissions"],
+      });
+      if (!role) {
+        return;
+      }
+
+      const modules = await manager.find(RbacModule, { relations: ["features"] });
+      const targetByLegacyCoordinate = new Map<
+        string,
+        { moduleId: number; featureId: number }
+      >();
+
+      for (const module of modules) {
+        if (module.legacyModule === null) continue;
+
+        for (const feature of module.features ?? []) {
+          if (feature.legacyFeature === null) continue;
+
+          targetByLegacyCoordinate.set(
+            `${module.site}:${module.legacyModule}:${feature.legacyFeature}`,
+            { moduleId: module.id, featureId: feature.id },
+          );
+        }
+      }
+
+      const matrixByFeature = new Map<
+        string,
+        { moduleId: number; featureId: number; actionBit: number }
+      >();
+
+      for (const permission of role.permissions ?? []) {
+        const target = targetByLegacyCoordinate.get(
+          `${permission.site}:${permission.module}:${permission.feature}`,
+        );
+        if (!target) continue;
+
+        const key = `${target.moduleId}:${target.featureId}`;
+        const current = matrixByFeature.get(key) ?? {
+          moduleId: target.moduleId,
+          featureId: target.featureId,
+          actionBit: 0,
+        };
+        current.actionBit |= permission.action;
+        matrixByFeature.set(key, current);
+      }
+
+      const rows = [...matrixByFeature.values()]
+        .filter((entry) => entry.actionBit > 0)
+        .map((entry) =>
+          manager.create(RbacRolePermission, {
+            roleId,
+            moduleId: entry.moduleId,
+            featureId: entry.featureId,
+            actionBit: entry.actionBit,
+          }),
+        );
+
+      if (rows.length > 0) {
+        await manager.save(RbacRolePermission, rows);
+      }
+    });
   }
 }

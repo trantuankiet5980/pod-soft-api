@@ -16,6 +16,7 @@ Thumbs.db
 # Tests
 /coverage
 /.nyc_output
+/reports
 
 # IDEs and editors
 /.idea
@@ -41,3 +42,6 @@ graphify-out/
 backups/
 
 /src/generated/prisma
+
+# local scratch scripts
+scratch/
