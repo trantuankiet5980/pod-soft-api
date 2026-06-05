@@ -50,6 +50,15 @@ export class AuthController {
   }
 
   @Public()
+  @Get("csrf")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Issue a CSRF cookie for browser clients" })
+  @ApiResponse({ status: 200, description: "CSRF cookie issued" })
+  getCsrfToken() {
+    return { ok: true };
+  }
+
+  @Public()
   @UseGuards(LocalAuthGuard)
   @Post("login")
   @Throttle({ default: { limit: 5, ttl: 60_000 } })

@@ -9,6 +9,7 @@ import { RequireAdminPermission } from '../../common/decorators/permissions.deco
 import { AdminModule, SystemAction, SystemFeature } from '../authorization/entities/permission.entity';
 import { AuditLog } from '../../common/decorators/audit-log.decorator';
 import { AuditLogInterceptor } from '../../common/interceptors/audit-log.interceptor';
+import { AuthenticatedOnly } from '../../common/decorators/authenticated-only.decorator';
 
 @Controller('nav-items')
 @ApiTags('Nav Items') // Swagger tags for navigation menu (MR-005a)
@@ -18,7 +19,7 @@ export class NavItemsController {
   constructor(private readonly navItemsService: NavItemsService) {}
 
   @Get()
-  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.NAVIGATION_MENU)
+  @AuthenticatedOnly()
   @ApiOperation({ summary: 'Get navigation items, optionally filtered by view' })
   @ApiQuery({ name: 'view', enum: ['manager', 'employee'], required: false })
   findAll(@Query('view') view?: 'manager' | 'employee') {

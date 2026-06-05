@@ -1,6 +1,7 @@
 import { ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { PermissionsGuard } from "./permissions.guard";
+import { PermissionResolverService } from "../../authorization/services/permission-resolver.service";
 import {
   AdminModule,
   StaffModule,
@@ -13,6 +14,30 @@ import { RequiredPermission } from "../../../common/decorators/permissions.decor
 describe("PermissionsGuard", () => {
   let guard: PermissionsGuard;
   let reflector: jest.Mocked<Reflector>;
+  let systemConfigService: { get: jest.Mock };
+  let dynamicPermissionRows: Array<{
+    site: SystemSite;
+    moduleKey: string;
+    featureKey: string;
+    actionBit: number;
+  }>;
+
+  const createRolePermissionRepo = () => {
+    const queryBuilder = {
+      innerJoin: jest.fn().mockReturnThis(),
+      leftJoin: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      groupBy: jest.fn().mockReturnThis(),
+      addGroupBy: jest.fn().mockReturnThis(),
+      getRawMany: jest.fn().mockImplementation(() => Promise.resolve(dynamicPermissionRows)),
+    };
+
+    return {
+      createQueryBuilder: jest.fn().mockReturnValue(queryBuilder),
+    };
+  };
 
   const createContext = (user: unknown): ExecutionContext =>
     ({
@@ -29,7 +54,27 @@ describe("PermissionsGuard", () => {
 
   beforeEach(() => {
     reflector = { getAllAndOverride: jest.fn() } as any;
-    guard = new PermissionsGuard(reflector);
+    systemConfigService = { get: jest.fn().mockResolvedValue("dynamic") };
+    dynamicPermissionRows = [];
+    guard = new PermissionsGuard(
+      reflector,
+      new PermissionResolverService(
+        systemConfigService as any,
+        {
+          find: jest.fn().mockResolvedValue([
+            {
+              key: "view",
+              bitValue: SystemAction.VIEW,
+            },
+          ]),
+        } as any,
+        createRolePermissionRepo() as any,
+        {
+          create: jest.fn().mockImplementation((value) => value),
+          save: jest.fn().mockResolvedValue({}),
+        } as any,
+      ),
+    );
   });
 
   it("allows access when no permissions are required", async () => {
@@ -66,6 +111,14 @@ describe("PermissionsGuard", () => {
   });
 
   it("allows access when the aggregated action mask includes the required action", async () => {
+    dynamicPermissionRows = [
+      {
+        site: SystemSite.ADMIN,
+        moduleKey: "orders",
+        featureKey: "default",
+        actionBit: SystemAction.VIEW | SystemAction.EDIT,
+      },
+    ];
     requirePermissions([
       {
         site: SystemSite.ADMIN,
@@ -98,6 +151,14 @@ describe("PermissionsGuard", () => {
   });
 
   it("denies EDIT when the user only has VIEW on the same feature", async () => {
+    dynamicPermissionRows = [
+      {
+        site: SystemSite.ADMIN,
+        moduleKey: "orders",
+        featureKey: "default",
+        actionBit: SystemAction.VIEW,
+      },
+    ];
     requirePermissions([
       {
         site: SystemSite.ADMIN,
@@ -124,6 +185,14 @@ describe("PermissionsGuard", () => {
   });
 
   it("defaults missing required feature to SystemFeature.DEFAULT", async () => {
+    dynamicPermissionRows = [
+      {
+        site: SystemSite.ADMIN,
+        moduleKey: "cashflow",
+        featureKey: "default",
+        actionBit: SystemAction.VIEW,
+      },
+    ];
     requirePermissions([
       {
         site: SystemSite.ADMIN,
@@ -149,6 +218,14 @@ describe("PermissionsGuard", () => {
   });
 
   it("denies access when the user has the right module/action but a different feature", async () => {
+    dynamicPermissionRows = [
+      {
+        site: SystemSite.ADMIN,
+        moduleKey: "operations",
+        featureKey: "trello",
+        actionBit: SystemAction.VIEW,
+      },
+    ];
     requirePermissions([
       {
         site: SystemSite.ADMIN,
@@ -175,6 +252,14 @@ describe("PermissionsGuard", () => {
   });
 
   it("requires every permission declared by the endpoint", async () => {
+    dynamicPermissionRows = [
+      {
+        site: SystemSite.ADMIN,
+        moduleKey: "orders",
+        featureKey: "default",
+        actionBit: SystemAction.VIEW,
+      },
+    ];
     requirePermissions([
       {
         site: SystemSite.ADMIN,
