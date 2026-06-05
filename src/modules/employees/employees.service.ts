@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Employee } from './entities/employee.entity';
@@ -14,6 +14,8 @@ import { PaginationDto } from '../../common/dto/pagination.dto';
 
 @Injectable()
 export class EmployeesService {
+  private readonly logger = new Logger(EmployeesService.name);
+
   constructor(
     @InjectRepository(Employee)
     private readonly employeeRepository: Repository<Employee>,
@@ -117,7 +119,7 @@ export class EmployeesService {
       });
       userId = user.id;
     } catch (e) {
-      console.error("Failed to auto-create user for employee", e);
+      this.logger.error("Failed to auto-create user for employee", e);
     }
 
     const newEmployee = this.employeeRepository.create({
@@ -202,13 +204,13 @@ export class EmployeesService {
     }
 
     const fieldsToCheck = Object.keys(updateEmployeeDto);
-    console.log('Update payload:', updateEmployeeDto);
+    this.logger.log(`Update payload: ${JSON.stringify(updateEmployeeDto)}`);
     for (const field of fieldsToCheck) {
        const oldValue = (employee as any)[field];
        const newValue = (updateEmployeeDto as any)[field];
        
        if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
-          console.log(`Field changed: ${field}. Old:`, oldValue, 'New:', newValue);
+          this.logger.log(`Field changed: ${field}. Old: ${oldValue} New: ${newValue}`);
           await this.recordHistory(
             employee.id, 
             'UPDATE', 
