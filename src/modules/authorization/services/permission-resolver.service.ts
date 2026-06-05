@@ -67,6 +67,9 @@ export class PermissionResolverService {
     requiredPermissions: RequiredPermission[],
     context: PermissionCheckContext = {},
   ): Promise<boolean> {
+    if (!user) return false;
+    if (this.isSuperAdminUser(user)) return true;
+
     const hasDynamicRequirement = requiredPermissions.some((req) =>
       this.isDynamicPermission(req),
     );
@@ -110,7 +113,7 @@ export class PermissionResolverService {
 
   private checkLegacy(user: any, requiredPermissions: LegacyRequiredPermission[]): boolean {
     if (!user) return false;
-    if (user.isSuperAdmin === true) return true;
+    if (this.isSuperAdminUser(user)) return true;
 
     const userPermissions = (user._permissions || []) as Array<{
       site: number;
@@ -139,7 +142,7 @@ export class PermissionResolverService {
     requiredPermissions: RequiredPermission[],
   ): Promise<boolean> {
     if (!user) return false;
-    if (user.isSuperAdmin === true) return true;
+    if (this.isSuperAdminUser(user)) return true;
     if (!user.id) return false;
 
     const permissions = await this.getDynamicPermissions(user.id);
@@ -384,5 +387,9 @@ export class PermissionResolverService {
     permission: RequiredPermission,
   ): permission is DynamicRequiredPermission {
     return "moduleKey" in permission;
+  }
+
+  private isSuperAdminUser(user: any): boolean {
+    return user?.isSuperAdmin === true || user?.is_super_admin === true;
   }
 }
