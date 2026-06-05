@@ -353,9 +353,17 @@ export class AssetsService {
     } else {
       qb.orderBy("asset.createdAt", "DESC");
     }
+    // Fix TypeORM `take` + `leftJoinAndSelect` ordering issue by including a unique column
+    qb.addOrderBy("asset.id", "ASC");
 
     if (query.limit) {
-      qb.take(parseInt(query.limit, 10));
+      const limit = parseInt(query.limit, 10);
+      qb.take(limit);
+      
+      if (query.page) {
+        const page = parseInt(query.page, 10);
+        qb.skip((page - 1) * limit);
+      }
     }
 
     const assets = await qb.getMany();
