@@ -1,5 +1,10 @@
+import { ApiProperty } from "@nestjs/swagger";
+import { IsNotEmpty, IsString } from "class-validator";
 import { Employee } from "../entities/employee.entity";
 
 export class EmployeeResponseDto extends Employee {
-  // Can add custom transformation logic or omitted fields here if needed.
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  id: string;
 }
