@@ -1,3 +1,5 @@
+process.env.TZ = "UTC"; // MUST be at the very top to ensure pg driver reads timestamps as UTC
+
 import {
   ClassSerializerInterceptor,
   Logger,
