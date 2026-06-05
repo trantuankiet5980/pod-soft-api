@@ -53,6 +53,7 @@ export enum SystemFeature {
   ROLES = 13,
   GROUPS = 14,
   ASSIGNMENT = 15,
+  POSITIONS = 20,
 }
 
 // ─── Action (Bitmask) ─────────────────────────────────────────────────────────
@@ -90,6 +91,7 @@ export const PERMISSION_COORDINATES: ReadonlyArray<{
   { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.ROLES, baseDescription: "Admin Settings (Roles)" },
   { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.GROUPS, baseDescription: "Admin Settings (Groups)" },
   { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.ASSIGNMENT, baseDescription: "Admin Settings (Assignment)" },
+  { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.POSITIONS, baseDescription: "Admin Settings (Positions)" },
   { site: SystemSite.ADMIN, module: AdminModule.ASSETS, feature: SystemFeature.ASSET_DASHBOARD, baseDescription: "Admin Assets (Dashboard)" },
   { site: SystemSite.ADMIN, module: AdminModule.ASSETS, feature: SystemFeature.ASSET_TYPE, baseDescription: "Admin Assets (Asset Types)" },
 
