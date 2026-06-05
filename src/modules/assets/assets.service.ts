@@ -474,7 +474,7 @@ export class AssetsService {
     const unassigned = items.filter(i => i.status === AssetStatus.AVAILABLE).length;
 
     const byCategory: Record<string, { type: string; count: number }> = {};
-    const bySubcategory: Record<string, { id: number; name: string; type: string; count: number }> = {};
+    const bySubcategory: Record<string, { id: number; name: string; icon: string; type: string; count: number }> = {};
     const byPriority: Record<string, number> = { HIGH: 0, MEDIUM: 0, LOW: 0 };
 
     items.forEach(item => {
@@ -489,7 +489,7 @@ export class AssetsService {
         // Subcategory counts
         if (a.subcategory) {
           const subKey = `${a.subcategory.id}`;
-          if (!bySubcategory[subKey]) bySubcategory[subKey] = { id: a.subcategory.id, name: a.subcategory.name, type: a.type, count: 0 };
+          if (!bySubcategory[subKey]) bySubcategory[subKey] = { id: a.subcategory.id, name: a.subcategory.name, icon: a.subcategory.icon, type: a.type, count: 0 };
           bySubcategory[subKey].count += 1;
         }
 
