@@ -9,11 +9,9 @@ import {
   JoinColumn,
   OneToMany,
 } from "typeorm";
-import { AssetCategory } from "./asset-category.entity";
-import { AssetHistory } from "./asset-history.entity";
-import { AssetAssignment } from "./asset-assignment.entity";
-
-
+import { AssetItem } from "./asset-item.entity";
+import { AssetSubcategory } from "./asset-subcategory.entity";
+import { AssetPriority } from "../enums/asset.enum";
 
 @Entity("assets")
 export class Asset {
@@ -26,30 +24,27 @@ export class Asset {
   @Column({ length: 200 })
   name: string;
 
-  @ManyToOne(() => AssetCategory, (category) => category.assets)
-  @JoinColumn({ name: "category_id" })
-  category: AssetCategory;
+  @Column({ type: "enum", enum: ["HARDWARE", "SOFTWARE"], default: "HARDWARE" })
+  type: string;
 
-  @Column({ name: "category_id" })
-  categoryId: number;
+  @ManyToOne(() => AssetSubcategory, (sub) => sub.assets, { nullable: true })
+  @JoinColumn({ name: "subcategory_id" })
+  subcategory: AssetSubcategory;
+
+  @Column({ name: "subcategory_id", nullable: true })
+  subcategoryId: number | null;
+
+  @Column({ type: "enum", enum: AssetPriority, default: AssetPriority.MEDIUM })
+  priority: AssetPriority;
+
+  @Column({ type: "text", nullable: true })
+  description: string | null;
 
   @Column({ type: "int", default: 1 })
   quantity: number;
 
-  @Column({ name: "in_use_quantity", type: "int", default: 0 })
-  inUseQuantity: number;
-
-  @Column({ name: "damaged_quantity", type: "int", default: 0 })
-  damagedQuantity: number;
-
-  @Column({ name: "repairing_quantity", type: "int", default: 0 })
-  repairingQuantity: number;
-
-  @Column({ name: "disposed_quantity", type: "int", default: 0 })
-  disposedQuantity: number;
-
-  @OneToMany(() => AssetAssignment, (assignment) => assignment.asset)
-  assignments: AssetAssignment[];
+  @OneToMany(() => AssetItem, (item) => item.asset)
+  items: AssetItem[];
 
   @Column({ name: "purchase_date", type: "date", nullable: true })
   purchaseDate: Date | null;
@@ -77,7 +72,4 @@ export class Asset {
 
   @DeleteDateColumn({ name: "deleted_at" })
   deletedAt: Date;
-
-  @OneToMany(() => AssetHistory, (history) => history.asset)
-  histories: AssetHistory[];
 }
