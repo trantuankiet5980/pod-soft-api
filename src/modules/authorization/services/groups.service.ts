@@ -6,6 +6,7 @@ import {
 import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
 import { Group } from "../entities/group.entity";
+import { GroupRole } from "../entities/group-role.entity";
 import { Role } from "../entities/role.entity";
 import { User } from "../../users/entities/user.entity";
 import { CreateGroupDto } from "../dto/create-group.dto";
@@ -19,6 +20,8 @@ export class GroupsService {
     private readonly groupRepository: Repository<Group>,
     @InjectRepository(Role)
     private readonly roleRepository: Repository<Role>,
+    @InjectRepository(GroupRole)
+    private readonly groupRoleRepository: Repository<GroupRole>,
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
   ) {}
@@ -106,6 +109,42 @@ export class GroupsService {
   async remove(id: number): Promise<void> {
     const group = await this.findOne(id);
     await this.groupRepository.remove(group);
+  }
+
+  async updateRolesForGroup(groupId: number, roleIds: number[], assignedById: number | null): Promise<Group> {
+    await this.findOne(groupId);
+
+    const uniqueRoleIds = Array.from(new Set(roleIds ?? []));
+    if (uniqueRoleIds.length > 0) {
+      const existingRoles = await this.roleRepository.findBy({ id: In(uniqueRoleIds) });
+      if (existingRoles.length !== uniqueRoleIds.length) {
+        throw new NotFoundException("One or more roles were not found");
+      }
+    }
+
+    const currentGroupRoles = await this.groupRoleRepository.find({
+      where: { groupId },
+      select: ["roleId"],
+    });
+    const currentRoleIds = currentGroupRoles.map((groupRole) => groupRole.roleId);
+    const roleIdsToRemove = currentRoleIds.filter((roleId) => !uniqueRoleIds.includes(roleId));
+    const roleIdsToAdd = uniqueRoleIds.filter((roleId) => !currentRoleIds.includes(roleId));
+
+    for (const roleId of roleIdsToRemove) {
+      await this.groupRoleRepository.delete({ groupId, roleId });
+    }
+
+    for (const roleId of roleIdsToAdd) {
+      await this.groupRoleRepository.save(
+        this.groupRoleRepository.create({
+          groupId,
+          roleId,
+          assignedById,
+        }),
+      );
+    }
+
+    return this.findOne(groupId);
   }
 
 }
