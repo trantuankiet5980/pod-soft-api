@@ -38,6 +38,7 @@ import { ReportsModule } from './modules/reports/reports.module';
 import { FinanceDocumentTypesModule } from './modules/finance-document-types/finance-document-types.module';
 import { FinanceDocumentsModule } from './modules/finance-documents/finance-documents.module';
 import { PositionsModule } from './modules/positions/positions.module';
+import { CloudinaryModule } from './modules/cloudinary/cloudinary.module';
 
 @Module({
   imports: [
@@ -97,6 +98,7 @@ import { PositionsModule } from './modules/positions/positions.module';
     FinanceDocumentTypesModule,
     FinanceDocumentsModule,
     PositionsModule,
+    CloudinaryModule,
   ],
   controllers: [],
   providers: [],

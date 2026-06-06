@@ -3,6 +3,11 @@ export default () => ({
   database: {
     url: process.env.DATABASE_URL,
   },
+  cloudinary: {
+    name: process.env.Cloudinary_Name_1,
+    apiKey: process.env.Cloudinary_API_Key_1,
+    apiSecret: process.env.Cloudinary_API_Secret_1,
+  },
   shopify: {
     shopDomain: process.env.SHOPIFY_SHOP_DOMAIN,
     accessToken: process.env.SHOPIFY_ACCESS_TOKEN,
