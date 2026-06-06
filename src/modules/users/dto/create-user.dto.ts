@@ -70,4 +70,8 @@ export class CreateUserDto {
   @IsInt()
   @IsOptional()
   supervisorId?: number;
+
+  @ApiPropertyOptional({ example: true })
+  @IsOptional()
+  isActive?: boolean;
 }

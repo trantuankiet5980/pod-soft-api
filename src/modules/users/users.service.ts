@@ -112,6 +112,7 @@ export class UsersService {
         "email",
         "avatarUrl",
         "isSuperAdmin",
+        "isActive",
       ],
     });
   }
