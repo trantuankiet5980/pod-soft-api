@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Employee } from './entities/employee.entity';
+import { Employee, EmployeeStatus } from './entities/employee.entity';
 import { AttendanceRecord, AttendanceStatus } from './entities/attendance-record.entity';
 import { UpsertAttendanceDto } from './dto/upsert-attendance.dto';
 import { AuditLog, AuditAction } from '../audit/entities/audit-log.entity';
@@ -223,6 +223,16 @@ export class EmployeesService {
     }
 
     Object.assign(employee, updateEmployeeDto);
+    
+    // Sync User's isActive based on Employee status
+    if (updateEmployeeDto.status !== undefined && employee.userId) {
+      const isStatusActive = 
+        updateEmployeeDto.status === EmployeeStatus.ACTIVE || 
+        updateEmployeeDto.status === EmployeeStatus.PROBATION;
+      
+      await this.usersService.update(employee.userId, { isActive: isStatusActive });
+    }
+
     return this.employeeRepository.save(employee);
   }
 

@@ -18,6 +18,14 @@ describe("AuthService", () => {
       providers: [
         AuthService,
         { provide: UsersService, useValue: mockUsersService },
+        {
+          provide: "DataSource",
+          useValue: {
+            getRepository: jest.fn().mockReturnValue({
+              findOne: jest.fn().mockResolvedValue(null),
+            }),
+          },
+        },
       ],
     }).compile();
 
