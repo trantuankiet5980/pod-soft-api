@@ -31,6 +31,20 @@ describe("RbacManagementService", () => {
     await expect(service.getResolverMode()).resolves.toEqual({ mode: "dynamic" });
   });
 
+  it("rejects resolver mode changes without an audit reason before persisting", async () => {
+    const systemConfigService = {
+      get: jest.fn(),
+      set: jest.fn(),
+    };
+    const service = createService({ systemConfigService });
+
+    await expect(
+      service.setResolverMode("dynamic", "   "),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(systemConfigService.get).not.toHaveBeenCalled();
+    expect(systemConfigService.set).not.toHaveBeenCalled();
+  });
+
   it("persists dynamic resolver mode changes with audit metadata", async () => {
     const systemConfigService = {
       get: jest.fn().mockResolvedValue("legacy"),
@@ -61,5 +75,32 @@ describe("RbacManagementService", () => {
         userId: 1,
       }),
     );
+  });
+
+  it("rejects role matrix updates without an audit reason before reading the matrix", async () => {
+    const roleRepository = {
+      findOne: jest.fn().mockResolvedValue({ id: 7 }),
+    };
+    const rolePermissionRepository = {
+      find: jest.fn(),
+    };
+    const service = createService({ roleRepository, rolePermissionRepository });
+
+    await expect(
+      service.updateRoleMatrix(7, [], ""),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(rolePermissionRepository.find).not.toHaveBeenCalled();
+  });
+
+  it("rejects module imports without an audit reason before loading actions", async () => {
+    const actionRepository = {
+      find: jest.fn(),
+    };
+    const service = createService({ actionRepository });
+
+    await expect(
+      service.importModules({ modules: [] }, " "),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(actionRepository.find).not.toHaveBeenCalled();
   });
 });

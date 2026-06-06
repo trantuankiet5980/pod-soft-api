@@ -88,6 +88,21 @@ export class GroupsController {
     return plainToInstance(GroupResponseDto, group);
   }
 
+  @Post(":id/roles")
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.EDIT, SystemFeature.ASSIGNMENT)
+  @ApiOperation({ summary: "Replace roles assigned to a group" })
+  @ApiResponse({ status: 200, type: GroupResponseDto })
+  @AuditLog("Users & Roles", "Assignments", "Updated roles for group")
+  async updateRolesForGroup(
+    @Param("id", ParseIntPipe) id: number,
+    @Body("roleIds") roleIds: number[] = [],
+    @Req() req: any,
+  ): Promise<GroupResponseDto> {
+    const group = await this.groupsService.updateRolesForGroup(id, roleIds, req.user?.id ?? null);
+    req["auditLogAction"] = `Updated roles for group ${group.name}`;
+    return plainToInstance(GroupResponseDto, group);
+  }
+
   @Delete(":id")
   @RequireAdminPermission(AdminModule.SETTING, SystemAction.DELETE, SystemFeature.GROUPS)
   @HttpCode(HttpStatus.NO_CONTENT)

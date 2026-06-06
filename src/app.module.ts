@@ -37,6 +37,7 @@ import { ApprovalWorkflowsModule } from './modules/approval-workflows/approval-w
 import { ReportsModule } from './modules/reports/reports.module';
 import { FinanceDocumentTypesModule } from './modules/finance-document-types/finance-document-types.module';
 import { FinanceDocumentsModule } from './modules/finance-documents/finance-documents.module';
+import { PositionsModule } from './modules/positions/positions.module';
 
 @Module({
   imports: [
@@ -95,6 +96,7 @@ import { FinanceDocumentsModule } from './modules/finance-documents/finance-docu
     ReportsModule,
     FinanceDocumentTypesModule,
     FinanceDocumentsModule,
+    PositionsModule,
   ],
   controllers: [],
   providers: [],

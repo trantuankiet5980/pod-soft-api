@@ -25,6 +25,7 @@ import { UsersService } from "./users.service";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
 import { UserResponseDto } from "./dto/user-response.dto";
+import { ChangePasswordDto } from "./dto/change-password.dto";
 import { PaginationDto } from "../../common/dto/pagination.dto";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { Roles } from "../../common/decorators/roles.decorator";
@@ -146,5 +147,17 @@ export class UsersController {
     @Body("navOrder") navOrder: { manager: string[]; employee: string[]; subItems?: Record<string, string[]> },
   ): Promise<void> {
     await this.usersService.updateNavPreference(user.id, navOrder);
+  }
+
+  @Patch("me/password")
+  @AuthenticatedOnly()
+  @ApiOperation({ summary: "Change current user password" })
+  @ApiResponse({ status: 204 })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async changePassword(
+    @CurrentUser() user: RequestUser,
+    @Body() dto: ChangePasswordDto,
+  ): Promise<void> {
+    await this.usersService.changePassword(user.id, dto);
   }
 }
