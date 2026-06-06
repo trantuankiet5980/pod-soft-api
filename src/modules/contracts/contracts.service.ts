@@ -28,7 +28,7 @@ export class ContractsService {
       const employee = await this.dataSource.getRepository(Employee).findOne({
         where: { userId: parseInt(identifier, 10) }
       });
-      if (!employee) return [[], 0]; // Return empty if no employee profile exists
+      if (!employee) throw new NotFoundException(`Employee #${identifier} not found`);
       employeeId = employee.id;
     }
 
@@ -65,9 +65,7 @@ export class ContractsService {
       if (!employee) {
         // Auto-create Employee profile
         const user = await this.dataSource.getRepository(User).findOne({ where: { id: parseInt(employeeId, 10) } });
-        if (!user) {
-          throw new BadRequestException('User does not exist.');
-        }
+        if (!user) throw new NotFoundException(`User #${employeeId} not found`);
         employee = this.dataSource.getRepository(Employee).create({
           userId: user.id,
           employeeCode: `EMP-${user.id}-${Date.now().toString().slice(-4)}`,
@@ -79,9 +77,7 @@ export class ContractsService {
       createContractDto.employeeId = employee.id;
     } else {
       employee = await this.dataSource.getRepository(Employee).findOneBy({ id: employeeId });
-      if (!employee) {
-        throw new BadRequestException('Employee does not exist.');
-      }
+      if (!employee) throw new NotFoundException(`Employee #${employeeId} not found`);
     }
 
     let contractNo = createContractDto.contractNo;

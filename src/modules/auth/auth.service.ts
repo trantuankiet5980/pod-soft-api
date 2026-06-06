@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from "@nestjs/common";
+import { Injectable, UnauthorizedException, NotFoundException } from "@nestjs/common";
 import { UsersService } from "../users/users.service";
 import { User } from "../users/entities/user.entity";
 import * as bcrypt from "bcrypt";
@@ -28,10 +28,10 @@ export class AuthService {
       const employee = await this.dataSource.getRepository(Employee).findOne({
         where: { userId: user.id }
       });
-      if (employee) {
-        if (employee.status !== EmployeeStatus.ACTIVE && employee.status !== EmployeeStatus.PROBATION) {
-          throw new UnauthorizedException("Your account is currently suspended due to your employment status.");
-        }
+      if (!employee) throw new NotFoundException(`Employee #${user.id} not found`);
+
+      if (employee.status !== EmployeeStatus.ACTIVE && employee.status !== EmployeeStatus.PROBATION) {
+        throw new UnauthorizedException("Your account is currently suspended due to your employment status.");
       }
     }
 
