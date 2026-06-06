@@ -142,6 +142,7 @@ export class RbacManagementService {
     if (!Array.isArray(entries)) {
       throw new BadRequestException("permissions must be an array");
     }
+    const auditReason = this.normalizeAuditReason(reason);
 
     const oldMatrix = await this.getRoleMatrix(roleId);
     const modules = await this.moduleRepository.find({
@@ -220,7 +221,7 @@ export class RbacManagementService {
           actionBit: entry.actionBit,
         })),
       },
-      reason,
+      reason: auditReason,
       ipAddress: auditMeta.ipAddress ?? null,
       userAgent: auditMeta.userAgent ?? null,
     });
@@ -379,6 +380,7 @@ export class RbacManagementService {
     if (!Array.isArray(payload?.modules)) {
       throw new BadRequestException("modules must be an array");
     }
+    const auditReason = this.normalizeAuditReason(reason);
 
     const actions = await this.actionRepository.find();
     const actionByKey = new Map(actions.map((action) => [action.key, action]));
@@ -446,6 +448,11 @@ export class RbacManagementService {
             ),
           );
         }
+
+        await this.clampRolePermissionsForFeature(
+          feature.id,
+          selectedActions.reduce((mask, action) => mask | action.bitValue, 0),
+        );
       }
     }
 
@@ -456,7 +463,7 @@ export class RbacManagementService {
       entityId: null,
       oldValue: null,
       newValue: { moduleCount: payload.modules.length },
-      reason,
+      reason: auditReason,
       ipAddress: auditMeta.ipAddress ?? null,
       userAgent: auditMeta.userAgent ?? null,
     });
@@ -478,6 +485,7 @@ export class RbacManagementService {
     if (mode !== "dynamic") {
       throw new BadRequestException("dynamic RBAC is the only supported resolver mode");
     }
+    const auditReason = this.normalizeAuditReason(reason);
 
     const oldValue = await this.systemConfigService.get("rbac_resolver_mode", "dynamic");
     await this.systemConfigService.set(
@@ -493,7 +501,7 @@ export class RbacManagementService {
       entityId: "rbac_resolver_mode",
       oldValue: { mode: oldValue },
       newValue: { mode },
-      reason,
+      reason: auditReason,
       ipAddress: auditMeta.ipAddress ?? null,
       userAgent: auditMeta.userAgent ?? null,
     });
@@ -589,6 +597,43 @@ export class RbacManagementService {
         .relation(Role, "permissions")
         .of(roleId)
         .add([...permissionIdsToAdd]);
+    }
+  }
+
+  private normalizeAuditReason(reason: string): string {
+    const trimmedReason = String(reason ?? "").trim();
+    if (!trimmedReason) {
+      throw new BadRequestException("reason is required for RBAC changes");
+    }
+    return trimmedReason;
+  }
+
+  private async clampRolePermissionsForFeature(featureId: number, allowedMask: number) {
+    const permissions = await this.rolePermissionRepository.find({
+      where: { featureId },
+    });
+    const permissionsToDelete: number[] = [];
+    const permissionsToSave: RbacRolePermission[] = [];
+
+    for (const permission of permissions) {
+      const nextActionBit = permission.actionBit & allowedMask;
+      if (nextActionBit === permission.actionBit) {
+        continue;
+      }
+
+      if (nextActionBit === 0) {
+        permissionsToDelete.push(permission.id);
+      } else {
+        permission.actionBit = nextActionBit;
+        permissionsToSave.push(permission);
+      }
+    }
+
+    if (permissionsToDelete.length > 0) {
+      await this.rolePermissionRepository.delete({ id: In(permissionsToDelete) });
+    }
+    if (permissionsToSave.length > 0) {
+      await this.rolePermissionRepository.save(permissionsToSave);
     }
   }
 

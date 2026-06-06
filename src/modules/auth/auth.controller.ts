@@ -35,7 +35,7 @@ export class AuthController {
   constructor(
     private readonly usersService: UsersService,
     private readonly dataSource: DataSource,
-  ) {}
+  ) { }
 
   private async buildUserResponse(userId: number): Promise<UserResponseDto> {
     const user = await this.usersService.findOneOrFail(userId);
@@ -79,9 +79,9 @@ export class AuthController {
   @ApiResponse({ status: 200, description: "Successfully logged out" })
   async logout(@Req() req: Request, @Res() res: Response) {
     return new Promise<void>((resolve, reject) => {
-      req.logout((err) => {
+      req.logout((err: any) => {
         if (err) return reject(err);
-        req.session.destroy((err2) => {
+        (req as any).session.destroy((err2: any) => {
           if (err2) return reject(err2);
           // Expire connect.sid cookie trên browser ngay lập tức
           res.clearCookie('connect.sid', { path: '/' });

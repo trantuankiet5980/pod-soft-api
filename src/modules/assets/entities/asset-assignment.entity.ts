@@ -8,7 +8,7 @@ import {
   ManyToOne,
   JoinColumn,
 } from "typeorm";
-import { Asset } from "./asset.entity";
+import { AssetItem } from "./asset-item.entity";
 import { AssetStatus } from "../enums/asset.enum";
 import { User } from "../../users/entities/user.entity";
 import { Department } from "../../users/entities/department.entity";
@@ -18,12 +18,12 @@ export class AssetAssignment {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ManyToOne(() => Asset, (asset) => asset.assignments)
-  @JoinColumn({ name: "asset_id" })
-  asset: Asset;
+  @ManyToOne(() => AssetItem, (item) => item.assignments)
+  @JoinColumn({ name: "asset_item_id" })
+  item: AssetItem;
 
-  @Column({ name: "asset_id" })
-  assetId: number;
+  @Column({ name: "asset_item_id" })
+  itemId: number;
 
   @ManyToOne(() => User, { nullable: true })
   @JoinColumn({ name: "user_id" })
@@ -39,8 +39,7 @@ export class AssetAssignment {
   @Column({ name: "department_id", nullable: true })
   departmentId: number | null;
 
-  @Column({ type: "int", default: 1 })
-  quantity: number;
+
 
   @Column({ type: "enum", enum: AssetStatus, default: AssetStatus.IN_USE })
   status: AssetStatus;

@@ -50,6 +50,67 @@ describe("PermissionResolverService", () => {
     },
   ];
 
+  it("bypasses all resolver DB reads for SuperAdmin users", async () => {
+    const systemConfigService = {
+      get: jest.fn().mockRejectedValue(new Error("relation system_configs does not exist")),
+    };
+    const rolePermissionRepo = createRolePermissionRepo([]);
+    const actionRepo = createActionRepo();
+    const mismatchRepo = {
+      create: jest.fn().mockImplementation((value) => value),
+      save: jest.fn().mockResolvedValue({}),
+    };
+    const service = new PermissionResolverService(
+      systemConfigService as any,
+      actionRepo as any,
+      rolePermissionRepo as any,
+      mismatchRepo as any,
+    );
+
+    await expect(
+      service.canActivate(
+        {
+          id: 1,
+          isSuperAdmin: true,
+          _permissions: [],
+        },
+        required,
+      ),
+    ).resolves.toBe(true);
+    expect(systemConfigService.get).not.toHaveBeenCalled();
+    expect(rolePermissionRepo.createQueryBuilder).not.toHaveBeenCalled();
+    expect(actionRepo.find).not.toHaveBeenCalled();
+    expect(mismatchRepo.save).not.toHaveBeenCalled();
+  });
+
+  it("bypasses all resolver DB reads for snake_case SuperAdmin payloads", async () => {
+    const systemConfigService = {
+      get: jest.fn().mockRejectedValue(new Error("relation system_configs does not exist")),
+    };
+    const rolePermissionRepo = createRolePermissionRepo([]);
+    const actionRepo = createActionRepo();
+    const service = new PermissionResolverService(
+      systemConfigService as any,
+      actionRepo as any,
+      rolePermissionRepo as any,
+      {} as any,
+    );
+
+    await expect(
+      service.canActivate(
+        {
+          id: 1,
+          is_super_admin: true,
+          _permissions: [],
+        },
+        required,
+      ),
+    ).resolves.toBe(true);
+    expect(systemConfigService.get).not.toHaveBeenCalled();
+    expect(rolePermissionRepo.createQueryBuilder).not.toHaveBeenCalled();
+    expect(actionRepo.find).not.toHaveBeenCalled();
+  });
+
   it("enforces dynamic permissions even when stored mode is legacy", async () => {
     const loggerWarnSpy = jest.spyOn(Logger.prototype, "warn").mockImplementation();
     const rolePermissionRepo = createRolePermissionRepo([

@@ -15,3 +15,9 @@ export enum AssetAction {
   CREATED = "CREATED",
   UPDATED = "UPDATED",
 }
+
+export enum AssetPriority {
+  HIGH = "HIGH",
+  MEDIUM = "MEDIUM",
+  LOW = "LOW",
+}
