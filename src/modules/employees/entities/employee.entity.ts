@@ -11,8 +11,9 @@ import {
 } from "typeorm";
 import { User } from "../../users/entities/user.entity";
 import { Contract } from "../../contracts/entities/contract.entity";
-// Assuming you might have Department and Position entities later.
-// We'll use simple IDs for now if they are just numbers/strings.
+import { Department } from "../../users/entities/department.entity";
+import { Position } from "../../positions/entities/position.entity";
+import { ManyToOne } from "typeorm";
 
 export enum EmployeeStatus {
   ACTIVE = "ACTIVE",
@@ -123,6 +124,22 @@ export class Employee {
   @Column({ name: "hr_docs_submitted", type: "jsonb", default: {} })
   hrDocsSubmitted: any;
 
+  // === NHÓM THÊM MỚI ===
+  @Column({ name: "tax_code_old", type: "varchar", length: 50, nullable: true })
+  taxCodeOld: string | null;
+
+  @Column({ name: "vehicle_plate", type: "varchar", length: 20, nullable: true })
+  vehiclePlate: string | null;
+
+  @Column({ type: "varchar", length: 200, nullable: true })
+  school: string | null;
+
+  @Column({ type: "varchar", length: 200, nullable: true })
+  major: string | null;
+
+  @Column({ name: "resign_decision_no", type: "varchar", length: 100, nullable: true })
+  resignDecisionNo: string | null;
+
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;
 
@@ -138,4 +155,16 @@ export class Employee {
   // Relations
   @OneToMany(() => Contract, (contract) => contract.employee)
   contracts: Contract[];
+
+  @ManyToOne(() => Department)
+  @JoinColumn({ name: "department_id" })
+  department: Department;
+
+  @ManyToOne(() => Position)
+  @JoinColumn({ name: "position_id" })
+  position: Position;
+
+  @ManyToOne(() => Employee)
+  @JoinColumn({ name: "team_manager_id" })
+  teamManager: Employee;
 }
