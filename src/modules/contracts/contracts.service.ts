@@ -56,8 +56,10 @@ export class ContractsService {
     let employeeId = createContractDto.employeeId || '';
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(employeeId);
 
+    let employee: Employee | null = null;
+
     if (!isUuid) {
-      let employee = await this.dataSource.getRepository(Employee).findOne({
+      employee = await this.dataSource.getRepository(Employee).findOne({
         where: { userId: parseInt(employeeId, 10) }
       });
       if (!employee) {
@@ -75,12 +77,30 @@ export class ContractsService {
       }
       employeeId = employee.id;
       createContractDto.employeeId = employee.id;
+    } else {
+      employee = await this.dataSource.getRepository(Employee).findOneBy({ id: employeeId });
+      if (!employee) {
+        throw new BadRequestException('Employee does not exist.');
+      }
+    }
+
+    let contractNo = createContractDto.contractNo;
+    if (!contractNo || contractNo.trim() === '') {
+      const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      
+      let prefix = 'CON';
+      if (createContractDto.type) {
+        // e.g., DEFINITE_TERM -> DEF
+        prefix = createContractDto.type.substring(0, 3).toUpperCase();
+      }
+      const employeeCode = employee.employeeCode || 'UNKNOWN';
+      contractNo = `${prefix}-${dateStr}-${employeeCode}`;
     }
 
     const contract = this.contractRepository.create({
       ...createContractDto,
+      contractNo,
       status: ContractStatus.DRAFT,
-      // Auto-generate contractNo logic can be placed here if not provided
     });
 
     const saved = await this.contractRepository.save(contract);
