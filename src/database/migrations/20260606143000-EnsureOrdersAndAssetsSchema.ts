@@ -122,10 +122,17 @@ export class EnsureOrdersAndAssetsSchema20260606143000 implements MigrationInter
       )
     `);
 
+    await this.addColumnIfMissing(queryRunner, "order_items", `"order_id" integer`);
+    await this.addColumnIfMissing(queryRunner, "order_items", `"shopify_line_item_id" character varying(100)`);
     await this.addColumnIfMissing(queryRunner, "order_items", `"platform_line_item_id" character varying(100)`);
     await this.addColumnIfMissing(queryRunner, "order_items", `"teeinblue_line_item_id" character varying(100)`);
     await this.addColumnIfMissing(queryRunner, "order_items", `"campaign_id" character varying(100)`);
     await this.addColumnIfMissing(queryRunner, "order_items", `"customization_id" character varying(100)`);
+    await this.addColumnIfMissing(queryRunner, "order_items", `"title" text`);
+    await this.addColumnIfMissing(queryRunner, "order_items", `"quantity" integer NOT NULL DEFAULT 0`);
+    await this.addColumnIfMissing(queryRunner, "order_items", `"price" numeric(15,2) NOT NULL DEFAULT 0`);
+    await this.addColumnIfMissing(queryRunner, "order_items", `"shopify_sku" character varying(255)`);
+    await this.addColumnIfMissing(queryRunner, "order_items", `"teeinblue_sku" character varying(255)`);
     await this.addColumnIfMissing(queryRunner, "order_items", `"platform_sku" character varying(255)`);
     await this.addColumnIfMissing(queryRunner, "order_items", `"supplier_sku" character varying(255)`);
     await this.addColumnIfMissing(queryRunner, "order_items", `"variant_id" character varying(100)`);
@@ -139,6 +146,10 @@ export class EnsureOrdersAndAssetsSchema20260606143000 implements MigrationInter
     await this.addColumnIfMissing(queryRunner, "order_items", `"raw_shopify" jsonb`);
     await this.addColumnIfMissing(queryRunner, "order_items", `"raw_teeinblue" jsonb`);
     await this.addColumnIfMissing(queryRunner, "order_items", `"raw_platform" jsonb`);
+    await this.addColumnIfMissing(queryRunner, "order_items", `"is_deleted" boolean NOT NULL DEFAULT false`);
+    await this.addColumnIfMissing(queryRunner, "order_items", `"deleted_at" TIMESTAMP`);
+    await this.addColumnIfMissing(queryRunner, "order_items", `"created_at" TIMESTAMP NOT NULL DEFAULT now()`);
+    await this.addColumnIfMissing(queryRunner, "order_items", `"updated_at" TIMESTAMP NOT NULL DEFAULT now()`);
 
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "order_finances" (
@@ -180,6 +191,15 @@ export class EnsureOrdersAndAssetsSchema20260606143000 implements MigrationInter
       )
     `);
 
+    await this.addColumnIfMissing(queryRunner, "asset_subcategories", `"name" character varying(100)`);
+    await this.addColumnIfMissing(queryRunner, "asset_subcategories", `"type" character varying(30) DEFAULT 'HARDWARE'`);
+    await this.addColumnIfMissing(queryRunner, "asset_subcategories", `"icon" character varying(50)`);
+    await this.addColumnIfMissing(queryRunner, "asset_subcategories", `"description" text`);
+    await this.addColumnIfMissing(queryRunner, "asset_subcategories", `"created_at" TIMESTAMP NOT NULL DEFAULT now()`);
+    await this.addColumnIfMissing(queryRunner, "asset_subcategories", `"updated_at" TIMESTAMP NOT NULL DEFAULT now()`);
+    await this.addColumnIfMissing(queryRunner, "asset_subcategories", `"is_deleted" boolean NOT NULL DEFAULT false`);
+    await this.addColumnIfMissing(queryRunner, "asset_subcategories", `"deleted_at" TIMESTAMP`);
+
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "assets" (
         "id" SERIAL NOT NULL,
@@ -203,6 +223,9 @@ export class EnsureOrdersAndAssetsSchema20260606143000 implements MigrationInter
       )
     `);
 
+    await this.addColumnIfMissing(queryRunner, "assets", `"code" character varying(50)`);
+    await this.addColumnIfMissing(queryRunner, "assets", `"name" character varying(200)`);
+    await this.addColumnIfMissing(queryRunner, "assets", `"type" character varying(30) DEFAULT 'HARDWARE'`);
     await this.addColumnIfMissing(queryRunner, "assets", `"subcategory_id" integer`);
     await this.addColumnIfMissing(queryRunner, "assets", `"priority" character varying(30) NOT NULL DEFAULT 'MEDIUM'`);
     await this.addColumnIfMissing(queryRunner, "assets", `"description" text`);
@@ -213,6 +236,8 @@ export class EnsureOrdersAndAssetsSchema20260606143000 implements MigrationInter
     await this.addColumnIfMissing(queryRunner, "assets", `"warranty_expiry_date" date`);
     await this.addColumnIfMissing(queryRunner, "assets", `"useful_life_months" integer`);
     await this.addColumnIfMissing(queryRunner, "assets", `"salvage_value" numeric(12,2)`);
+    await this.addColumnIfMissing(queryRunner, "assets", `"created_at" TIMESTAMP NOT NULL DEFAULT now()`);
+    await this.addColumnIfMissing(queryRunner, "assets", `"updated_at" TIMESTAMP NOT NULL DEFAULT now()`);
     await this.addColumnIfMissing(queryRunner, "assets", `"deleted_at" TIMESTAMP`);
 
     await queryRunner.query(`
@@ -230,6 +255,22 @@ export class EnsureOrdersAndAssetsSchema20260606143000 implements MigrationInter
         CONSTRAINT "PK_asset_items_id" PRIMARY KEY ("id")
       )
     `);
+
+    await this.addColumnIfMissing(queryRunner, "order_finances", `"base_cost" numeric(15,2) NOT NULL DEFAULT 0`);
+    await this.addColumnIfMissing(queryRunner, "order_finances", `"ads_cost" numeric(15,2) NOT NULL DEFAULT 0`);
+    await this.addColumnIfMissing(queryRunner, "order_finances", `"shipping_cost" numeric(15,2) NOT NULL DEFAULT 0`);
+    await this.addColumnIfMissing(queryRunner, "order_finances", `"other_cost" numeric(15,2) NOT NULL DEFAULT 0`);
+    await this.addColumnIfMissing(queryRunner, "order_finances", `"net_profit" numeric(15,2) NOT NULL DEFAULT 0`);
+
+    await this.addColumnIfMissing(queryRunner, "asset_items", `"asset_id" integer`);
+    await this.addColumnIfMissing(queryRunner, "asset_items", `"code" character varying(50)`);
+    await this.addColumnIfMissing(queryRunner, "asset_items", `"name" character varying(200)`);
+    await this.addColumnIfMissing(queryRunner, "asset_items", `"status" character varying(30) DEFAULT 'AVAILABLE'`);
+    await this.addColumnIfMissing(queryRunner, "asset_items", `"assigned_user_id" integer`);
+    await this.addColumnIfMissing(queryRunner, "asset_items", `"assigned_department_id" integer`);
+    await this.addColumnIfMissing(queryRunner, "asset_items", `"created_at" TIMESTAMP NOT NULL DEFAULT now()`);
+    await this.addColumnIfMissing(queryRunner, "asset_items", `"updated_at" TIMESTAMP NOT NULL DEFAULT now()`);
+    await this.addColumnIfMissing(queryRunner, "asset_items", `"deleted_at" TIMESTAMP`);
 
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "asset_assignments" (
@@ -249,6 +290,18 @@ export class EnsureOrdersAndAssetsSchema20260606143000 implements MigrationInter
       )
     `);
 
+    await this.addColumnIfMissing(queryRunner, "asset_assignments", `"asset_item_id" integer`);
+    await this.addColumnIfMissing(queryRunner, "asset_assignments", `"user_id" integer`);
+    await this.addColumnIfMissing(queryRunner, "asset_assignments", `"department_id" integer`);
+    await this.addColumnIfMissing(queryRunner, "asset_assignments", `"status" character varying(30) DEFAULT 'IN_USE'`);
+    await this.addColumnIfMissing(queryRunner, "asset_assignments", `"notes" text`);
+    await this.addColumnIfMissing(queryRunner, "asset_assignments", `"assigned_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP`);
+    await this.addColumnIfMissing(queryRunner, "asset_assignments", `"returned_at" TIMESTAMP`);
+    await this.addColumnIfMissing(queryRunner, "asset_assignments", `"created_at" TIMESTAMP NOT NULL DEFAULT now()`);
+    await this.addColumnIfMissing(queryRunner, "asset_assignments", `"updated_at" TIMESTAMP NOT NULL DEFAULT now()`);
+    await this.addColumnIfMissing(queryRunner, "asset_assignments", `"is_deleted" boolean NOT NULL DEFAULT false`);
+    await this.addColumnIfMissing(queryRunner, "asset_assignments", `"deleted_at" TIMESTAMP`);
+
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "asset_histories" (
         "id" SERIAL NOT NULL,
@@ -261,6 +314,13 @@ export class EnsureOrdersAndAssetsSchema20260606143000 implements MigrationInter
         CONSTRAINT "PK_asset_histories_id" PRIMARY KEY ("id")
       )
     `);
+
+    await this.addColumnIfMissing(queryRunner, "asset_histories", `"asset_item_id" integer`);
+    await this.addColumnIfMissing(queryRunner, "asset_histories", `"action" character varying(50)`);
+    await this.addColumnIfMissing(queryRunner, "asset_histories", `"user_id" integer`);
+    await this.addColumnIfMissing(queryRunner, "asset_histories", `"performed_by" integer`);
+    await this.addColumnIfMissing(queryRunner, "asset_histories", `"notes" text`);
+    await this.addColumnIfMissing(queryRunner, "asset_histories", `"created_at" TIMESTAMP NOT NULL DEFAULT now()`);
 
     await this.addConstraintIfMissing(
       queryRunner,
