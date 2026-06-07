@@ -4,10 +4,10 @@ import { Repository, DataSource } from 'typeorm';
 import { Contract, ContractStatus } from './entities/contract.entity';
 import { CreateContractDto } from './dto/create-contract.dto';
 import { UpdateContractDto } from './dto/update-contract.dto';
-import { EmployeeChangeHistory } from '../audit/entities/employee-change-history.entity';
-import { AuditLog, AuditAction } from '../audit/entities/audit-log.entity';
+import { EmployeeChangeHistory } from '../employees/entities/employee-change-history.entity';
 import { Employee } from '../employees/entities/employee.entity';
 import { User } from '../users/entities/user.entity';
+import { SystemLogsService } from '../system-logs/system-logs.service';
 
 @Injectable()
 export class ContractsService {
@@ -17,6 +17,7 @@ export class ContractsService {
     @InjectRepository(Contract)
     private readonly contractRepository: Repository<Contract>,
     private readonly dataSource: DataSource,
+    private readonly systemLogsService: SystemLogsService,
   ) {}
 
   async findAllByEmployee(identifier: string, limit: number = 10, offset: number = 0): Promise<[Contract[], number]> {
@@ -103,7 +104,7 @@ export class ContractsService {
     
     // Log audit
     if (userId) {
-      await this.logAudit(userId, saved.employeeId, AuditAction.CREATE, 'Contract', saved.id, null, saved);
+      await this.logAudit(userId, saved.employeeId, "CREATE", 'Contract', saved.id, null, saved);
     }
 
     return saved;
@@ -119,7 +120,7 @@ export class ContractsService {
     const saved = await this.contractRepository.save(contract);
 
     if (userId) {
-      await this.logAudit(userId, contract.employeeId, AuditAction.UPDATE, 'Contract', id, oldData, saved);
+      await this.logAudit(userId, contract.employeeId, "UPDATE", 'Contract', id, oldData, saved);
     }
     return saved;
   }
@@ -177,7 +178,7 @@ export class ContractsService {
       contract.status = ContractStatus.TERMINATED;
       const saved = await this.contractRepository.save(contract);
 
-      await this.logAudit(userId, contract.employeeId, AuditAction.TERMINATE, 'Contract', id, null, saved);
+      await this.logAudit(userId, contract.employeeId, "TERMINATE", 'Contract', id, null, saved);
       return saved;
     } catch (err: any) {
       this.logger.error('TERMINATE ERROR:', err);
@@ -185,15 +186,19 @@ export class ContractsService {
     }
   }
 
-  private async logAudit(userId: number, employeeId: string, action: AuditAction, entity: string, entityId: string, oldData: any, newData: any) {
-    await this.dataSource.getRepository(AuditLog).save({
+  private async logAudit(userId: number, employeeId: string, action: string, entity: string, entityId: string, oldData: any, newData: any) {
+    await this.systemLogsService.createLog(
       userId,
-      employeeId,
-      action,
-      entity,
-      entityId,
-      oldData,
-      newData,
-    });
+      "Employees",
+      "Contracts",
+      `${action} contract`,
+      {
+        entity,
+        entityId,
+        oldData: oldData ?? null,
+        newData: newData ?? null,
+        metadata: { employeeId },
+      },
+    );
   }
 }

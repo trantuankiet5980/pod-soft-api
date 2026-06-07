@@ -67,6 +67,10 @@ export class UserResponseDto {
 
   @Expose()
   @ApiProperty()
+  isActive: boolean;
+
+  @Expose()
+  @ApiProperty()
   createdAt: Date;
 
   /**

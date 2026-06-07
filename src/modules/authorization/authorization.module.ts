@@ -22,11 +22,10 @@ import { RbacFeature } from "./entities/rbac-feature.entity";
 import { RbacFeatureAction } from "./entities/rbac-feature-action.entity";
 import { RbacFeatureAlias } from "./entities/rbac-feature-alias.entity";
 import { RbacRolePermission } from "./entities/rbac-role-permission.entity";
-import { RbacAuditLog } from "./entities/rbac-audit-log.entity";
 import { RbacResolverMismatch } from "./entities/rbac-resolver-mismatch.entity";
 import { SystemConfig } from "./entities/system-config.entity";
 import { SystemConfigService } from "./services/system-config.service";
-import { RbacAuditService } from "./services/rbac-audit.service";
+import { RbacChangeLogService } from "./services/rbac-change-log.service";
 import { RbacManagementService } from "./services/rbac-management.service";
 import { RbacController } from "./controllers/rbac.controller";
 import { NavItem } from "../nav-items/entities/nav-item.entity";
@@ -48,7 +47,6 @@ import { EmailModule } from "../email/email.module";
       RbacFeatureAction,
       RbacFeatureAlias,
       RbacRolePermission,
-      RbacAuditLog,
       RbacResolverMismatch,
       SystemConfig,
       NavItem,
@@ -60,7 +58,7 @@ import { EmailModule } from "../email/email.module";
     AssignService,
     PermissionResolverService,
     SystemConfigService,
-    RbacAuditService,
+    RbacChangeLogService,
     RbacManagementService,
   ],
   controllers: [
@@ -77,7 +75,7 @@ import { EmailModule } from "../email/email.module";
     AssignService,
     PermissionResolverService,
     SystemConfigService,
-    RbacAuditService,
+    RbacChangeLogService,
     RbacManagementService,
   ],
 })

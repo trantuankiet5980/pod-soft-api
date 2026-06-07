@@ -43,6 +43,11 @@ export class CreateNavItemDto {
   @IsEnum(['manager', 'employee'])
   view: 'manager' | 'employee';
 
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  sectionKey?: string;
+
   @ApiProperty({ type: [SubItemDto], required: false })
   @IsOptional()
   @IsArray()

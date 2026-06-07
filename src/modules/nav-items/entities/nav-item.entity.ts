@@ -20,6 +20,9 @@ export class NavItem {
   @Column({ type: 'varchar', length: 20 })
   view: 'manager' | 'employee';
 
+  @Column({ name: 'section_key', type: 'varchar', length: 80, nullable: true })
+  sectionKey: string | null;
+
   @Column({ type: 'jsonb', nullable: true })
   subItems: { label: string; href: string; feature?: string; module?: string }[];
 

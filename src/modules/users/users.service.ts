@@ -7,15 +7,13 @@ import {
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { User } from "./entities/user.entity";
-import { UserRole as UserRoleEntity } from "../authorization/entities/user-role.entity";
-import { ActivityLog } from "./entities/activity-log.entity";
 import { Permission } from "../authorization/entities/permission.entity";
 import { UserNavPreference } from "./entities/user-nav-preference.entity";
-import { STAFF_ROLE_ID } from "../../common/constants/roles.constant";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
 import { PaginationDto } from "../../common/dto/pagination.dto";
 import { ChangePasswordDto } from "./dto/change-password.dto";
+import { SystemLogsService } from "../system-logs/system-logs.service";
 import * as bcrypt from "bcrypt";
 
 @Injectable()
@@ -23,10 +21,9 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
-    @InjectRepository(ActivityLog)
-    private readonly activityLogRepository: Repository<ActivityLog>,
     @InjectRepository(UserNavPreference)
     private readonly navPreferenceRepository: Repository<UserNavPreference>,
+    private readonly systemLogsService: SystemLogsService,
   ) {}
 
   async create(createUserDto: CreateUserDto): Promise<User> {
@@ -51,9 +48,7 @@ export class UsersService {
       ...createUserDto,
       passwordHash: hashedPassword,
     });
-    const savedUser = await this.userRepository.save(user);
-    await this.userRepository.manager.insert(UserRoleEntity, { userId: savedUser.id, roleId: STAFF_ROLE_ID });
-    return savedUser;
+    return this.userRepository.save(user);
   }
 
   async findAll(paginationDto: PaginationDto) {
@@ -150,27 +145,29 @@ export class UsersService {
 
     const newHash = await bcrypt.hash(dto.newPassword, 12);
     await this.userRepository.update(userId, { passwordHash: newHash });
-    await this.createActivityLog(userId, `Changed password`);
+    await this.createUserSystemLog(userId, `Changed password`);
   }
 
-  async getActivityLogs(id: number) {
+  async getUserSystemLogs(id: number) {
     await this.findOneOrFail(id);
-    return this.activityLogRepository.find({
-      where: { userId: id },
-      order: { createdAt: "DESC" },
-    });
+    return this.systemLogsService.findByUserId(id);
   }
 
-  async createActivityLog(
+  async createUserSystemLog(
     userId: number,
     actionText: string,
-  ): Promise<ActivityLog> {
-    const log = this.activityLogRepository.create({ userId, actionText });
-    return this.activityLogRepository.save(log);
+  ) {
+    return this.systemLogsService.createLog(
+      userId,
+      "Users & Roles",
+      "Users",
+      actionText,
+      { entity: "User", entityId: userId },
+    );
   }
 
-  async getUserPermissions(userId: number): Promise<Permission[]> {
-    return this.userRepository.manager
+  async getUserPermissions(userId: number): Promise<any[]> {
+    const legacyPermissions = await this.userRepository.manager
       .createQueryBuilder(Permission, "p")
       .innerJoin("role_permissions", "rp", "rp.permission_id = p.id")
       .innerJoin("roles", "r", "r.id = rp.role_id")
@@ -179,17 +176,47 @@ export class UsersService {
       .leftJoin("user_groups", "ug", "ug.group_id = gr.group_id AND ug.user_id = :userId", { userId })
       .where("ur.user_id IS NOT NULL OR ug.user_id IS NOT NULL")
       .getMany();
+
+    const dynamicPermissions = await this.userRepository.manager
+      .createQueryBuilder()
+      .from("rbac_role_permissions", "rp")
+      .innerJoin("rbac_modules", "m", "m.id = rp.module_id AND m.is_active = true")
+      .innerJoin("rbac_features", "f", "f.id = rp.feature_id AND f.is_active = true")
+      .leftJoin("user_roles", "ur", "ur.role_id = rp.role_id AND ur.user_id = :userId", { userId })
+      .leftJoin("group_roles", "gr", "gr.role_id = rp.role_id")
+      .leftJoin("user_groups", "ug", "ug.group_id = gr.group_id AND ug.user_id = :userId", { userId })
+      .select("m.site", "site")
+      .addSelect("m.key", "module")
+      .addSelect("f.key", "feature")
+      .addSelect("COALESCE(BIT_OR(rp.action_bit), 0)::int", "action")
+      .where("ur.user_id IS NOT NULL OR ug.user_id IS NOT NULL")
+      .groupBy("m.site")
+      .addGroupBy("m.key")
+      .addGroupBy("f.key")
+      .getRawMany<{ site: number; module: string; feature: string; action: number }>();
+
+    return [
+      ...legacyPermissions,
+      ...dynamicPermissions.map((permission) => ({
+        id: `rbac:${permission.site}:${permission.module}:${permission.feature}`,
+        site: Number(permission.site),
+        module: permission.module,
+        feature: permission.feature,
+        action: Number(permission.action),
+        description: `${permission.module}/${permission.feature}`,
+      })),
+    ];
   }
   
-  async getNavPreference(userId: number): Promise<{ manager: string[]; employee: string[]; subItems?: Record<string, string[]> }> {
+  async getNavPreference(userId: number): Promise<{ manager: string[]; employee: string[]; global?: string[]; subItems?: Record<string, string[]> }> {
     await this.findOneOrFail(userId);
     const pref = await this.navPreferenceRepository.findOne({
       where: { userId },
     });
-    return pref ? pref.navOrder : { manager: [], employee: [] };
+    return pref ? pref.navOrder : { manager: [], employee: [], global: [] };
   }
 
-  async updateNavPreference(userId: number, navOrder: { manager: string[]; employee: string[]; subItems?: Record<string, string[]> }): Promise<void> {
+  async updateNavPreference(userId: number, navOrder: { manager: string[]; employee: string[]; global?: string[]; subItems?: Record<string, string[]> }): Promise<void> {
     await this.findOneOrFail(userId);
     let pref = await this.navPreferenceRepository.findOne({
       where: { userId },

@@ -17,11 +17,11 @@ export class SystemLog {
   id: number;
 
   @Column({ name: "user_id", nullable: true })
-  userId: number;
+  userId: number | null;
 
   @ManyToOne(() => User)
   @JoinColumn({ name: "user_id" })
-  user: User;
+  user: User | null;
 
   @Column({ type: "varchar", length: 100 })
   module: string;
@@ -31,6 +31,21 @@ export class SystemLog {
 
   @Column({ type: "varchar", length: 255 })
   action: string;
+
+  @Column({ type: "varchar", length: 100, nullable: true })
+  entity: string | null;
+
+  @Column({ name: "entity_id", type: "varchar", length: 100, nullable: true })
+  entityId: string | null;
+
+  @Column({ name: "old_data", type: "jsonb", nullable: true })
+  oldData: Record<string, unknown> | null;
+
+  @Column({ name: "new_data", type: "jsonb", nullable: true })
+  newData: Record<string, unknown> | null;
+
+  @Column({ type: "jsonb", nullable: true })
+  metadata: Record<string, unknown> | null;
 
   @Column({ name: "ip_address", type: "varchar", length: 45, nullable: true })
   ipAddress: string | null;

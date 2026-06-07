@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsString, IsNotEmpty, IsOptional, IsEnum, IsInt, IsUUID, IsDateString, IsObject } from "class-validator";
+import { Type } from "class-transformer";
+import { IsString, IsNotEmpty, IsOptional, IsEnum, IsInt, IsUUID, IsDateString, IsObject, IsArray, ArrayUnique } from "class-validator";
 import { Gender, EmployeeStatus } from "../entities/employee.entity";
 
 export class CreateEmployeeDto {
@@ -132,4 +133,20 @@ export class CreateEmployeeDto {
   @IsObject()
   @IsOptional()
   hrDocsSubmitted?: any;
+
+  @ApiPropertyOptional({ type: [Number], description: "Role IDs assigned directly to the employee login user" })
+  @IsArray()
+  @ArrayUnique()
+  @IsInt({ each: true })
+  @Type(() => Number)
+  @IsOptional()
+  roleIds?: number[];
+
+  @ApiPropertyOptional({ type: [Number], description: "Group IDs assigned to the employee login user" })
+  @IsArray()
+  @ArrayUnique()
+  @IsInt({ each: true })
+  @Type(() => Number)
+  @IsOptional()
+  groupIds?: number[];
 }

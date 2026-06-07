@@ -4,6 +4,16 @@ import { Repository } from "typeorm";
 import { SystemLog } from "./entities/system-log.entity";
 import { PaginationDto } from "../../common/dto/pagination.dto";
 
+export interface SystemLogDetails {
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  entity?: string | null;
+  entityId?: string | number | null;
+  oldData?: Record<string, unknown> | null;
+  newData?: Record<string, unknown> | null;
+  metadata?: Record<string, unknown> | null;
+}
+
 @Injectable()
 export class SystemLogsService {
   constructor(
@@ -27,7 +37,7 @@ export class SystemLogsService {
 
     if (search) {
       query.andWhere(
-        "(log.module ILIKE :search OR log.feature ILIKE :search OR log.action ILIKE :search OR user.fullName ILIKE :search OR user.username ILIKE :search)",
+        "(log.module ILIKE :search OR log.feature ILIKE :search OR log.action ILIKE :search OR log.entity ILIKE :search OR log.entityId ILIKE :search OR user.fullName ILIKE :search OR user.username ILIKE :search)",
         { search: `%${search}%` },
       );
     }
@@ -48,20 +58,43 @@ export class SystemLogsService {
   }
 
   async createLog(
-    userId: number,
+    userId: number | null,
     module: string,
     feature: string,
     action: string,
-    requestMeta?: { ipAddress?: string | null; userAgent?: string | null },
+    details?: SystemLogDetails,
   ) {
     const log = this.systemLogRepository.create({
       userId,
       module,
       feature,
       action,
-      ipAddress: requestMeta?.ipAddress ?? null,
-      userAgent: requestMeta?.userAgent ?? null,
+      entity: details?.entity ?? null,
+      entityId: details?.entityId == null ? null : String(details.entityId),
+      oldData: details?.oldData ?? null,
+      newData: details?.newData ?? null,
+      metadata: details?.metadata ?? null,
+      ipAddress: details?.ipAddress ?? null,
+      userAgent: details?.userAgent ?? null,
     });
     return this.systemLogRepository.save(log);
+  }
+
+  async findLatestByFeature(feature: string, limit = 100) {
+    return this.systemLogRepository.find({
+      where: { feature },
+      order: { createdAt: "DESC" },
+      take: Math.min(Math.max(limit, 1), 500),
+      relations: ["user"],
+    });
+  }
+
+  async findByUserId(userId: number, limit = 100) {
+    return this.systemLogRepository.find({
+      where: { userId },
+      order: { createdAt: "DESC" },
+      take: Math.min(Math.max(limit, 1), 500),
+      relations: ["user"],
+    });
   }
 }

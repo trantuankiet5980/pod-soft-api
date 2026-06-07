@@ -13,7 +13,7 @@ describe("RbacManagementService", () => {
       overrides.roleRepository ?? ({} as any),
       overrides.navItemRepository ?? ({} as any),
       overrides.systemConfigService ?? ({} as any),
-      overrides.rbacAuditService ?? ({} as any),
+      overrides.rbacChangeLogService ?? ({} as any),
     );
   }
 
@@ -50,12 +50,12 @@ describe("RbacManagementService", () => {
       get: jest.fn().mockResolvedValue("legacy"),
       set: jest.fn().mockResolvedValue(undefined),
     };
-    const rbacAuditService = {
+    const rbacChangeLogService = {
       write: jest.fn().mockResolvedValue(undefined),
     };
     const service = createService({
       systemConfigService,
-      rbacAuditService,
+      rbacChangeLogService,
     });
 
     await expect(
@@ -66,7 +66,7 @@ describe("RbacManagementService", () => {
       "dynamic",
       "RBAC resolver mode; dynamic is the primary production mode",
     );
-    expect(rbacAuditService.write).toHaveBeenCalledWith(
+    expect(rbacChangeLogService.write).toHaveBeenCalledWith(
       expect.objectContaining({
         action: "set_resolver_mode",
         oldValue: { mode: "legacy" },

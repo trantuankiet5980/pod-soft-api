@@ -2,8 +2,10 @@ import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/com
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
 import { NavItem } from './entities/nav-item.entity';
+import { NavSection } from './entities/nav-section.entity';
 import { CreateNavItemDto } from './dto/create-nav-item.dto';
 import { UpdateNavItemDto } from './dto/update-nav-item.dto';
+import { CreateNavSectionDto, UpdateNavSectionDto } from './dto/nav-section.dto';
 import { Permission, SystemAction, SystemSite, AdminModule, StaffModule, SystemFeature } from '../authorization/entities/permission.entity';
 
 @Injectable()
@@ -13,6 +15,8 @@ export class NavItemsService implements OnModuleInit {
   constructor(
     @InjectRepository(NavItem)
     private navItemRepository: Repository<NavItem>,
+    @InjectRepository(NavSection)
+    private navSectionRepository: Repository<NavSection>,
     @InjectRepository(Permission)
     private permissionRepository: Repository<Permission>,
   ) {}
@@ -33,6 +37,63 @@ export class NavItemsService implements OnModuleInit {
       where: view ? { view } : undefined,
       order: { position: 'ASC', id: 'ASC' },
     });
+  }
+
+  async findAllSections(view?: 'global' | 'manager' | 'employee'): Promise<NavSection[]> {
+    return this.navSectionRepository.find({
+      where: view ? { view } : undefined,
+      order: { position: 'ASC', id: 'ASC' },
+    });
+  }
+
+  async findOneSection(id: number): Promise<NavSection> {
+    const section = await this.navSectionRepository.findOne({ where: { id } });
+    if (!section) {
+      throw new NotFoundException(`Nav section with id ${id} not found`);
+    }
+    return section;
+  }
+
+  async createSection(createDto: CreateNavSectionDto): Promise<NavSection> {
+    let position = createDto.position;
+    if (position === undefined) {
+      const maxSection = await this.navSectionRepository.findOne({
+        where: {},
+        order: { position: 'DESC' },
+      });
+      position = maxSection ? (maxSection.position || 0) + 1 : 0;
+    }
+
+    const section = this.navSectionRepository.create({
+      ...createDto,
+      position,
+      isActive: createDto.isActive ?? true,
+    });
+
+    return this.navSectionRepository.save(section);
+  }
+
+  async updateSection(id: number, updateDto: UpdateNavSectionDto): Promise<NavSection> {
+    const section = await this.findOneSection(id);
+    const oldKey = section.key;
+
+    this.navSectionRepository.merge(section, updateDto);
+    const saved = await this.navSectionRepository.save(section);
+
+    if (updateDto.key && updateDto.key !== oldKey) {
+      await this.navItemRepository.update({ sectionKey: oldKey }, { sectionKey: updateDto.key });
+    }
+
+    return saved;
+  }
+
+  async removeSection(id: number): Promise<void> {
+    const section = await this.findOneSection(id);
+    await this.navItemRepository.update({ sectionKey: section.key }, { sectionKey: null });
+    const result = await this.navSectionRepository.delete(id);
+    if (result.affected === 0) {
+      throw new NotFoundException(`Nav section with id ${id} not found`);
+    }
   }
 
   async findOne(id: number): Promise<NavItem> {
@@ -277,6 +338,14 @@ export class NavItemsService implements OnModuleInit {
     await this.navItemRepository.manager.transaction(async (entityManager) => {
       for (let i = 0; i < ids.length; i++) {
         await entityManager.update(NavItem, ids[i], { position: i });
+      }
+    });
+  }
+
+  async reorderSections(ids: number[]): Promise<void> {
+    await this.navSectionRepository.manager.transaction(async (entityManager) => {
+      for (let i = 0; i < ids.length; i++) {
+        await entityManager.update(NavSection, ids[i], { position: i });
       }
     });
   }

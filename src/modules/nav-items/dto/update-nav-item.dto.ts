@@ -48,6 +48,11 @@ export class UpdateNavItemDto {
   @IsEnum(['manager', 'employee'])
   view?: 'manager' | 'employee';
 
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  sectionKey?: string | null;
+
   @ApiPropertyOptional({ type: [UpdateSubItemDto] })
   @IsOptional()
   @IsArray()

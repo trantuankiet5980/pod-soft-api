@@ -1,16 +1,21 @@
 import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { Employee, EmployeeStatus } from './entities/employee.entity';
 import { AttendanceRecord, AttendanceStatus } from './entities/attendance-record.entity';
 import { UpsertAttendanceDto } from './dto/upsert-attendance.dto';
-import { AuditLog, AuditAction } from '../audit/entities/audit-log.entity';
 import { UsersService } from '../users/users.service';
+import { User } from '../users/entities/user.entity';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { UpdateEmployeeDto } from './dto/update-employee.dto';
 import { UpdateMyProfileDto } from './dto/update-my-profile.dto';
 import { EmployeeChangeHistory } from './entities/employee-change-history.entity';
 import { PaginationDto } from '../../common/dto/pagination.dto';
+import { Role } from '../authorization/entities/role.entity';
+import { Group } from '../authorization/entities/group.entity';
+import { UserRole } from '../authorization/entities/user-role.entity';
+import { SystemLogsService } from '../system-logs/system-logs.service';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class EmployeesService {
@@ -21,18 +26,28 @@ export class EmployeesService {
     private readonly employeeRepository: Repository<Employee>,
     @InjectRepository(AttendanceRecord)
     private readonly attendanceRepository: Repository<AttendanceRecord>,
-    @InjectRepository(AuditLog)
-    private readonly auditLogRepository: Repository<AuditLog>,
     @InjectRepository(EmployeeChangeHistory)
     private readonly historyRepository: Repository<EmployeeChangeHistory>,
     @Inject(forwardRef(() => UsersService))
     private readonly usersService: UsersService,
+    private readonly systemLogsService: SystemLogsService,
   ) {}
 
   async findOne(id: string): Promise<Employee> {
     const employee = await this.employeeRepository.findOne({
       where: { id, isDeleted: false },
-      relations: ['user', 'contracts', 'department', 'position', 'teamManager'],
+      relations: [
+        'user',
+        'user.userRoles',
+        'user.userRoles.role',
+        'user.groups',
+        'user.groups.groupRoles',
+        'user.groups.groupRoles.role',
+        'contracts',
+        'department',
+        'position',
+        'teamManager',
+      ],
     });
 
     if (!employee) {
@@ -84,61 +99,418 @@ export class EmployeesService {
   async create(createEmployeeDto: CreateEmployeeDto, changedByUserId?: number): Promise<Employee> {
     await this.validateUniqueFields(createEmployeeDto);
 
-    // 1. Generate EmployeeCode: POD0001, POD0002...
-    const lastEmployee = await this.employeeRepository.findOne({
+    return this.employeeRepository.manager.transaction(async (manager) => {
+      const { roleIds, groupIds, ...employeePayload } = createEmployeeDto;
+      const employeeCode = await this.generateEmployeeCode(manager);
+      const user = await this.createLoginUserForEmployee(employeeCode, createEmployeeDto, manager);
+
+      const newEmployee = manager.create(Employee, {
+        ...employeePayload,
+        employeeCode,
+        nameNoAccent: this.toNameNoAccent(createEmployeeDto.fullName),
+        userId: user.id,
+      });
+
+      const savedEmployee = await manager.save(Employee, newEmployee);
+      await this.assignUserAccess(savedEmployee.id, user.id, roleIds, groupIds, changedByUserId ?? null, manager);
+
+      const fieldsToLog = ['fullName', 'gender', 'dateOfBirth', 'phone', 'departmentId', 'positionId', 'startDate', 'status'];
+      for (const field of fieldsToLog) {
+        if ((savedEmployee as any)[field] !== undefined && (savedEmployee as any)[field] !== null) {
+          await this.recordHistory(savedEmployee.id, 'CREATE', field, null, (savedEmployee as any)[field], changedByUserId, manager);
+        }
+      }
+
+      return manager.findOneOrFail(Employee, {
+        where: { id: savedEmployee.id },
+        relations: [
+          'user',
+          'user.userRoles',
+          'user.userRoles.role',
+          'user.groups',
+          'user.groups.groupRoles',
+          'user.groups.groupRoles.role',
+          'contracts',
+          'department',
+          'position',
+          'teamManager',
+        ],
+      });
+    });
+
+  }
+
+  private async generateEmployeeCode(manager: EntityManager): Promise<string> {
+    const lastEmployee = await manager.findOne(Employee, {
       where: {},
       order: { employeeCode: 'DESC' },
     });
-    
+
     let nextNum = 1;
-    if (lastEmployee && lastEmployee.employeeCode && lastEmployee.employeeCode.startsWith('POD')) {
+    if (lastEmployee?.employeeCode?.startsWith('POD')) {
       const numPart = parseInt(lastEmployee.employeeCode.replace('POD', ''), 10);
       if (!isNaN(numPart)) {
         nextNum = numPart + 1;
       }
     }
-    const employeeCode = `POD${String(nextNum).padStart(4, '0')}`;
-    
-    // 2. Generate nameNoAccent
-    const nameNoAccent = createEmployeeDto.fullName
+
+    return `POD${String(nextNum).padStart(4, '0')}`;
+  }
+
+  private toNameNoAccent(fullName: string): string {
+    return fullName
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .replace(/đ/g, "d")
       .replace(/Đ/g, "D");
-      
-    // 3. Create User account automatically with username=employeeCode and password=employeeCode
-    let userId = null;
-    try {
-      const user = await this.usersService.create({
-        username: employeeCode,
-        passwordHash: employeeCode,
-        fullName: createEmployeeDto.fullName,
-        email: createEmployeeDto.companyEmail || createEmployeeDto.personalEmail || `${employeeCode.toLowerCase()}@pod.local`,
-        citizenId: createEmployeeDto.nationalId || "UNKNOWN",
-        position: createEmployeeDto.positionId ? String(createEmployeeDto.positionId) : "UNKNOWN",
-      });
-      userId = user.id;
-    } catch (e) {
-      this.logger.error("Failed to auto-create user for employee", e);
+  }
+
+  private isLoginActiveStatus(status?: EmployeeStatus | null): boolean {
+    const normalizedStatus = status ?? EmployeeStatus.PROBATION;
+    return normalizedStatus === EmployeeStatus.ACTIVE || normalizedStatus === EmployeeStatus.PROBATION;
+  }
+
+  private async createLoginUserForEmployee(
+    employeeCode: string,
+    createEmployeeDto: CreateEmployeeDto,
+    manager: EntityManager,
+  ): Promise<User> {
+    const email = createEmployeeDto.companyEmail || createEmployeeDto.personalEmail || `${employeeCode.toLowerCase()}@pod.local`;
+    const existingUser = await manager.findOne(User, { where: { username: employeeCode } });
+    if (existingUser) {
+      throw new BadRequestException(`Username '${employeeCode}' is already in use.`);
     }
 
-    const newEmployee = this.employeeRepository.create({
-      ...createEmployeeDto,
-      employeeCode,
-      nameNoAccent,
-      userId,
-    });
-
-    const savedEmployee = await this.employeeRepository.save(newEmployee);
-
-    const fieldsToLog = ['fullName', 'gender', 'dateOfBirth', 'phone', 'departmentId', 'positionId', 'startDate', 'status'];
-    for (const field of fieldsToLog) {
-      if ((savedEmployee as any)[field] !== undefined && (savedEmployee as any)[field] !== null) {
-        await this.recordHistory(savedEmployee.id, 'CREATE', field, null, (savedEmployee as any)[field], changedByUserId);
+    if (email) {
+      const existingEmail = await manager.findOne(User, { where: { email } });
+      if (existingEmail) {
+        throw new BadRequestException(`Email '${email}' is already in use.`);
       }
     }
 
-    return savedEmployee;
+    const user = manager.create(User, {
+      username: employeeCode,
+      passwordHash: await bcrypt.hash(employeeCode, 12),
+      fullName: createEmployeeDto.fullName,
+      email,
+      citizenId: createEmployeeDto.nationalId || "",
+      departmentId: createEmployeeDto.departmentId ?? null,
+      position: createEmployeeDto.positionId ? String(createEmployeeDto.positionId) : "",
+      isActive: this.isLoginActiveStatus(createEmployeeDto.status),
+    });
+
+    return manager.save(User, user);
+  }
+
+  private normalizeIds(ids?: number[] | null): number[] {
+    return Array.from(
+      new Set(
+        (ids ?? [])
+          .map((id) => Number(id))
+          .filter((id) => Number.isInteger(id) && id > 0),
+      ),
+    );
+  }
+
+  private async assertAccessIdsExist(
+    manager: EntityManager,
+    roleIds: number[],
+    groupIds: number[],
+  ): Promise<void> {
+    if (roleIds.length > 0) {
+      const foundRoles = await manager
+        .createQueryBuilder(Role, "role")
+        .where("role.id IN (:...roleIds)", { roleIds })
+        .getMany();
+      const foundRoleIds = new Set(foundRoles.map((role) => role.id));
+      const missingRoleIds = roleIds.filter((id) => !foundRoleIds.has(id));
+      if (missingRoleIds.length > 0) {
+        throw new BadRequestException(`Role IDs not found: ${missingRoleIds.join(", ")}`);
+      }
+    }
+
+    if (groupIds.length > 0) {
+      const foundGroups = await manager
+        .createQueryBuilder(Group, "appGroup")
+        .where("appGroup.id IN (:...groupIds)", { groupIds })
+        .getMany();
+      const foundGroupIds = new Set(foundGroups.map((group) => group.id));
+      const missingGroupIds = groupIds.filter((id) => !foundGroupIds.has(id));
+      if (missingGroupIds.length > 0) {
+        throw new BadRequestException(`Group IDs not found: ${missingGroupIds.join(", ")}`);
+      }
+    }
+  }
+
+  private async assignUserAccess(
+    employeeId: string,
+    userId: number,
+    roleIds: number[] | undefined,
+    groupIds: number[] | undefined,
+    assignedById: number | null,
+    manager: EntityManager,
+  ): Promise<void> {
+    const uniqueRoleIds = this.normalizeIds(roleIds);
+    const uniqueGroupIds = this.normalizeIds(groupIds);
+    await this.assertAccessIdsExist(manager, uniqueRoleIds, uniqueGroupIds);
+
+    if (uniqueRoleIds.length > 0) {
+      const userRoles = uniqueRoleIds.map((roleId) =>
+        manager.create(UserRole, {
+          userId,
+          roleId,
+          assignedById,
+        }),
+      );
+      await manager.save(UserRole, userRoles);
+      await this.writeAccessAudit(manager, {
+        employeeId,
+        userId,
+        changedById: assignedById,
+        entity: "EmployeeAccessRole",
+        action: "CREATE",
+        oldItems: [],
+        newItems: await this.getRoleSummaries(manager, uniqueRoleIds),
+        addedItems: await this.getRoleSummaries(manager, uniqueRoleIds),
+        removedItems: [],
+      });
+    }
+
+    if (uniqueGroupIds.length > 0) {
+      await manager
+        .createQueryBuilder()
+        .relation(User, "groups")
+        .of(userId)
+        .add(uniqueGroupIds);
+      await this.writeAccessAudit(manager, {
+        employeeId,
+        userId,
+        changedById: assignedById,
+        entity: "EmployeeAccessGroup",
+        action: "CREATE",
+        oldItems: [],
+        newItems: await this.getGroupSummaries(manager, uniqueGroupIds),
+        addedItems: await this.getGroupSummaries(manager, uniqueGroupIds),
+        removedItems: [],
+      });
+    }
+  }
+
+  private async getRoleSummaries(
+    manager: EntityManager,
+    roleIds: number[],
+  ): Promise<Array<{ id: number; name: string; type: string }>> {
+    if (roleIds.length === 0) return [];
+
+    const roles = await manager
+      .createQueryBuilder(Role, "role")
+      .where("role.id IN (:...roleIds)", { roleIds })
+      .orderBy("role.name", "ASC")
+      .getMany();
+
+    return roles.map((role) => ({
+      id: role.id,
+      name: role.name,
+      type: role.type,
+    }));
+  }
+
+  private async getGroupSummaries(
+    manager: EntityManager,
+    groupIds: number[],
+  ): Promise<Array<{ id: number; name: string }>> {
+    if (groupIds.length === 0) return [];
+
+    const groups = await manager
+      .createQueryBuilder(Group, "appGroup")
+      .where("appGroup.id IN (:...groupIds)", { groupIds })
+      .orderBy("appGroup.name", "ASC")
+      .getMany();
+
+    return groups.map((group) => ({
+      id: group.id,
+      name: group.name,
+    }));
+  }
+
+  private async writeAccessAudit(
+    manager: EntityManager,
+    params: {
+      employeeId: string;
+      userId: number;
+      changedById: number | null;
+      entity: string;
+      action: "CREATE" | "UPDATE" | "DELETE" | "TERMINATE" | "ACTIVATE";
+      oldItems: unknown[];
+      newItems: unknown[];
+      addedItems: unknown[];
+      removedItems: unknown[];
+    },
+  ): Promise<void> {
+    if (params.addedItems.length === 0 && params.removedItems.length === 0) {
+      return;
+    }
+
+    await this.systemLogsService.createLog(
+      params.changedById,
+      "Users & Roles",
+      params.entity === "EmployeeAccessRole" ? "Employee Roles" : "Employee Groups",
+      this.formatAccessAuditAction(params.entity, params.addedItems, params.removedItems),
+      {
+        entity: params.entity,
+        entityId: params.userId,
+        oldData: {
+          employeeId: params.employeeId,
+          userId: params.userId,
+          items: params.oldItems,
+        },
+        newData: {
+          employeeId: params.employeeId,
+          userId: params.userId,
+          items: params.newItems,
+          added: params.addedItems,
+          removed: params.removedItems,
+        },
+        metadata: {
+          employeeId: params.employeeId,
+          action: params.action,
+        },
+      },
+    );
+  }
+
+  private formatAccessAuditAction(entity: string, addedItems: unknown[], removedItems: unknown[]): string {
+    const label = entity === "EmployeeAccessRole" ? "roles" : "groups";
+    const added = this.formatAccessAuditItems(addedItems);
+    const removed = this.formatAccessAuditItems(removedItems);
+    const parts = [];
+
+    if (added) parts.push(`added ${label}: ${added}`);
+    if (removed) parts.push(`removed ${label}: ${removed}`);
+
+    return `Updated employee access (${parts.join("; ")})`;
+  }
+
+  private formatAccessAuditItems(items: unknown[]): string {
+    return items
+      .map((item) => {
+        if (typeof item === "object" && item !== null && "name" in item) {
+          return String((item as { name?: unknown }).name ?? "");
+        }
+        return "";
+      })
+      .filter(Boolean)
+      .join(", ");
+  }
+
+  private async logAttendanceChange(
+    userId: number | undefined,
+    employeeId: string,
+    action: "CREATE" | "UPDATE" | "DELETE",
+    entityId: string | number,
+    oldData: Record<string, unknown> | null,
+    newData: Record<string, unknown> | null,
+  ): Promise<void> {
+    await this.systemLogsService.createLog(
+      userId ?? null,
+      "Employees",
+      "Attendance",
+      `${action} attendance record`,
+      {
+        entity: "AttendanceRecord",
+        entityId,
+        oldData,
+        newData,
+        metadata: { employeeId },
+      },
+    );
+  }
+
+  private async syncUserAccess(
+    employeeId: string,
+    userId: number,
+    roleIds: number[] | undefined,
+    groupIds: number[] | undefined,
+    assignedById: number | null,
+  ): Promise<void> {
+    const manager = this.employeeRepository.manager;
+    const uniqueRoleIds = roleIds === undefined ? undefined : this.normalizeIds(roleIds);
+    const uniqueGroupIds = groupIds === undefined ? undefined : this.normalizeIds(groupIds);
+
+    await this.assertAccessIdsExist(manager, uniqueRoleIds ?? [], uniqueGroupIds ?? []);
+
+    if (uniqueRoleIds !== undefined) {
+      const currentRoles = await manager.find(UserRole, {
+        where: { userId },
+        select: ["roleId"],
+      });
+      const currentRoleIds = currentRoles.map((role) => role.roleId);
+      const roleIdsToRemove = currentRoleIds.filter((id) => !uniqueRoleIds.includes(id));
+      const roleIdsToAdd = uniqueRoleIds.filter((id) => !currentRoleIds.includes(id));
+      const oldRoles = await this.getRoleSummaries(manager, currentRoleIds);
+
+      for (const roleId of roleIdsToRemove) {
+        await manager.delete(UserRole, { userId, roleId });
+      }
+
+      if (roleIdsToAdd.length > 0) {
+        await manager.save(
+          UserRole,
+          roleIdsToAdd.map((roleId) =>
+            manager.create(UserRole, {
+              userId,
+              roleId,
+              assignedById,
+            }),
+          ),
+        );
+      }
+
+      await this.writeAccessAudit(manager, {
+        employeeId,
+        userId,
+        changedById: assignedById,
+        entity: "EmployeeAccessRole",
+        action: "UPDATE",
+        oldItems: oldRoles,
+        newItems: await this.getRoleSummaries(manager, uniqueRoleIds),
+        addedItems: await this.getRoleSummaries(manager, roleIdsToAdd),
+        removedItems: await this.getRoleSummaries(manager, roleIdsToRemove),
+      });
+    }
+
+    if (uniqueGroupIds !== undefined) {
+      const currentGroups = await manager
+        .createQueryBuilder()
+        .select("ug.group_id", "groupId")
+        .from("user_groups", "ug")
+        .where("ug.user_id = :userId", { userId })
+        .getRawMany<{ groupId: number }>();
+      const currentGroupIds = currentGroups.map((group) => Number(group.groupId));
+      const groupIdsToRemove = currentGroupIds.filter((id) => !uniqueGroupIds.includes(id));
+      const groupIdsToAdd = uniqueGroupIds.filter((id) => !currentGroupIds.includes(id));
+      const oldGroups = await this.getGroupSummaries(manager, currentGroupIds);
+
+      if (groupIdsToAdd.length > 0 || groupIdsToRemove.length > 0) {
+        await manager
+          .createQueryBuilder()
+          .relation(User, "groups")
+          .of(userId)
+          .addAndRemove(groupIdsToAdd, groupIdsToRemove);
+      }
+
+      await this.writeAccessAudit(manager, {
+        employeeId,
+        userId,
+        changedById: assignedById,
+        entity: "EmployeeAccessGroup",
+        action: "UPDATE",
+        oldItems: oldGroups,
+        newItems: await this.getGroupSummaries(manager, uniqueGroupIds),
+        addedItems: await this.getGroupSummaries(manager, groupIdsToAdd),
+        removedItems: await this.getGroupSummaries(manager, groupIdsToRemove),
+      });
+    }
   }
 
   private async recordHistory(
@@ -148,16 +520,32 @@ export class EmployeesService {
     oldValue: any,
     newValue: any,
     changedBy?: number,
+    manager?: EntityManager,
   ) {
-    const history = this.historyRepository.create({
+    const repository = manager ? manager.getRepository(EmployeeChangeHistory) : this.historyRepository;
+    const history = repository.create({
       employeeId,
       action,
       fieldName,
       oldValue: oldValue ? String(oldValue) : null,
       newValue: newValue ? String(newValue) : null,
-      changedBy: changedBy || 1, // Fallback to 1 (admin) to satisfy DB constraint
+      changedBy: changedBy ?? null,
     });
-    await this.historyRepository.save(history);
+    await repository.save(history);
+  }
+
+  private async syncUserAccountFromEmployee(employee: Employee): Promise<void> {
+    if (!employee.userId) {
+      return;
+    }
+
+    await this.usersService.update(employee.userId, {
+      fullName: employee.fullName,
+      citizenId: employee.nationalId || "",
+      departmentId: employee.departmentId ?? undefined,
+      position: employee.positionId ? String(employee.positionId) : "",
+      isActive: this.isLoginActiveStatus(employee.status),
+    });
   }
 
   private async validateUniqueFields(dto: Partial<CreateEmployeeDto>, excludeEmployeeId?: string) {
@@ -192,22 +580,23 @@ export class EmployeesService {
 
   async update(id: string, updateEmployeeDto: UpdateEmployeeDto, changedByUserId?: number): Promise<Employee> {
     const employee = await this.findOne(id);
+    const { roleIds, groupIds, ...employeeUpdateDto } = updateEmployeeDto;
     
-    await this.validateUniqueFields(updateEmployeeDto, id);
+    await this.validateUniqueFields(employeeUpdateDto, id);
 
-    if (updateEmployeeDto.fullName && updateEmployeeDto.fullName !== employee.fullName) {
-      employee.nameNoAccent = updateEmployeeDto.fullName
+    if (employeeUpdateDto.fullName && employeeUpdateDto.fullName !== employee.fullName) {
+      employee.nameNoAccent = employeeUpdateDto.fullName
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .replace(/đ/g, "d")
         .replace(/Đ/g, "D");
     }
 
-    const fieldsToCheck = Object.keys(updateEmployeeDto);
-    this.logger.log(`Update payload: ${JSON.stringify(updateEmployeeDto)}`);
+    const fieldsToCheck = Object.keys(employeeUpdateDto);
+    this.logger.log(`Update payload: ${JSON.stringify(employeeUpdateDto)}`);
     for (const field of fieldsToCheck) {
        const oldValue = (employee as any)[field];
-       const newValue = (updateEmployeeDto as any)[field];
+       const newValue = (employeeUpdateDto as any)[field];
        
        if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
           this.logger.log(`Field changed: ${field}. Old: ${oldValue} New: ${newValue}`);
@@ -222,18 +611,14 @@ export class EmployeesService {
        }
     }
 
-    Object.assign(employee, updateEmployeeDto);
-    
-    // Sync User's isActive based on Employee status
-    if (updateEmployeeDto.status !== undefined && employee.userId) {
-      const isStatusActive = 
-        updateEmployeeDto.status === EmployeeStatus.ACTIVE || 
-        updateEmployeeDto.status === EmployeeStatus.PROBATION;
-      
-      await this.usersService.update(employee.userId, { isActive: isStatusActive });
+    Object.assign(employee, employeeUpdateDto);
+    const savedEmployee = await this.employeeRepository.save(employee);
+    await this.syncUserAccountFromEmployee(savedEmployee);
+    if (savedEmployee.userId && (roleIds !== undefined || groupIds !== undefined)) {
+      await this.syncUserAccess(savedEmployee.id, savedEmployee.userId, roleIds, groupIds, changedByUserId ?? null);
     }
 
-    return this.employeeRepository.save(employee);
+    return savedEmployee;
   }
 
   async getHistory(employeeId: string, page: number = 1, limit: number = 10) {
@@ -259,6 +644,9 @@ export class EmployeesService {
     employee.isDeleted = true;
     employee.deletedAt = new Date();
     await this.employeeRepository.save(employee);
+    if (employee.userId) {
+      await this.usersService.update(employee.userId, { isActive: false });
+    }
   }
 
   async resetPassword(id: string, adminId: number, newPassword: string): Promise<void> {
@@ -283,7 +671,17 @@ export class EmployeesService {
   async findByUserId(userId: number): Promise<Employee> {
     const employee = await this.employeeRepository.findOne({
       where: { userId, isDeleted: false },
-      relations: ['user', 'department', 'position', 'teamManager'],
+      relations: [
+        'user',
+        'user.userRoles',
+        'user.userRoles.role',
+        'user.groups',
+        'user.groups.groupRoles',
+        'user.groups.groupRoles.role',
+        'department',
+        'position',
+        'teamManager',
+      ],
     });
 
     if (!employee) {
@@ -383,15 +781,7 @@ export class EmployeesService {
       record.deletedAt = new Date();
       await this.attendanceRepository.save(record);
 
-      await this.auditLogRepository.save(this.auditLogRepository.create({
-        action: AuditAction.DELETE,
-        entity: 'AttendanceRecord',
-        entityId: record.id,
-        oldData,
-        newData: { isDeleted: true },
-        userId: userId || null,
-        employeeId: employeeId,
-      }));
+      await this.logAttendanceChange(userId, employeeId, "DELETE", record.id, oldData, { isDeleted: true });
 
       return { deleted: true };
     }
@@ -404,15 +794,14 @@ export class EmployeesService {
       await this.attendanceRepository.save(record);
 
       if (oldData.status !== record.status || oldData.reason !== record.reason) {
-        await this.auditLogRepository.save(this.auditLogRepository.create({
-          action: AuditAction.UPDATE,
-          entity: 'AttendanceRecord',
-          entityId: record.id,
+        await this.logAttendanceChange(
+          userId,
+          employeeId,
+          "UPDATE",
+          record.id,
           oldData,
-          newData: { status: record.status, reason: record.reason },
-          userId: userId || null,
-          employeeId: employeeId,
-        }));
+          { status: record.status, reason: record.reason },
+        );
       }
 
       return record;
@@ -429,15 +818,14 @@ export class EmployeesService {
       });
       const savedRecord = await this.attendanceRepository.save(newRecord);
 
-      await this.auditLogRepository.save(this.auditLogRepository.create({
-        action: AuditAction.CREATE,
-        entity: 'AttendanceRecord',
-        entityId: savedRecord.id,
-        oldData: null,
-        newData: { status: savedRecord.status, reason: savedRecord.reason },
-        userId: userId || null,
-        employeeId: employeeId,
-      }));
+      await this.logAttendanceChange(
+        userId,
+        employeeId,
+        "CREATE",
+        savedRecord.id,
+        null,
+        { status: savedRecord.status, reason: savedRecord.reason },
+      );
 
       return savedRecord;
     }

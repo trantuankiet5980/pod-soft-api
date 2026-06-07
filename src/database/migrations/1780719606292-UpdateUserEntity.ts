@@ -33,7 +33,8 @@ export class UpdateUserEntity1780719606292 implements MigrationInterface {
         await queryRunner.query(`DROP INDEX "public"."idx_rbac_audit_logs_entity"`);
         await queryRunner.query(`ALTER TABLE "employee_change_history" DROP COLUMN "reason"`);
         await queryRunner.query(`ALTER TABLE "employee_change_history" DROP COLUMN "action"`);
-        await queryRunner.query(`ALTER TABLE "employee_change_history" ADD "action" character varying(20) NOT NULL`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" ADD "action" character varying(20) NOT NULL DEFAULT 'UPDATE'`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" ALTER COLUMN "action" DROP DEFAULT`);
         await queryRunner.query(`ALTER TABLE "employee_change_history" ADD "reason" text`);
         await queryRunner.query(`ALTER TABLE "user_layout_configs" ALTER COLUMN "layout" SET DEFAULT '[]'::jsonb`);
         await queryRunner.query(`ALTER TABLE "employee_change_history" ALTER COLUMN "changed_by" DROP NOT NULL`);

@@ -2,6 +2,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { AuthService } from "./auth.service";
 import { UsersService } from "../users/users.service";
 import * as bcrypt from "bcrypt";
+import { DataSource } from "typeorm";
 
 jest.mock("bcrypt");
 
@@ -19,7 +20,7 @@ describe("AuthService", () => {
         AuthService,
         { provide: UsersService, useValue: mockUsersService },
         {
-          provide: "DataSource",
+          provide: DataSource,
           useValue: {
             getRepository: jest.fn().mockReturnValue({
               findOne: jest.fn().mockResolvedValue(null),
@@ -41,6 +42,7 @@ describe("AuthService", () => {
       id: 1,
       username: "test",
       passwordHash: "hashed",
+      isSuperAdmin: true,
     };
     (mockUsersService.findByUsername as jest.Mock).mockResolvedValue(mockUser);
     (bcrypt.compare as jest.Mock).mockResolvedValue(true);
@@ -65,6 +67,7 @@ describe("AuthService", () => {
       id: 1,
       username: "test",
       passwordHash: "hashed",
+      isSuperAdmin: true,
     };
     (mockUsersService.findByUsername as jest.Mock).mockResolvedValue(mockUser);
     (bcrypt.compare as jest.Mock).mockResolvedValue(false);

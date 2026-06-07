@@ -123,17 +123,17 @@ export class UsersController {
   @Get(":id/activity-logs")
   @Roles('Admin', 'Manager')
   @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.AUDIT_REPORT)
-  @ApiOperation({ summary: "Get user activity logs" })
+  @ApiOperation({ summary: "Get user system logs" })
   @ApiResponse({ status: 200 })
-  async getActivityLogs(@Param("id", ParseIntPipe) id: number) {
-    return this.usersService.getActivityLogs(id);
+  async getUserSystemLogs(@Param("id", ParseIntPipe) id: number) {
+    return this.usersService.getUserSystemLogs(id);
   }
 
   @Get("me/nav-preferences")
   @AuthenticatedOnly()
   @ApiOperation({ summary: "Get current user navigation preferences" })
   @ApiResponse({ status: 200 })
-  async getNavPreference(@CurrentUser() user: RequestUser): Promise<{ manager: string[]; employee: string[]; subItems?: Record<string, string[]> }> {
+  async getNavPreference(@CurrentUser() user: RequestUser): Promise<{ manager: string[]; employee: string[]; global?: string[]; subItems?: Record<string, string[]> }> {
     return this.usersService.getNavPreference(user.id);
   }
 
@@ -144,7 +144,7 @@ export class UsersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async updateNavPreference(
     @CurrentUser() user: RequestUser,
-    @Body("navOrder") navOrder: { manager: string[]; employee: string[]; subItems?: Record<string, string[]> },
+    @Body("navOrder") navOrder: { manager: string[]; employee: string[]; global?: string[]; subItems?: Record<string, string[]> },
   ): Promise<void> {
     await this.usersService.updateNavPreference(user.id, navOrder);
   }

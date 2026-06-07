@@ -17,7 +17,7 @@ import { RbacModule } from "../entities/rbac-module.entity";
 import { RbacRolePermission } from "../entities/rbac-role-permission.entity";
 import { Group } from "../entities/group.entity";
 import { Role } from "../entities/role.entity";
-import { RbacAuditService } from "./rbac-audit.service";
+import { RbacChangeLogService } from "./rbac-change-log.service";
 import { SystemConfigService } from "./system-config.service";
 
 export interface RoleMatrixEntry {
@@ -61,7 +61,7 @@ export class RbacManagementService {
     @InjectRepository(NavItem)
     private readonly navItemRepository: Repository<NavItem>,
     private readonly systemConfigService: SystemConfigService,
-    private readonly rbacAuditService: RbacAuditService,
+    private readonly rbacChangeLogService: RbacChangeLogService,
   ) {}
 
   async getMetadata() {
@@ -208,7 +208,7 @@ export class RbacManagementService {
       await this.syncLegacyRolePermissions(roleId, normalized, manager);
     });
 
-    await this.rbacAuditService.write({
+    await this.rbacChangeLogService.write({
       userId: auditMeta.userId ?? null,
       action: "update_role_matrix",
       entityType: "role",
@@ -456,7 +456,7 @@ export class RbacManagementService {
       }
     }
 
-    await this.rbacAuditService.write({
+    await this.rbacChangeLogService.write({
       userId: auditMeta.userId ?? null,
       action: "import_modules",
       entityType: "rbac_modules",
@@ -494,7 +494,7 @@ export class RbacManagementService {
       "RBAC resolver mode; dynamic is the primary production mode",
     );
 
-    await this.rbacAuditService.write({
+    await this.rbacChangeLogService.write({
       userId: auditMeta.userId ?? null,
       action: "set_resolver_mode",
       entityType: "system_config",
@@ -509,8 +509,8 @@ export class RbacManagementService {
     return { mode };
   }
 
-  async getAuditLogs(limit?: number) {
-    return this.rbacAuditService.findLatest(limit);
+  async getChangeLogs(limit?: number) {
+    return this.rbacChangeLogService.findLatest(limit);
   }
 
   private async syncLegacyRolePermissions(

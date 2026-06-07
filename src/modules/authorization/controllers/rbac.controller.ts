@@ -126,11 +126,18 @@ export class RbacController {
     });
   }
 
+  @Get("change-logs")
+  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.AUDIT_REPORT)
+  @ApiOperation({ summary: "List RBAC change logs" })
+  getChangeLogs(@Query("limit") limit?: string) {
+    return this.rbacManagementService.getChangeLogs(limit ? Number(limit) : undefined);
+  }
+
   @Get("audit-logs")
   @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.AUDIT_REPORT)
-  @ApiOperation({ summary: "List RBAC audit logs" })
+  @ApiOperation({ summary: "List RBAC change logs (legacy alias)" })
   getAuditLogs(@Query("limit") limit?: string) {
-    return this.rbacManagementService.getAuditLogs(limit ? Number(limit) : undefined);
+    return this.rbacManagementService.getChangeLogs(limit ? Number(limit) : undefined);
   }
 
   private getClientIp(request: any): string | null {

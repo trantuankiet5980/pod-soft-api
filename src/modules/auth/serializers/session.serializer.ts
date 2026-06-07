@@ -20,6 +20,7 @@ export class SessionSerializer extends PassportSerializer {
       email: fullUser.email,
       fullName: fullUser.fullName,
       isSuperAdmin: fullUser.isSuperAdmin,
+      isActive: fullUser.isActive,
       avatarUrl: fullUser.avatarUrl,
       userRoles: fullUser.userRoles,
       groups: fullUser.groups,
