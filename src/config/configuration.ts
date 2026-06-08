@@ -46,4 +46,9 @@ export default () => ({
     clientSecret: process.env.MS_GRAPH_CLIENT_SECRET,
     teamId: process.env.MS_GRAPH_TEAM_ID,
   },
+  cloudinary: {
+    cloudName: process.env.Cloudinary_Name_1,
+    apiKey: process.env.Cloudinary_API_Key_1,
+    apiSecret: process.env.Cloudinary_API_Secret_1,
+  },
 });

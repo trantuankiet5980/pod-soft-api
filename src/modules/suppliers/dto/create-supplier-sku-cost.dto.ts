@@ -63,6 +63,11 @@ export class CreateSupplierSkuCostDto {
   @IsDateString()
   effectiveTo?: string;
 
+  @ApiPropertyOptional({ description: "Cloudinary image URL for this SKU" })
+  @IsOptional()
+  @IsString()
+  imageUrl?: string;
+
   @ApiPropertyOptional({ default: true })
   @IsOptional()
   @IsBoolean()

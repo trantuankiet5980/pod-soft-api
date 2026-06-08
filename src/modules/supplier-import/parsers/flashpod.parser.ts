@@ -4,6 +4,7 @@ import {
   SupplierParser,
   SupplierParserResult,
   cellText,
+  extractWorksheetImages,
   money,
 } from "./supplier-parser.interface";
 
@@ -44,6 +45,9 @@ export class FlashpodParser implements SupplierParser {
       });
     }
 
-    return { rows, errors };
+    // Extract embedded images from column F (column 6, 1-based)
+    const images = extractWorksheetImages(workbook, worksheet, 6);
+
+    return { rows, errors, images };
   }
 }
