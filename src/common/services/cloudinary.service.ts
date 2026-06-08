@@ -13,7 +13,7 @@ export class CloudinaryService {
   private configured = false;
 
   constructor(private readonly configService: ConfigService) {
-    const cloudName = this.configService.get<string>("cloudinary.cloudName");
+    const cloudName = this.configService.get<string>("cloudinary.name");
     const apiKey = this.configService.get<string>("cloudinary.apiKey");
     const apiSecret = this.configService.get<string>("cloudinary.apiSecret");
 
