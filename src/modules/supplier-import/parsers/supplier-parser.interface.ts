@@ -3,9 +3,16 @@ import { SupplierCostImportRow } from "../../suppliers/supplier-cost.service";
 
 export type { SupplierCostImportRow };
 
+export interface ImageExtract {
+  rowNumber: number;
+  buffer: Buffer;
+  extension: string;
+}
+
 export interface SupplierParserResult {
   rows: SupplierCostImportRow[];
   errors: string[];
+  images?: ImageExtract[];
 }
 
 export interface SupplierParser {
@@ -108,4 +115,47 @@ export function getByHeader(
     if (colNumber) return row.getCell(colNumber).value;
   }
   return null;
+}
+
+/**
+ * Extract embedded images from a worksheet, filtering by the expected column.
+ * @param workbook  The ExcelJS workbook (needed for media buffers)
+ * @param worksheet The worksheet containing the images
+ * @param imageCol  The 1-based column number where images are expected (e.g., 6 for column F)
+ */
+export function extractWorksheetImages(
+  workbook: ExcelJS.Workbook,
+  worksheet: ExcelJS.Worksheet,
+  imageCol: number,
+): ImageExtract[] {
+  const results: ImageExtract[] = [];
+
+  try {
+    const images = worksheet.getImages();
+    const media = (workbook.model as unknown as Record<string, unknown>).media as
+      | Array<{ buffer: ArrayBuffer; extension?: string }>
+      | undefined;
+    if (!images?.length || !media) return results;
+
+    for (const img of images) {
+      const tl = img.range.tl;
+      // tl.col is 0-based, imageCol is 1-based
+      const col = Math.floor(typeof tl.col === "number" ? tl.col : 0) + 1;
+      if (col !== imageCol) continue;
+
+      const rowNumber = Math.floor(typeof tl.row === "number" ? tl.row : 0) + 1;
+      const mediaItem = media[Number(img.imageId)];
+      if (!mediaItem?.buffer) continue;
+
+      results.push({
+        rowNumber,
+        buffer: Buffer.from(mediaItem.buffer),
+        extension: mediaItem.extension || "png",
+      });
+    }
+  } catch {
+    // getImages() may fail on some Excel files; silently return empty
+  }
+
+  return results;
 }

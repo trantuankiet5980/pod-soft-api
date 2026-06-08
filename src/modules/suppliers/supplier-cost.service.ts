@@ -30,6 +30,7 @@ type SupplierCostNormalizableDto = Omit<
   effectiveFrom?: string | Date | null;
   effectiveTo?: string | null;
   rawSource?: Record<string, unknown>;
+  imageUrl?: string | null;
 };
 
 type NormalizedSupplierCost = SupplierCostNormalizableDto & {
@@ -116,7 +117,7 @@ export class SupplierCostService {
     const entity = await this.findOneOrFail(id);
     const previousSourceKey = entity.sourceKey;
     const previousSku = entity.supplierSku;
-    const normalized = this.normalizeDto({ ...entity, ...dto });
+    const normalized = this.normalizeDto({ ...entity, ...dto } as SupplierCostNormalizableDto);
     const existing = await this.supplierCostRepository.findOne({
       where: { versionKey: normalized.versionKey },
     });
@@ -231,6 +232,7 @@ export class SupplierCostService {
           ...normalized,
           active: true,
           rawSource: row.rawSource,
+          imageUrl: row.imageUrl ?? null,
         }),
       );
       await this.supplierCostRepository.upsert(entities as never, [

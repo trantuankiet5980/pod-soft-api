@@ -4,6 +4,7 @@ import {
   SupplierParser,
   SupplierParserResult,
   cellText,
+  extractWorksheetImages,
   money,
 } from "./supplier-parser.interface";
 
@@ -42,6 +43,10 @@ export class ZootpopParser implements SupplierParser {
 
     if (rows.length === 0)
       errors.push("No Zootpop rows parsed; check workbook structure");
-    return { rows, errors };
+
+    // Extract embedded images from column B (column 2, 1-based)
+    const images = extractWorksheetImages(workbook, worksheet, 2);
+
+    return { rows, errors, images };
   }
 }

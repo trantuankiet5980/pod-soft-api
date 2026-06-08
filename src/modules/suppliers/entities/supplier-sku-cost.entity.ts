@@ -85,6 +85,9 @@ export class SupplierSkuCost {
   @Column({ name: "raw_source", type: "jsonb", nullable: true })
   rawSource: Record<string, unknown>;
 
+  @Column({ name: "image_url", type: "varchar", length: 500, nullable: true })
+  imageUrl: string | null;
+
   @Column({ name: "is_deleted", default: false })
   isDeleted: boolean;
 

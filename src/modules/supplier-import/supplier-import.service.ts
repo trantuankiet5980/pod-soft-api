@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import * as ExcelJS from "exceljs";
 import * as JSZip from "jszip";
@@ -6,6 +6,7 @@ import "multer";
 import { Repository } from "typeorm";
 import { PaginationDto } from "../../common/dto/pagination.dto";
 import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
+import { CloudinaryService } from "../../common/services/cloudinary.service";
 import { ImportHistory } from "../import-history/entities/import-history.entity";
 import { SupplierCostService } from "../suppliers/supplier-cost.service";
 import { DreamshipParser } from "./parsers/dreamship.parser";
@@ -22,12 +23,14 @@ export type SupplierImportMode = "merge" | "replace";
 
 @Injectable()
 export class SupplierImportService {
+  private readonly logger = new Logger(SupplierImportService.name);
   private readonly parsers: Map<string, SupplierParser>;
 
   constructor(
     @InjectRepository(ImportHistory)
     private readonly importHistoryRepository: Repository<ImportHistory>,
     private readonly supplierCostService: SupplierCostService,
+    private readonly cloudinaryService: CloudinaryService,
   ) {
     const parserList: SupplierParser[] = [
       new DreamshipParser(),
@@ -72,6 +75,15 @@ export class SupplierImportService {
       if (result.rows.length === 0) {
         throw new BadRequestException(
           result.errors[0] ?? "No importable supplier rows found",
+        );
+      }
+
+      // Upload images to Cloudinary if parser extracted any
+      if (result.images?.length) {
+        await this.uploadAndMapImages(
+          result.rows,
+          result.images,
+          supplierCode,
         );
       }
 
@@ -167,5 +179,44 @@ export class SupplierImportService {
       limit,
       totalPages: Math.ceil(total / limit),
     };
+  }
+
+  private async uploadAndMapImages(
+    rows: import("../suppliers/supplier-cost.service").SupplierCostImportRow[],
+    images: import("./parsers/supplier-parser.interface").ImageExtract[],
+    supplierCode: string,
+  ): Promise<void> {
+    // Build items for batch upload
+    const uploadItems = images.map((img, idx) => ({
+      buffer: img.buffer,
+      publicId: `${supplierCode}_row${img.rowNumber}_${idx}`,
+    }));
+
+    const urls = await this.cloudinaryService.uploadMany(uploadItems, {
+      folder: "CostCenter",
+    });
+
+    // Build rowNumber -> imageUrl map
+    const imageUrlByRow = new Map<number, string>();
+    for (let i = 0; i < images.length; i++) {
+      if (urls[i]) {
+        imageUrlByRow.set(images[i].rowNumber, urls[i]!);
+      }
+    }
+
+    if (imageUrlByRow.size === 0) return;
+
+    this.logger.log(
+      `Uploaded ${imageUrlByRow.size}/${images.length} images to Cloudinary for ${supplierCode}`,
+    );
+
+    // Assign imageUrl to matching rows
+    for (const row of rows) {
+      const rowNumber = (row.rawSource as Record<string, unknown>)
+        ?.rowNumber as number | undefined;
+      if (rowNumber && imageUrlByRow.has(rowNumber)) {
+        row.imageUrl = imageUrlByRow.get(rowNumber);
+      }
+    }
   }
 }

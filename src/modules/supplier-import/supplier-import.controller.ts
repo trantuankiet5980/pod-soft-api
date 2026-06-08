@@ -40,12 +40,12 @@ const ALLOWED_MIMETYPES = [
 @Controller("supplier-imports")
 @Roles('Admin', 'Manager')
 export class SupplierImportController {
-  constructor(private readonly supplierImportService: SupplierImportService) {}
+  constructor(private readonly supplierImportService: SupplierImportService) { }
 
   @Post(":supplierCode/upload")
   @RequireAdminPermission(AdminModule.PNL_MANAGEMENT, SystemAction.CREATE)
   @UseInterceptors(FileInterceptor("file", {
-    limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB max
+    limits: { fileSize: 500 * 1024 * 1024 }, // 500 MB max
     fileFilter: (_req, file, cb) => {
       if (!ALLOWED_MIMETYPES.includes(file.mimetype)) {
         return cb(new BadRequestException("Only .xlsx, .xls, and .csv files are allowed"), false);

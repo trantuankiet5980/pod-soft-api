@@ -50,5 +50,5 @@ export default () => ({
     clientId: process.env.MS_GRAPH_CLIENT_ID,
     clientSecret: process.env.MS_GRAPH_CLIENT_SECRET,
     teamId: process.env.MS_GRAPH_TEAM_ID,
-  },
+  }
 });
