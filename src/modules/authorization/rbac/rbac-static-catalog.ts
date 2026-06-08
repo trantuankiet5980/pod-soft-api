@@ -43,6 +43,7 @@ export const RBAC_ACTION_CATALOG: ReadonlyArray<RbacActionCatalogItem> = [
   { key: "export", label: "Xuất dữ liệu", bitValue: 16, type: "CUSTOM" },
   { key: "approve", label: "Duyệt", bitValue: 32, type: "CUSTOM" },
   { key: "publish", label: "Xuất bản", bitValue: 64, type: "CUSTOM" },
+  { key: "import", label: "Import data", bitValue: 128, type: "CUSTOM" },
 ] as const;
 
 export const RBAC_FEATURE_CATALOG: ReadonlyArray<RbacFeatureCatalogItem> = [

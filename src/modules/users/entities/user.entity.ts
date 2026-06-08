@@ -39,6 +39,9 @@ export class User {
   @Column({ name: "full_name", length: 100, nullable: true })
   fullName: string;
 
+  @Column({ name: "is_active", default: true })
+  isActive: boolean;
+
   @Column({ name: "is_deleted", default: false })
   isDeleted: boolean;
 

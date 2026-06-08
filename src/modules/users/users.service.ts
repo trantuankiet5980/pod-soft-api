@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
@@ -14,6 +15,7 @@ import { STAFF_ROLE_ID } from "../../common/constants/roles.constant";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
 import { PaginationDto } from "../../common/dto/pagination.dto";
+import { ChangePasswordDto } from "./dto/change-password.dto";
 import * as bcrypt from "bcrypt";
 
 @Injectable()
@@ -110,6 +112,7 @@ export class UsersService {
         "email",
         "avatarUrl",
         "isSuperAdmin",
+        "isActive",
       ],
     });
   }
@@ -131,6 +134,23 @@ export class UsersService {
     user.isDeleted = true;
     user.deletedAt = new Date();
     await this.userRepository.save(user);
+  }
+
+  async changePassword(userId: number, dto: ChangePasswordDto): Promise<void> {
+    const user = await this.userRepository.findOne({
+      where: { id: userId, isDeleted: false },
+      select: ["id", "passwordHash", "username"],
+    });
+    if (!user) throw new NotFoundException("User not found");
+
+    const isMatch = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+    if (!isMatch) {
+      throw new BadRequestException("Incorrect current password");
+    }
+
+    const newHash = await bcrypt.hash(dto.newPassword, 12);
+    await this.userRepository.update(userId, { passwordHash: newHash });
+    await this.createActivityLog(userId, `Changed password`);
   }
 
   async getActivityLogs(id: number) {

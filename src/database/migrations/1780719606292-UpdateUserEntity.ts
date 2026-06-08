@@ -1,0 +1,126 @@
+import { MigrationInterface, QueryRunner } from "typeorm";
+
+export class UpdateUserEntity1780719606292 implements MigrationInterface {
+    name = 'UpdateUserEntity1780719606292'
+
+    public async up(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`ALTER TABLE "positions" DROP CONSTRAINT "FK_positions_department_id"`);
+        await queryRunner.query(`ALTER TABLE "employees" DROP CONSTRAINT "FK_employees_team_manager_id"`);
+        await queryRunner.query(`ALTER TABLE "employees" DROP CONSTRAINT "FK_employees_position_id"`);
+        await queryRunner.query(`ALTER TABLE "employees" DROP CONSTRAINT "FK_employees_department_id"`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" DROP CONSTRAINT "FK_f1916f2fe679d2d749053d82d6e"`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" DROP CONSTRAINT "FK_2dc585e5a9122ee6dde5945ca64"`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_actions" DROP CONSTRAINT "FK_rbac_feature_actions_action"`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_actions" DROP CONSTRAINT "FK_rbac_feature_actions_feature"`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_aliases" DROP CONSTRAINT "FK_rbac_feature_aliases_created_by"`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_aliases" DROP CONSTRAINT "FK_rbac_feature_aliases_feature"`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_aliases" DROP CONSTRAINT "FK_rbac_feature_aliases_module"`);
+        await queryRunner.query(`ALTER TABLE "rbac_features" DROP CONSTRAINT "FK_rbac_features_module"`);
+        await queryRunner.query(`ALTER TABLE "rbac_role_permissions" DROP CONSTRAINT "FK_rbac_role_permissions_feature"`);
+        await queryRunner.query(`ALTER TABLE "rbac_role_permissions" DROP CONSTRAINT "FK_rbac_role_permissions_module"`);
+        await queryRunner.query(`ALTER TABLE "rbac_role_permissions" DROP CONSTRAINT "FK_rbac_role_permissions_role"`);
+        await queryRunner.query(`ALTER TABLE "rbac_audit_logs" DROP CONSTRAINT "FK_rbac_audit_logs_user"`);
+        await queryRunner.query(`DROP INDEX "public"."idx_system_configs_key"`);
+        await queryRunner.query(`DROP INDEX "public"."idx_rbac_actions_key"`);
+        await queryRunner.query(`DROP INDEX "public"."idx_rbac_actions_bit_value"`);
+        await queryRunner.query(`DROP INDEX "public"."idx_rbac_feature_actions_feature_action"`);
+        await queryRunner.query(`DROP INDEX "public"."idx_rbac_modules_site_key"`);
+        await queryRunner.query(`DROP INDEX "public"."idx_rbac_feature_aliases_module_alias"`);
+        await queryRunner.query(`DROP INDEX "public"."idx_rbac_features_module_key"`);
+        await queryRunner.query(`DROP INDEX "public"."idx_rbac_role_permissions_role_feature"`);
+        await queryRunner.query(`DROP INDEX "public"."idx_rbac_resolver_mismatches_created_at"`);
+        await queryRunner.query(`DROP INDEX "public"."idx_rbac_audit_logs_created_at"`);
+        await queryRunner.query(`DROP INDEX "public"."idx_rbac_audit_logs_entity"`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" DROP COLUMN "reason"`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" DROP COLUMN "action"`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" ADD "action" character varying(20) NOT NULL`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" ADD "reason" text`);
+        await queryRunner.query(`ALTER TABLE "user_layout_configs" ALTER COLUMN "layout" SET DEFAULT '[]'::jsonb`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" ALTER COLUMN "changed_by" DROP NOT NULL`);
+        await queryRunner.query(`ALTER TABLE "system_configs" ADD CONSTRAINT "UQ_5aff9a6d272a5cedf54d7aaf617" UNIQUE ("key")`);
+        await queryRunner.query(`ALTER TABLE "rbac_actions" ADD CONSTRAINT "UQ_62ab574ecc65f0aa61cc854087d" UNIQUE ("key")`);
+        await queryRunner.query(`ALTER TABLE "rbac_actions" ADD CONSTRAINT "UQ_47049b9f027ba864ff822a15d3a" UNIQUE ("bit_value")`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_actions" ADD CONSTRAINT "UQ_35b5c635ee0eacb92d8e5bf3cf9" UNIQUE ("feature_id", "action_id")`);
+        await queryRunner.query(`ALTER TABLE "rbac_modules" ADD CONSTRAINT "UQ_51c64e5dd4e45cdc24e2b500cb3" UNIQUE ("site", "key")`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_aliases" ADD CONSTRAINT "UQ_444365a49eae505729934c14df4" UNIQUE ("module_id", "alias_key")`);
+        await queryRunner.query(`ALTER TABLE "rbac_features" ADD CONSTRAINT "UQ_48dbb74c3e09f07db14fa55b36e" UNIQUE ("module_id", "key")`);
+        await queryRunner.query(`ALTER TABLE "rbac_role_permissions" ADD CONSTRAINT "UQ_e087eb9cca4b0c79b750f3a99b3" UNIQUE ("role_id", "module_id", "feature_id")`);
+        await queryRunner.query(`ALTER TABLE "positions" ADD CONSTRAINT "FK_e413c6578fcdae9a8fd673c5bc7" FOREIGN KEY ("department_id") REFERENCES "departments"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "employees" ADD CONSTRAINT "FK_678a3540f843823784b0fe4a4f2" FOREIGN KEY ("department_id") REFERENCES "departments"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "employees" ADD CONSTRAINT "FK_8b14204e8af5e371e36b8c11e1b" FOREIGN KEY ("position_id") REFERENCES "positions"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "employees" ADD CONSTRAINT "FK_3398c5c9491abde9a106043ac4c" FOREIGN KEY ("team_manager_id") REFERENCES "employees"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" ADD CONSTRAINT "FK_2dc585e5a9122ee6dde5945ca64" FOREIGN KEY ("employee_id") REFERENCES "employees"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_actions" ADD CONSTRAINT "FK_31e6f6f48175e867744607c7b65" FOREIGN KEY ("feature_id") REFERENCES "rbac_features"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_actions" ADD CONSTRAINT "FK_574f509f0e403dd704b69df4ab7" FOREIGN KEY ("action_id") REFERENCES "rbac_actions"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_aliases" ADD CONSTRAINT "FK_4f8356674315bf202e6d6d81322" FOREIGN KEY ("module_id") REFERENCES "rbac_modules"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_aliases" ADD CONSTRAINT "FK_256ff20fd62317eaf42658b51d9" FOREIGN KEY ("feature_id") REFERENCES "rbac_features"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_aliases" ADD CONSTRAINT "FK_8eb28989e72f42a1090ffb88a03" FOREIGN KEY ("created_by_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_features" ADD CONSTRAINT "FK_70de53c316a6683f9f4b070ce50" FOREIGN KEY ("module_id") REFERENCES "rbac_modules"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_role_permissions" ADD CONSTRAINT "FK_6eb94e2e9d283993bc7c2f01603" FOREIGN KEY ("role_id") REFERENCES "roles"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_role_permissions" ADD CONSTRAINT "FK_ade07dd5c33471b43ce176a79b5" FOREIGN KEY ("module_id") REFERENCES "rbac_modules"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_role_permissions" ADD CONSTRAINT "FK_bcfc08b920895b7db8c0de3e380" FOREIGN KEY ("feature_id") REFERENCES "rbac_features"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_audit_logs" ADD CONSTRAINT "FK_b6a5e15ed4e1730d2e19d683bb2" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" ADD CONSTRAINT "FK_f1916f2fe679d2d749053d82d6e" FOREIGN KEY ("changed_by") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+    }
+
+    public async down(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`ALTER TABLE "employee_change_history" DROP CONSTRAINT "FK_f1916f2fe679d2d749053d82d6e"`);
+        await queryRunner.query(`ALTER TABLE "rbac_audit_logs" DROP CONSTRAINT "FK_b6a5e15ed4e1730d2e19d683bb2"`);
+        await queryRunner.query(`ALTER TABLE "rbac_role_permissions" DROP CONSTRAINT "FK_bcfc08b920895b7db8c0de3e380"`);
+        await queryRunner.query(`ALTER TABLE "rbac_role_permissions" DROP CONSTRAINT "FK_ade07dd5c33471b43ce176a79b5"`);
+        await queryRunner.query(`ALTER TABLE "rbac_role_permissions" DROP CONSTRAINT "FK_6eb94e2e9d283993bc7c2f01603"`);
+        await queryRunner.query(`ALTER TABLE "rbac_features" DROP CONSTRAINT "FK_70de53c316a6683f9f4b070ce50"`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_aliases" DROP CONSTRAINT "FK_8eb28989e72f42a1090ffb88a03"`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_aliases" DROP CONSTRAINT "FK_256ff20fd62317eaf42658b51d9"`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_aliases" DROP CONSTRAINT "FK_4f8356674315bf202e6d6d81322"`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_actions" DROP CONSTRAINT "FK_574f509f0e403dd704b69df4ab7"`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_actions" DROP CONSTRAINT "FK_31e6f6f48175e867744607c7b65"`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" DROP CONSTRAINT "FK_2dc585e5a9122ee6dde5945ca64"`);
+        await queryRunner.query(`ALTER TABLE "employees" DROP CONSTRAINT "FK_3398c5c9491abde9a106043ac4c"`);
+        await queryRunner.query(`ALTER TABLE "employees" DROP CONSTRAINT "FK_8b14204e8af5e371e36b8c11e1b"`);
+        await queryRunner.query(`ALTER TABLE "employees" DROP CONSTRAINT "FK_678a3540f843823784b0fe4a4f2"`);
+        await queryRunner.query(`ALTER TABLE "positions" DROP CONSTRAINT "FK_e413c6578fcdae9a8fd673c5bc7"`);
+        await queryRunner.query(`ALTER TABLE "rbac_role_permissions" DROP CONSTRAINT "UQ_e087eb9cca4b0c79b750f3a99b3"`);
+        await queryRunner.query(`ALTER TABLE "rbac_features" DROP CONSTRAINT "UQ_48dbb74c3e09f07db14fa55b36e"`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_aliases" DROP CONSTRAINT "UQ_444365a49eae505729934c14df4"`);
+        await queryRunner.query(`ALTER TABLE "rbac_modules" DROP CONSTRAINT "UQ_51c64e5dd4e45cdc24e2b500cb3"`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_actions" DROP CONSTRAINT "UQ_35b5c635ee0eacb92d8e5bf3cf9"`);
+        await queryRunner.query(`ALTER TABLE "rbac_actions" DROP CONSTRAINT "UQ_47049b9f027ba864ff822a15d3a"`);
+        await queryRunner.query(`ALTER TABLE "rbac_actions" DROP CONSTRAINT "UQ_62ab574ecc65f0aa61cc854087d"`);
+        await queryRunner.query(`ALTER TABLE "system_configs" DROP CONSTRAINT "UQ_5aff9a6d272a5cedf54d7aaf617"`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" ALTER COLUMN "changed_by" SET NOT NULL`);
+        await queryRunner.query(`ALTER TABLE "user_layout_configs" ALTER COLUMN "layout" SET DEFAULT '[]'`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" DROP COLUMN "reason"`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" DROP COLUMN "action"`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" ADD "action" character varying(20) NOT NULL DEFAULT 'UPDATE'`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" ADD "reason" text`);
+        await queryRunner.query(`CREATE INDEX "idx_rbac_audit_logs_entity" ON "rbac_audit_logs" ("entity_type", "entity_id") `);
+        await queryRunner.query(`CREATE INDEX "idx_rbac_audit_logs_created_at" ON "rbac_audit_logs" ("created_at") `);
+        await queryRunner.query(`CREATE INDEX "idx_rbac_resolver_mismatches_created_at" ON "rbac_resolver_mismatches" ("created_at") `);
+        await queryRunner.query(`CREATE UNIQUE INDEX "idx_rbac_role_permissions_role_feature" ON "rbac_role_permissions" ("role_id", "module_id", "feature_id") `);
+        await queryRunner.query(`CREATE UNIQUE INDEX "idx_rbac_features_module_key" ON "rbac_features" ("module_id", "key") `);
+        await queryRunner.query(`CREATE UNIQUE INDEX "idx_rbac_feature_aliases_module_alias" ON "rbac_feature_aliases" ("module_id", "alias_key") `);
+        await queryRunner.query(`CREATE UNIQUE INDEX "idx_rbac_modules_site_key" ON "rbac_modules" ("site", "key") `);
+        await queryRunner.query(`CREATE UNIQUE INDEX "idx_rbac_feature_actions_feature_action" ON "rbac_feature_actions" ("feature_id", "action_id") `);
+        await queryRunner.query(`CREATE UNIQUE INDEX "idx_rbac_actions_bit_value" ON "rbac_actions" ("bit_value") `);
+        await queryRunner.query(`CREATE UNIQUE INDEX "idx_rbac_actions_key" ON "rbac_actions" ("key") `);
+        await queryRunner.query(`CREATE UNIQUE INDEX "idx_system_configs_key" ON "system_configs" ("key") `);
+        await queryRunner.query(`ALTER TABLE "rbac_audit_logs" ADD CONSTRAINT "FK_rbac_audit_logs_user" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_role_permissions" ADD CONSTRAINT "FK_rbac_role_permissions_role" FOREIGN KEY ("role_id") REFERENCES "roles"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_role_permissions" ADD CONSTRAINT "FK_rbac_role_permissions_module" FOREIGN KEY ("module_id") REFERENCES "rbac_modules"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_role_permissions" ADD CONSTRAINT "FK_rbac_role_permissions_feature" FOREIGN KEY ("feature_id") REFERENCES "rbac_features"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_features" ADD CONSTRAINT "FK_rbac_features_module" FOREIGN KEY ("module_id") REFERENCES "rbac_modules"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_aliases" ADD CONSTRAINT "FK_rbac_feature_aliases_module" FOREIGN KEY ("module_id") REFERENCES "rbac_modules"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_aliases" ADD CONSTRAINT "FK_rbac_feature_aliases_feature" FOREIGN KEY ("feature_id") REFERENCES "rbac_features"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_aliases" ADD CONSTRAINT "FK_rbac_feature_aliases_created_by" FOREIGN KEY ("created_by_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_actions" ADD CONSTRAINT "FK_rbac_feature_actions_feature" FOREIGN KEY ("feature_id") REFERENCES "rbac_features"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "rbac_feature_actions" ADD CONSTRAINT "FK_rbac_feature_actions_action" FOREIGN KEY ("action_id") REFERENCES "rbac_actions"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" ADD CONSTRAINT "FK_2dc585e5a9122ee6dde5945ca64" FOREIGN KEY ("employee_id") REFERENCES "employees"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "employee_change_history" ADD CONSTRAINT "FK_f1916f2fe679d2d749053d82d6e" FOREIGN KEY ("changed_by") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "employees" ADD CONSTRAINT "FK_employees_department_id" FOREIGN KEY ("department_id") REFERENCES "departments"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "employees" ADD CONSTRAINT "FK_employees_position_id" FOREIGN KEY ("position_id") REFERENCES "positions"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "employees" ADD CONSTRAINT "FK_employees_team_manager_id" FOREIGN KEY ("team_manager_id") REFERENCES "employees"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "positions" ADD CONSTRAINT "FK_positions_department_id" FOREIGN KEY ("department_id") REFERENCES "departments"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+    }
+
+}

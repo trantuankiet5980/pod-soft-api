@@ -28,7 +28,7 @@ export class ContractsService {
       const employee = await this.dataSource.getRepository(Employee).findOne({
         where: { userId: parseInt(identifier, 10) }
       });
-      if (!employee) return [[], 0]; // Return empty if no employee profile exists
+      if (!employee) throw new NotFoundException(`Employee #${identifier} not found`);
       employeeId = employee.id;
     }
 
@@ -56,16 +56,16 @@ export class ContractsService {
     let employeeId = createContractDto.employeeId || '';
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(employeeId);
 
+    let employee: Employee | null = null;
+
     if (!isUuid) {
-      let employee = await this.dataSource.getRepository(Employee).findOne({
+      employee = await this.dataSource.getRepository(Employee).findOne({
         where: { userId: parseInt(employeeId, 10) }
       });
       if (!employee) {
         // Auto-create Employee profile
         const user = await this.dataSource.getRepository(User).findOne({ where: { id: parseInt(employeeId, 10) } });
-        if (!user) {
-          throw new BadRequestException('User does not exist.');
-        }
+        if (!user) throw new NotFoundException(`User #${employeeId} not found`);
         employee = this.dataSource.getRepository(Employee).create({
           userId: user.id,
           employeeCode: `EMP-${user.id}-${Date.now().toString().slice(-4)}`,
@@ -75,12 +75,28 @@ export class ContractsService {
       }
       employeeId = employee.id;
       createContractDto.employeeId = employee.id;
+    } else {
+      employee = await this.dataSource.getRepository(Employee).findOneBy({ id: employeeId });
+      if (!employee) throw new NotFoundException(`Employee #${employeeId} not found`);
+    }
+
+    let contractNo = createContractDto.contractNo;
+    if (!contractNo || contractNo.trim() === '') {
+      const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      
+      let prefix = 'CON';
+      if (createContractDto.type) {
+        // e.g., DEFINITE_TERM -> DEF
+        prefix = createContractDto.type.substring(0, 3).toUpperCase();
+      }
+      const employeeCode = employee.employeeCode || 'UNKNOWN';
+      contractNo = `${prefix}-${dateStr}-${employeeCode}`;
     }
 
     const contract = this.contractRepository.create({
       ...createContractDto,
+      contractNo,
       status: ContractStatus.DRAFT,
-      // Auto-generate contractNo logic can be placed here if not provided
     });
 
     const saved = await this.contractRepository.save(contract);
