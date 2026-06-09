@@ -16,13 +16,34 @@ export class DepartmentsService {
     private readonly userRepository: Repository<User>,
   ) { }
 
-  async findAll(query: PaginationDto = {}): Promise<{ data: Department[]; total: number; page: number; limit: number; totalPages: number }> {
-    const { page = 1, limit = 1000, search } = query;
+  async findAll(options: PaginationDto = {}, user?: any): Promise<{ data: Department[]; total: number; page: number; limit: number; totalPages: number }> {
+    const { page = 1, limit = 1000, search } = options;
     const skip = (page - 1) * limit;
 
     const qb = this.departmentRepository.createQueryBuilder("department")
       .where("department.isDeleted = :isDeleted", { isDeleted: false })
       .orderBy("department.name", "ASC");
+
+    if (user && user.role === 'Employee') {
+      const employeeRow = await this.departmentRepository.manager
+        .createQueryBuilder()
+        .select('department_id', 'departmentId')
+        .from('employees', 'employees')
+        .where('user_id = :userId', { userId: user.id })
+        .andWhere('is_deleted = false')
+        .limit(1)
+        .getRawOne();
+      const dbUser = await this.userRepository.findOne({ where: { id: user.id } });
+      if (!dbUser) throw new NotFoundException(`User #${user.id} not found`);
+      const departmentId = employeeRow?.departmentId || dbUser?.departmentId;
+
+      if (departmentId) {
+        qb.andWhere("department.id = :departmentId", { departmentId });
+      } else {
+        // Employee with no department cannot see any department
+        qb.andWhere("1=0");
+      }
+    }
 
     if (search) {
       qb.andWhere("department.name ILIKE :search", { search: `%${search}%` });

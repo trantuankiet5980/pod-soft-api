@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { TaskStatus, TaskTag } from "../entities/task.entity";
+import { TaskTag } from "../entities/task.entity";
 
 export class TaskChecklistResponseDto {
   @ApiProperty()
@@ -25,8 +25,8 @@ export class TaskResponseDto {
   @ApiPropertyOptional()
   description: string;
 
-  @ApiProperty({ enum: TaskStatus })
-  status: TaskStatus;
+  @ApiProperty()
+  status: string;
 
   @ApiPropertyOptional({ enum: TaskTag })
   tag: TaskTag;

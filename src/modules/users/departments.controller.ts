@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, Query } from "@nestjs/common";
+import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, Query, Req } from "@nestjs/common";
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiCookieAuth } from "@nestjs/swagger";
 import { DepartmentsService } from "./departments.service";
 import { Roles } from "../../common/decorators/roles.decorator";
@@ -20,8 +20,8 @@ export class DepartmentsController {
   @Roles('Admin', 'Manager', 'Employee')
   @AuthenticatedOnly()
   @ApiOperation({ summary: "Get all departments" })
-  async findAll(@Query() query: PaginationDto) {
-    return this.departmentsService.findAll(query);
+  async findAll(@Query() query: PaginationDto, @Req() req: any) {
+    return this.departmentsService.findAll(query, req.user);
   }
 
   @Get(":id/employees")
