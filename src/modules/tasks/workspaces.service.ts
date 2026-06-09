@@ -77,7 +77,7 @@ export class WorkspacesService {
       throw new BadRequestException("Workspace cannot belong to both a department and a group");
     }
 
-    let basePrefix = createDto.prefix.toUpperCase();
+    const basePrefix = createDto.prefix.toUpperCase();
     let uniquePrefix = basePrefix;
     let counter = 1;
     while (true) {

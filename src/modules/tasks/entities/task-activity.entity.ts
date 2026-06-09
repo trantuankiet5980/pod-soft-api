@@ -27,6 +27,15 @@ export class TaskActivity {
   @JoinColumn({ name: "user_id" })
   user: User;
 
+  @Column({ name: "field_name", type: "varchar", length: 100, nullable: true })
+  fieldName: string | null;
+
+  @Column({ name: "old_value", type: "text", nullable: true })
+  oldValue: string | null;
+
+  @Column({ name: "new_value", type: "text", nullable: true })
+  newValue: string | null;
+
   @Column({ type: "jsonb", nullable: true })
   metadata: any;
 

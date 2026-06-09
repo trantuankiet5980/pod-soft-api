@@ -20,21 +20,14 @@ import { FileInterceptor } from "@nestjs/platform-express";
 import {
   ApiTags,
   ApiOperation,
-  ApiResponse,
   ApiBearerAuth,
   ApiConsumes,
   ApiBody,
 } from "@nestjs/swagger";
-import { plainToInstance } from "class-transformer";
 import { TasksService } from "./tasks.service";
 import { CreateTaskDto } from "./dto/create-task.dto";
 import { UpdateTaskDto } from "./dto/update-task.dto";
 import { TaskFilterDto } from "./dto/task-filter.dto";
-import {
-  TaskResponseDto,
-  TaskChecklistResponseDto,
-} from "./dto/task-response.dto"; // Assuming these will be updated too later or we don't strictly type return for now.
-import { PaginatedResponseDto } from "../../common/dto/paginated-response.dto";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { AuthenticatedOnly } from "../../common/decorators/authenticated-only.decorator";
 import { RequestUser } from "../../common/types/request-user.interface";
@@ -221,8 +214,9 @@ export class TasksController {
   async removeComment(
     @Param("id", ParseIntPipe) id: number,
     @Param("commentId", ParseIntPipe) commentId: number,
+    @CurrentUser() user: RequestUser,
   ): Promise<void> {
-    await this.tasksService.removeComment(id, commentId);
+    await this.tasksService.removeComment(id, commentId, user);
   }
 
   // --- Attachments ---
@@ -277,11 +271,12 @@ export class TasksController {
   async removeAttachment(
     @Param("id", ParseIntPipe) id: number,
     @Param("attachmentId", ParseIntPipe) attachmentId: number,
+    @CurrentUser() user: RequestUser,
     @Req() req: any,
   ): Promise<void> {
     const task = await this.tasksService.findOneOrFail(id);
     req['auditLogAction'] = `Deleted attachment from task ${task.title}`;
-    await this.tasksService.removeAttachment(id, attachmentId);
+    await this.tasksService.removeAttachment(id, attachmentId, user);
   }
 
   @Patch(":id/attachments/:attachmentId/cover")

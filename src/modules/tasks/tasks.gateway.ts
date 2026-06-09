@@ -21,7 +21,7 @@ export class TasksGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
 
   private readonly logger = new Logger(TasksGateway.name);
 
-  afterInit(server: Server) {
+  afterInit() {
     this.logger.log("Tasks WebSocket Gateway initialized");
   }
 

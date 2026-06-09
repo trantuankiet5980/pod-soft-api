@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException, BadRequestException, Inject, forwardRef } from "@nestjs/common";
+import { Injectable, Logger, NotFoundException, Inject, forwardRef } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, In, DataSource } from "typeorm";
 import { Task } from "./entities/task.entity";
@@ -160,41 +160,197 @@ export class TasksService {
     
     // Log individual changes
     if (rest.title !== undefined && rest.title !== task.title) {
-      await this.logActivity(id, user?.id || 4, "UPDATED", `Changed title to "${rest.title}"`);
+      await this.logActivity(
+        id, 
+        user?.id || 4, 
+        "UPDATED", 
+        `Changed title from "${task.title}" to "${rest.title}"`,
+        "title",
+        task.title,
+        rest.title
+      );
     }
     if (rest.description !== undefined && rest.description !== task.description) {
-      await this.logActivity(id, user?.id || 4, "UPDATED", `Updated description`);
+      const stripHtml = (html: string) => {
+        if (!html) return "";
+        return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+      };
+      const oldText = stripHtml(task.description || "");
+      const newText = stripHtml(rest.description || "");
+      
+      const oldVal = oldText.length > 60 ? oldText.substring(0, 60) + "..." : oldText || "Empty";
+      const newVal = newText.length > 60 ? newText.substring(0, 60) + "..." : newText || "Empty";
+
+      await this.logActivity(
+        id, 
+        user?.id || 4, 
+        "UPDATED", 
+        `Updated description`,
+        "description",
+        oldVal,
+        newVal
+      );
     }
     if (rest.priorityId !== undefined && rest.priorityId !== task.priorityId) {
-      await this.logActivity(id, user?.id || 4, "UPDATED", `Changed priority`);
+      const oldPriorityName = task.priority?.name || "Normal";
+      const newPriority = rest.priorityId 
+        ? await this.dataSource.getRepository(TaskPriority).findOneBy({ id: rest.priorityId }) 
+        : null;
+      const newPriorityName = newPriority ? newPriority.name : "Normal";
+
+      await this.logActivity(
+        id, 
+        user?.id || 4, 
+        "UPDATED", 
+        `Changed priority from "${oldPriorityName}" to "${newPriorityName}"`,
+        "priority",
+        oldPriorityName,
+        newPriorityName
+      );
     }
     
-    if (rest.deadline !== undefined) {
-      const oldDate = task.deadline ? new Date(task.deadline).toISOString() : null;
-      const newDate = rest.deadline ? new Date(rest.deadline).toISOString() : null;
+    const formatDate = (date: Date | string) => {
+      return new Date(date).toLocaleDateString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' });
+    };
+
+    if (rest.startDate !== undefined) {
+      const oldDate = task.startDate ? formatDate(task.startDate) : null;
+      const newDate = rest.startDate ? formatDate(rest.startDate) : null;
       if (oldDate !== newDate) {
         if (newDate) {
-          const formattedDate = new Date(rest.deadline).toLocaleString('vi-VN', { day: '2-digit', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-          await this.logActivity(id, user?.id || 4, "UPDATED", `Changed due date to ${formattedDate}`);
+          await this.logActivity(
+            id, 
+            user?.id || 4, 
+            "UPDATED", 
+            `Changed start date from "${oldDate || 'None'}" to "${newDate}"`,
+            "startDate",
+            oldDate,
+            newDate
+          );
         } else {
-          await this.logActivity(id, user?.id || 4, "UPDATED", `Removed due date`);
+          await this.logActivity(
+            id, 
+            user?.id || 4, 
+            "UPDATED", 
+            `Removed start date (old date was "${oldDate}")`,
+            "startDate",
+            oldDate,
+            null
+          );
         }
       }
     }
 
+    if (rest.deadline !== undefined) {
+      const oldDate = task.deadline ? formatDate(task.deadline) : null;
+      const newDate = rest.deadline ? formatDate(rest.deadline) : null;
+      if (oldDate !== newDate) {
+        if (newDate) {
+          await this.logActivity(
+            id, 
+            user?.id || 4, 
+            "UPDATED", 
+            `Changed due date from "${oldDate || 'None'}" to "${newDate}"`,
+            "dueDate",
+            oldDate,
+            newDate
+          );
+        } else {
+          await this.logActivity(
+            id, 
+            user?.id || 4, 
+            "UPDATED", 
+            `Removed due date (old date was "${oldDate}")`,
+            "dueDate",
+            oldDate,
+            null
+          );
+        }
+      }
+    }
+
+    if (rest.isCompleted !== undefined && rest.isCompleted !== task.isCompleted) {
+      const desc = rest.isCompleted 
+        ? "Completed task" 
+        : "Marked task as incomplete";
+      await this.logActivity(
+        id, 
+        user?.id || 4, 
+        "COMPLETED_TOGGLED", 
+        desc,
+        "isCompleted",
+        task.isCompleted ? "Completed" : "Incomplete",
+        rest.isCompleted ? "Completed" : "Incomplete"
+      );
+    }
+
     if (assigneeIds !== undefined) {
-      const oldIds = task.assignees?.map(a => a.id).sort().join(",") || "";
-      const newIds = assigneeIds.slice().sort().join(",");
-      if (oldIds !== newIds) {
-        await this.logActivity(id, user?.id || 4, "UPDATED", `Updated assignees`);
+      const oldAssignees = task.assignees || [];
+      const newAssignees = assigneeIds.length > 0 
+        ? await this.userRepository.findBy({ id: In(assigneeIds) }) 
+        : [];
+
+      const added = newAssignees.filter(n => !oldAssignees.some(o => o.id === n.id));
+      const removed = oldAssignees.filter(o => !newAssignees.some(n => n.id === o.id));
+
+      for (const u of added) {
+        const name = u.fullName || u.username;
+        await this.logActivity(
+          id, 
+          user?.id || 4, 
+          "UPDATED", 
+          `Added assignee: ${name}`, 
+          "assignee", 
+          null, 
+          name
+        );
+      }
+
+      for (const u of removed) {
+        const name = u.fullName || u.username;
+        await this.logActivity(
+          id, 
+          user?.id || 4, 
+          "UPDATED", 
+          `Removed assignee: ${name}`, 
+          "assignee", 
+          name, 
+          null
+        );
       }
     }
 
     if (labelIds !== undefined) {
-      const oldIds = task.labels?.map(l => l.id).sort().join(",") || "";
-      const newIds = labelIds.slice().sort().join(",");
-      if (oldIds !== newIds) {
-        await this.logActivity(id, user?.id || 4, "UPDATED", `Updated labels`);
+      const oldLabels = task.labels || [];
+      const newLabels = labelIds.length > 0 
+        ? await this.labelRepository.findBy({ id: In(labelIds) }) 
+        : [];
+
+      const added = newLabels.filter(n => !oldLabels.some(o => o.id === n.id));
+      const removed = oldLabels.filter(o => !newLabels.some(n => n.id === o.id));
+
+      for (const l of added) {
+        await this.logActivity(
+          id, 
+          user?.id || 4, 
+          "UPDATED", 
+          `Added label: "${l.name}"`, 
+          "label", 
+          null, 
+          l.name
+        );
+      }
+
+      for (const l of removed) {
+        await this.logActivity(
+          id, 
+          user?.id || 4, 
+          "UPDATED", 
+          `Removed label: "${l.name}"`, 
+          "label", 
+          l.name, 
+          null
+        );
       }
     }
     
@@ -220,7 +376,22 @@ export class TasksService {
     const savedTask = await this.taskRepository.save(task);
 
     if (rest.status && rest.status !== oldStatus) {
-      await this.logActivity(id, user?.id || 4, "STATUS_CHANGED", `Changed status from ${oldStatus} to ${rest.status}`);
+      const getStatusName = (statusId: string) => {
+        const col = task.workspace?.columns?.find((c: any) => c.id === statusId);
+        return col ? col.title : statusId;
+      };
+      const oldStatusName = getStatusName(oldStatus);
+      const newStatusName = getStatusName(rest.status);
+
+      await this.logActivity(
+        id, 
+        user?.id || 4, 
+        "STATUS_CHANGED", 
+        `Changed status from "${oldStatusName}" to "${newStatusName}"`,
+        "status",
+        oldStatusName,
+        newStatusName
+      );
     }
 
     if ((rest.status && rest.status !== oldStatus) || (rest.position !== undefined && rest.position !== oldPosition)) {
@@ -233,6 +404,14 @@ export class TasksService {
   }
 
   async moveTasksByStatus(workspaceId: number, oldStatus: string, newStatus: string, user?: RequestUser) {
+    const workspace = await this.workspaceRepository.findOneBy({ id: workspaceId });
+    const getStatusName = (statusId: string) => {
+      const col = workspace?.columns?.find((c: any) => c.id === statusId);
+      return col ? col.title : statusId;
+    };
+    const oldStatusName = getStatusName(oldStatus);
+    const newStatusName = getStatusName(newStatus);
+
     const tasks = await this.taskRepository.find({ where: { workspaceId, status: oldStatus, isDeleted: false } });
     if (tasks.length === 0) return { count: 0 };
 
@@ -241,7 +420,15 @@ export class TasksService {
       await this.taskRepository.save(task);
       this.tasksGateway.emitTaskMoved(workspaceId, task.id, { newStatus: task.status, newPosition: task.position });
       this.tasksGateway.emitTaskUpdated(workspaceId, task);
-      await this.logActivity(task.id, user?.id || 4, "STATUS_CHANGED", `Changed status from ${oldStatus} to ${newStatus} due to column deletion`);
+      await this.logActivity(
+        task.id, 
+        user?.id || 4, 
+        "STATUS_CHANGED", 
+        `Changed status from "${oldStatusName}" to "${newStatusName}" due to column deletion`,
+        "status",
+        oldStatusName,
+        newStatusName
+      );
     }
 
     return { count: tasks.length };
@@ -252,7 +439,15 @@ export class TasksService {
     task.isDeleted = true;
     task.deletedAt = new Date();
     await this.taskRepository.save(task);
-    await this.logActivity(id, user?.id || 4, "DELETED", `Deleted task`);
+    await this.logActivity(
+      id, 
+      user?.id || 4, 
+      "DELETED", 
+      `Deleted task "${task.taskCode}"`,
+      "task",
+      task.taskCode,
+      null
+    );
     this.tasksGateway.emitTaskDeleted(task.workspaceId, id);
   }
 
@@ -261,7 +456,15 @@ export class TasksService {
     const task = await this.findOneOrFail(taskId);
     const checklist = this.checklistRepository.create({ ...dto, taskId });
     const saved = await this.checklistRepository.save(checklist);
-    await this.logActivity(taskId, user?.id || 4, "CHECKLIST_ADDED", `Added checklist item: ${dto.content}`);
+    await this.logActivity(
+      taskId, 
+      user?.id || 4, 
+      "CHECKLIST_ADDED", 
+      `Added checklist item: "${dto.content}"`,
+      "checklist",
+      null,
+      dto.content
+    );
     this.tasksGateway.emitTaskUpdated(task.workspaceId, await this.findOneOrFail(taskId));
     return saved;
   }
@@ -270,9 +473,30 @@ export class TasksService {
     const task = await this.findOneOrFail(taskId);
     const checklist = await this.checklistRepository.findOne({ where: { id: checklistId, taskId, isDeleted: false } });
     if (!checklist) throw new NotFoundException("Checklist item not found");
+    
+    const oldContent = checklist.content;
+    const oldIsDone = checklist.isDone;
+    
     Object.assign(checklist, dto);
     const saved = await this.checklistRepository.save(checklist);
-    await this.logActivity(taskId, user?.id || 4, "CHECKLIST_UPDATED", `Updated checklist item: ${saved.content}`);
+    
+    let desc = `Updated checklist item: "${saved.content}"`;
+    let oldVal = oldContent;
+    let newVal = saved.content;
+
+    if (dto.isDone !== undefined && dto.isDone !== oldIsDone) {
+      if (saved.isDone) {
+        desc = `Completed checklist item: "${saved.content}"`;
+        oldVal = "Incomplete";
+        newVal = "Complete";
+      } else {
+        desc = `Uncompleted checklist item: "${saved.content}"`;
+        oldVal = "Complete";
+        newVal = "Incomplete";
+      }
+    }
+
+    await this.logActivity(taskId, user?.id || 4, "CHECKLIST_UPDATED", desc, "checklist", oldVal, newVal);
     this.tasksGateway.emitTaskUpdated(task.workspaceId, await this.findOneOrFail(taskId));
     return saved;
   }
@@ -284,7 +508,15 @@ export class TasksService {
     checklist.isDeleted = true;
     checklist.deletedAt = new Date();
     await this.checklistRepository.save(checklist);
-    await this.logActivity(taskId, user?.id || 4, "CHECKLIST_DELETED", `Deleted checklist item: ${checklist.content}`);
+    await this.logActivity(
+      taskId, 
+      user?.id || 4, 
+      "CHECKLIST_DELETED", 
+      `Deleted checklist item: "${checklist.content}"`,
+      "checklist",
+      checklist.content,
+      null
+    );
     this.tasksGateway.emitTaskUpdated(task.workspaceId, await this.findOneOrFail(taskId));
   }
 
@@ -300,7 +532,15 @@ export class TasksService {
       item.isDeleted = true;
       item.deletedAt = new Date();
       await this.checklistRepository.save(item);
-      await this.logActivity(taskId, user?.id || 4, "CHECKLIST_DELETED", `Deleted checklist item: ${item.content}`);
+      await this.logActivity(
+        taskId, 
+        user?.id || 4, 
+        "CHECKLIST_DELETED", 
+        `Deleted checklist item: "${item.content}"`,
+        "checklist",
+        item.content,
+        null
+      );
     }
 
     // Items to update and insert
@@ -309,10 +549,28 @@ export class TasksService {
         // Update
         const existing = currentChecklists.find(c => c.id === itemDto.id);
         if (existing && (existing.content !== itemDto.content || existing.isDone !== itemDto.isDone)) {
+          const oldContent = existing.content;
+          const oldIsDone = existing.isDone;
           existing.content = itemDto.content;
           existing.isDone = itemDto.isDone;
           await this.checklistRepository.save(existing);
-          await this.logActivity(taskId, user?.id || 4, "CHECKLIST_UPDATED", `Updated checklist item: ${existing.content}`);
+          
+          let desc = `Updated checklist item: "${existing.content}"`;
+          let oldVal = oldContent;
+          let newVal = existing.content;
+
+          if (itemDto.isDone !== undefined && itemDto.isDone !== oldIsDone) {
+            if (existing.isDone) {
+              desc = `Completed checklist item: "${existing.content}"`;
+              oldVal = "Incomplete";
+              newVal = "Complete";
+            } else {
+              desc = `Uncompleted checklist item: "${existing.content}"`;
+              oldVal = "Complete";
+              newVal = "Incomplete";
+            }
+          }
+          await this.logActivity(taskId, user?.id || 4, "CHECKLIST_UPDATED", desc, "checklist", oldVal, newVal);
         }
       } else {
         // Insert
@@ -322,7 +580,15 @@ export class TasksService {
           taskId
         });
         await this.checklistRepository.save(newItem);
-        await this.logActivity(taskId, user?.id || 4, "CHECKLIST_ADDED", `Added checklist item: ${newItem.content}`);
+        await this.logActivity(
+          taskId, 
+          user?.id || 4, 
+          "CHECKLIST_ADDED", 
+          `Added checklist item: "${newItem.content}"`,
+          "checklist",
+          null,
+          newItem.content
+        );
       }
     }
 
@@ -358,7 +624,16 @@ export class TasksService {
     });
     if (!commentWithAuthor) throw new NotFoundException("Failed to fetch saved comment");
     
-    await this.logActivity(taskId, user.id, "COMMENTED", `Added a comment: "${dto.content.substring(0, 30)}${dto.content.length > 30 ? '...' : ''}"`);
+    const snippet = dto.content.substring(0, 30) + (dto.content.length > 30 ? '...' : '');
+    await this.logActivity(
+      taskId, 
+      user.id, 
+      "COMMENTED", 
+      `Added comment: "${snippet}"`,
+      "comment",
+      null,
+      dto.content
+    );
     this.tasksGateway.emitCommentAdded(task.workspaceId, taskId, commentWithAuthor);
     return commentWithAuthor;
   }
@@ -370,12 +645,23 @@ export class TasksService {
     return this.commentRepository.save(comment);
   }
 
-  async removeComment(taskId: number, commentId: number): Promise<void> {
+  async removeComment(taskId: number, commentId: number, user?: RequestUser): Promise<void> {
     const comment = await this.commentRepository.findOne({ where: { id: commentId, taskId, isDeleted: false } });
     if (!comment) throw new NotFoundException("Comment not found");
     comment.isDeleted = true;
     comment.deletedAt = new Date();
     await this.commentRepository.save(comment);
+
+    const snippet = comment.content.substring(0, 30) + (comment.content.length > 30 ? '...' : '');
+    await this.logActivity(
+      taskId, 
+      user?.id || 4, 
+      "COMMENT_DELETED", 
+      `Deleted comment: "${snippet}"`,
+      "comment",
+      comment.content,
+      null
+    );
   }
 
   // --- Attachments ---
@@ -387,18 +673,37 @@ export class TasksService {
       uploadedById: user.id
     });
     const saved = await this.attachmentRepository.save(attachment);
-    await this.logActivity(taskId, user.id, "ATTACHMENT_ADDED", `Uploaded attachment: ${fileData.fileName}`);
+    await this.logActivity(
+      taskId, 
+      user.id, 
+      "ATTACHMENT_ADDED", 
+      `Uploaded attachment: "${fileData.fileName}"`,
+      "attachment",
+      null,
+      fileData.fileName
+    );
     this.tasksGateway.emitTaskUpdated(task.workspaceId, await this.findOneOrFail(taskId));
     return saved;
   }
 
-  async removeAttachment(taskId: number, attachmentId: number): Promise<void> {
+  async removeAttachment(taskId: number, attachmentId: number, user?: RequestUser): Promise<void> {
     const task = await this.findOneOrFail(taskId);
     const attachment = await this.attachmentRepository.findOne({ where: { id: attachmentId, taskId, isDeleted: false } });
     if (!attachment) throw new NotFoundException("Attachment not found");
     attachment.isDeleted = true;
     attachment.deletedAt = new Date();
     await this.attachmentRepository.save(attachment);
+
+    await this.logActivity(
+      taskId, 
+      user?.id || 4, 
+      "ATTACHMENT_DELETED", 
+      `Deleted attachment: "${attachment.fileName}"`,
+      "attachment",
+      attachment.fileName,
+      null
+    );
+
     this.tasksGateway.emitTaskUpdated(task.workspaceId, await this.findOneOrFail(taskId));
   }
 
@@ -428,12 +733,24 @@ export class TasksService {
     return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
   }
 
-  async logActivity(taskId: number, userId: number, action: string, description: string, metadata?: any) {
+  async logActivity(
+    taskId: number, 
+    userId: number, 
+    action: string, 
+    description: string, 
+    fieldName?: string | null, 
+    oldValue?: string | null, 
+    newValue?: string | null,
+    metadata?: any
+  ) {
     const activity = this.activityRepository.create({
       taskId,
       userId,
       action,
       description,
+      fieldName,
+      oldValue,
+      newValue,
       metadata
     });
     await this.activityRepository.save(activity);
