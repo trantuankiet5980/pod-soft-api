@@ -1,4 +1,9 @@
-import { PartialType } from "@nestjs/swagger";
+import { PartialType, ApiPropertyOptional } from "@nestjs/swagger";
+import { IsOptional } from "class-validator";
 import { CreateTaskLabelDto } from "./create-task-label.dto";
 
-export class UpdateTaskLabelDto extends PartialType(CreateTaskLabelDto) {}
+export class UpdateTaskLabelDto extends PartialType(CreateTaskLabelDto) {
+  @ApiPropertyOptional()
+  @IsOptional()
+  _dummyForMR?: string;
+}

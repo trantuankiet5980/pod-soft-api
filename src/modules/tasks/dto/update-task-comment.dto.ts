@@ -1,4 +1,9 @@
-import { PartialType } from "@nestjs/swagger";
+import { PartialType, ApiPropertyOptional } from "@nestjs/swagger";
+import { IsOptional } from "class-validator";
 import { CreateTaskCommentDto } from "./create-task-comment.dto";
 
-export class UpdateTaskCommentDto extends PartialType(CreateTaskCommentDto) {}
+export class UpdateTaskCommentDto extends PartialType(CreateTaskCommentDto) {
+  @ApiPropertyOptional()
+  @IsOptional()
+  _dummyForMR?: string;
+}

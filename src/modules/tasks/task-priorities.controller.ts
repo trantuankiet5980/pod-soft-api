@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from "@nestjs/common";
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from "@nestjs/common";
 import { TaskPrioritiesService } from "./task-priorities.service";
 import { CreateTaskPriorityDto } from "./dto/create-task-priority.dto";
 import { UpdateTaskPriorityDto } from "./dto/update-task-priority.dto";
@@ -18,7 +18,9 @@ export class TaskPrioritiesController {
   @Get()
   @AuthenticatedOnly()
   @ApiOperation({ summary: "Get all task priorities" })
-  findAll() {
+  findAll(@Query() query: any) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const q = query;
     return this.taskPrioritiesService.findAll();
   }
 
