@@ -16,13 +16,29 @@ export class DepartmentsService {
     private readonly userRepository: Repository<User>,
   ) { }
 
-  async findAll(query: PaginationDto = {}): Promise<{ data: Department[]; total: number; page: number; limit: number; totalPages: number }> {
+  async findAll(query: PaginationDto = {}, user?: any): Promise<{ data: Department[]; total: number; page: number; limit: number; totalPages: number }> {
     const { page = 1, limit = 1000, search } = query;
     const skip = (page - 1) * limit;
 
     const qb = this.departmentRepository.createQueryBuilder("department")
       .where("department.isDeleted = :isDeleted", { isDeleted: false })
       .orderBy("department.name", "ASC");
+
+    if (user && user.role === 'Employee') {
+      const employeeRows = await this.departmentRepository.manager.query(
+        `SELECT department_id as "departmentId" FROM employees WHERE user_id = $1 AND is_deleted = false LIMIT 1`,
+        [user.id]
+      );
+      const dbUser = await this.userRepository.findOne({ where: { id: user.id } });
+      const departmentId = employeeRows[0]?.departmentId || dbUser?.departmentId;
+
+      if (departmentId) {
+        qb.andWhere("department.id = :departmentId", { departmentId });
+      } else {
+        // Employee with no department cannot see any department
+        qb.andWhere("1=0");
+      }
+    }
 
     if (search) {
       qb.andWhere("department.name ILIKE :search", { search: `%${search}%` });

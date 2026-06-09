@@ -2,13 +2,12 @@ import { ApiPropertyOptional } from "@nestjs/swagger";
 import { IsOptional, IsEnum, IsInt } from "class-validator";
 import { Type } from "class-transformer";
 import { PaginationDto } from "../../../common/dto/pagination.dto";
-import { TaskStatus, TaskTag } from "../entities/task.entity";
+import { TaskTag } from "../entities/task.entity";
 
 export class TaskFilterDto extends PaginationDto {
-  @ApiPropertyOptional({ enum: TaskStatus })
+  @ApiPropertyOptional()
   @IsOptional()
-  @IsEnum(TaskStatus)
-  status?: TaskStatus;
+  status?: string;
 
   @ApiPropertyOptional({ enum: TaskTag })
   @IsOptional()
@@ -23,5 +22,19 @@ export class TaskFilterDto extends PaginationDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  priority?: string;
+  @Type(() => Number)
+  @IsInt()
+  workspaceId?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  priorityId?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  labelId?: number;
 }

@@ -24,7 +24,7 @@ export class GroupsService {
     private readonly groupRoleRepository: Repository<GroupRole>,
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
-  ) {}
+  ) { }
 
   async create(dto: CreateGroupDto): Promise<Group> {
     const existing = await this.groupRepository.findOne({ where: { name: dto.name } });
@@ -45,7 +45,7 @@ export class GroupsService {
     return this.groupRepository.save(group);
   }
 
-  async findAll(paginationDto: PaginationDto) {
+  async findAll(paginationDto: PaginationDto, user?: any) {
     const { page = 1, limit = 20, search } = paginationDto;
 
     const qb = this.groupRepository
@@ -56,8 +56,12 @@ export class GroupsService {
       .leftJoinAndSelect("users.supervisor", "user_supervisor")
       .orderBy("group.createdAt", "DESC");
 
+    if (user && user.role === 'Employee') {
+      qb.innerJoin("group.users", "filterUser", "filterUser.id = :userId", { userId: user.id });
+    }
+
     if (search) {
-      qb.where("group.name ILIKE :search OR group.description ILIKE :search", {
+      qb.andWhere("(group.name ILIKE :search OR group.description ILIKE :search)", {
         search: `%${search}%`,
       });
     }

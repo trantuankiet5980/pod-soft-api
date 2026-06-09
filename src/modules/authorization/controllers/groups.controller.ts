@@ -32,14 +32,14 @@ import { RequireAdminPermission } from "../../../common/decorators/permissions.d
 import { AdminModule, SystemAction, SystemFeature } from "../entities/permission.entity";
 import { AuditLog } from "../../../common/decorators/audit-log.decorator";
 import { AuditLogInterceptor } from "../../../common/interceptors/audit-log.interceptor";
+import { AuthenticatedOnly } from "../../../common/decorators/authenticated-only.decorator";
 
 
 @ApiTags("Groups")
 @ApiBearerAuth()
 @ApiCookieAuth()
-@Roles('Admin', 'Manager')
+@Roles('Admin', 'Manager', 'Employee')
 @Controller("groups")
-@Roles('Admin', 'Manager')
 @UseInterceptors(AuditLogInterceptor)
 export class GroupsController {
   constructor(private readonly groupsService: GroupsService) {}
@@ -55,11 +55,11 @@ export class GroupsController {
   }
 
   @Get()
-  @RequireAdminPermission(AdminModule.SETTING, SystemAction.VIEW, SystemFeature.GROUPS)
+  @AuthenticatedOnly()
   @ApiOperation({ summary: "List all groups with pagination and search" })
   @ApiResponse({ status: 200, type: PaginatedResponseDto<GroupResponseDto> })
-  async findAll(@Query() paginationDto: PaginationDto) {
-    const result = await this.groupsService.findAll(paginationDto);
+  async findAll(@Query() paginationDto: PaginationDto, @Req() req: any) {
+    const result = await this.groupsService.findAll(paginationDto, req.user);
     return {
       ...result,
       data: result.data.map((g) => plainToInstance(GroupResponseDto, g)),
