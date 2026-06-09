@@ -25,12 +25,16 @@ export class DepartmentsService {
       .orderBy("department.name", "ASC");
 
     if (user && user.role === 'Employee') {
-      const employeeRows = await this.departmentRepository.manager.query(
-        `SELECT department_id as "departmentId" FROM employees WHERE user_id = $1 AND is_deleted = false LIMIT 1`,
-        [user.id]
-      );
+      const employeeRow = await this.departmentRepository.manager
+        .createQueryBuilder()
+        .select('department_id', 'departmentId')
+        .from('employees', 'employees')
+        .where('user_id = :userId', { userId: user.id })
+        .andWhere('is_deleted = false')
+        .limit(1)
+        .getRawOne();
       const dbUser = await this.userRepository.findOne({ where: { id: user.id } });
-      const departmentId = employeeRows[0]?.departmentId || dbUser?.departmentId;
+      const departmentId = employeeRow?.departmentId || dbUser?.departmentId;
 
       if (departmentId) {
         qb.andWhere("department.id = :departmentId", { departmentId });
