@@ -6,6 +6,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from "@nestjs/swagger";
 import { AuthenticatedGuard } from "../auth/guards/authenticated.guard";
 import { RequireAdminPermission } from "../../common/decorators/permissions.decorator";
 import { AdminModule, SystemAction, SystemFeature } from "../authorization/entities/permission.entity";
+import { AuthenticatedOnly } from "../../common/decorators/authenticated-only.decorator";
 
 @ApiTags("Task Priorities")
 @ApiBearerAuth()
@@ -15,6 +16,7 @@ export class TaskPrioritiesController {
   constructor(private readonly taskPrioritiesService: TaskPrioritiesService) {}
 
   @Get()
+  @AuthenticatedOnly()
   @ApiOperation({ summary: "Get all task priorities" })
   findAll() {
     return this.taskPrioritiesService.findAll();
