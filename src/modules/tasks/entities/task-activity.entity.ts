@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, DeleteDateColumn, ManyToOne, JoinColumn } from "typeorm";
 import { User } from "../../users/entities/user.entity";
 import { Task } from "./task.entity";
 
@@ -42,5 +42,9 @@ export class TaskActivity {
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;
 
+  @Column({ name: 'is_deleted', default: false })
+  isDeleted: boolean;
 
+  @DeleteDateColumn({ name: 'deleted_at' })
+  deletedAt: Date;
 }
