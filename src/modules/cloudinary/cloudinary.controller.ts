@@ -22,10 +22,10 @@ export class CloudinaryController {
 
   @Post('upload')
   @AuthenticatedOnly()
-  @ApiOperation({ summary: 'Upload an image to Cloudinary' })
+  @ApiOperation({ summary: 'Upload a media file to Cloudinary' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file'))
-  async uploadImage(
+  async uploadMedia(
     @UploadedFile() file: Express.Multer.File,
     @Body('folder') folder: string,
     @Body('fileName') fileName: string,
@@ -34,15 +34,27 @@ export class CloudinaryController {
       throw new BadRequestException('File is required');
     }
 
+    const isImage = file.mimetype.startsWith('image/');
+    const isVideo = file.mimetype.startsWith('video/');
+
+    // Size limits based on file type
+    let maxSize = 25 * 1024 * 1024; // Default: 25MB for docs
+    if (isImage) maxSize = 10 * 1024 * 1024; // 10MB for images
+    if (isVideo) maxSize = 50 * 1024 * 1024; // 50MB for videos
+
+    if (file.size > maxSize) {
+      throw new BadRequestException(`File size exceeds the limit (${maxSize / 1024 / 1024}MB)`);
+    }
+
     try {
       const result = await this.cloudinaryService.uploadImage(
         file,
         folder || 'Uncategorized',
         fileName,
       );
-      return { url: result.url };
+      return { url: result.url, type: file.mimetype };
     } catch {
-      throw new BadRequestException('Image upload failed');
+      throw new BadRequestException('Media upload failed');
     }
   }
 }

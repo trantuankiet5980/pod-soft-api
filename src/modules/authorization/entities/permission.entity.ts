@@ -16,6 +16,7 @@ export enum AdminModule {
   CASH_FLOW = 4,
   ASSETS = 5,
   SETTING = 6,
+  COMMUNICATION = 8,
 }
 
 // Staff Site modules
@@ -54,6 +55,7 @@ export enum SystemFeature {
   GROUPS = 14,
   ASSIGNMENT = 15,
   POSITIONS = 20,
+  DIRECT_MESSAGE = 21,
 }
 
 // ─── Action (Bitmask) ─────────────────────────────────────────────────────────
@@ -94,6 +96,7 @@ export const PERMISSION_COORDINATES: ReadonlyArray<{
   { site: SystemSite.ADMIN, module: AdminModule.SETTING, feature: SystemFeature.POSITIONS, baseDescription: "Admin Settings (Positions)" },
   { site: SystemSite.ADMIN, module: AdminModule.ASSETS, feature: SystemFeature.ASSET_DASHBOARD, baseDescription: "Admin Assets (Dashboard)" },
   { site: SystemSite.ADMIN, module: AdminModule.ASSETS, feature: SystemFeature.ASSET_TYPE, baseDescription: "Admin Assets (Asset Types)" },
+  { site: SystemSite.ADMIN, module: AdminModule.COMMUNICATION, feature: SystemFeature.DIRECT_MESSAGE, baseDescription: "Admin Communication (Direct Message)" },
 
   // ── Staff Site ──
   { site: SystemSite.STAFF, module: StaffModule.ORDER, feature: SystemFeature.DEFAULT, baseDescription: "Staff Orders" },

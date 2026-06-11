@@ -17,6 +17,7 @@ import { Client } from "pg";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module";
 import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
+import { SessionIoAdapter } from "./common/adapters/session-io.adapter";
 
 /** Đảm bảo các cột mới tồn tại trong DB trước khi server nhận request */
 async function ensureSchema(logger: Logger) {
@@ -111,28 +112,35 @@ async function bootstrap() {
   }
 
   const PgSessionStore = pgSession(session);
-  app.use(
-    session({
-      store: new PgSessionStore({
-        conString: process.env.DATABASE_URL,
-        tableName: "session",
-        createTableIfMissing: true,
-      }),
-      secret: sessionSecret,
-      resave: false,
-      saveUninitialized: false,
-      rolling: true, // Tự động gia hạn thời gian sống của cookie thêm 7 ngày sau mỗi request
-      cookie: {
-        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-      },
-    })
-  );
+  const sessionMiddleware = session({
+    store: new PgSessionStore({
+      conString: process.env.DATABASE_URL,
+      tableName: "session",
+      createTableIfMissing: true,
+    }),
+    secret: sessionSecret,
+    resave: false,
+    saveUninitialized: false,
+    rolling: true, // Tự động gia hạn thời gian sống của cookie thêm 7 ngày sau mỗi request
+    cookie: {
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+    },
+  });
 
-  app.use(passport.initialize());
-  app.use(passport.session());
+  app.use(sessionMiddleware);
+
+  const passportInit = passport.initialize();
+  const passportSession = passport.session();
+  app.use(passportInit);
+  app.use(passportSession);
+
+  // Share session with Socket.IO for WebSocket authentication
+  app.useWebSocketAdapter(
+    new SessionIoAdapter(app, sessionMiddleware, passportInit, passportSession),
+  );
 
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" });
   app.useGlobalFilters(new HttpExceptionFilter());

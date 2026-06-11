@@ -27,6 +27,7 @@ export class CloudinaryService {
           folder,
           public_id: publicId,
           overwrite: true,
+          resource_type: 'auto',
         },
         (error, result) => {
           if (error) {

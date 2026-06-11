@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from "@nestjs/config";
 import { ScheduleModule } from "@nestjs/schedule";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { TypeOrmModule } from "@nestjs/typeorm";
+import { MongooseModule } from "@nestjs/mongoose";
 import configuration from "./config/configuration";
 import { AccountsModule } from "./modules/accounts/accounts.module";
 import { AdSpendsModule } from "./modules/ad-spends/ad-spends.module";
@@ -39,6 +40,7 @@ import { FinanceDocumentTypesModule } from './modules/finance-document-types/fin
 import { FinanceDocumentsModule } from './modules/finance-documents/finance-documents.module';
 import { PositionsModule } from './modules/positions/positions.module';
 import { CloudinaryModule } from './modules/cloudinary/cloudinary.module';
+import { ChatModule } from './modules/chat/chat.module';
 
 @Module({
   imports: [
@@ -62,6 +64,13 @@ import { CloudinaryModule } from './modules/cloudinary/cloudinary.module';
         autoLoadEntities: true,
         synchronize: false, // Schema managed by migrations — do NOT enable in production
         logging: process.env.NODE_ENV === "development",
+      }),
+      inject: [ConfigService],
+    }),
+    MongooseModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: (configService: ConfigService) => ({
+        uri: configService.get<string>('mongodb.uri'),
       }),
       inject: [ConfigService],
     }),
@@ -99,6 +108,7 @@ import { CloudinaryModule } from './modules/cloudinary/cloudinary.module';
     FinanceDocumentsModule,
     PositionsModule,
     CloudinaryModule,
+    ChatModule,
   ],
   controllers: [],
   providers: [],

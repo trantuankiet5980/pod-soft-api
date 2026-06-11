@@ -245,6 +245,15 @@ export const RBAC_FEATURE_CATALOG: ReadonlyArray<RbacFeatureCatalogItem> = [
     featureKey: "default",
     featureLabel: "Transactions",
   },
+  {
+    site: SystemSite.ADMIN,
+    legacyModule: AdminModule.COMMUNICATION,
+    legacyFeature: SystemFeature.DIRECT_MESSAGE,
+    moduleKey: "communication",
+    moduleLabel: "Communication",
+    featureKey: "direct-message",
+    featureLabel: "Direct Message",
+  },
 ] as const;
 
 export function resolveLegacyActionKey(action: number): string | null {

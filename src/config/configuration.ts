@@ -50,5 +50,8 @@ export default () => ({
     clientId: process.env.MS_GRAPH_CLIENT_ID,
     clientSecret: process.env.MS_GRAPH_CLIENT_SECRET,
     teamId: process.env.MS_GRAPH_TEAM_ID,
-  }
+  },
+  mongodb: {
+    uri: process.env.MONGODB_URI || 'mongodb+srv://admin:Podchat%40@pod.nv8t9rp.mongodb.net/podchat',
+  },
 });
