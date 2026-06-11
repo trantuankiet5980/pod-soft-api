@@ -11,7 +11,7 @@ import {
   HttpStatus,
   Req,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiCookieAuth, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiCookieAuth, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { ChatService } from './chat.service';
@@ -26,6 +26,7 @@ import { AuthenticatedOnly } from '../../common/decorators/authenticated-only.de
 @Controller('chat')
 @ApiTags('Chat')
 @ApiCookieAuth()
+@ApiBearerAuth()
 export class ChatController {
   constructor(
     private readonly chatService: ChatService,
