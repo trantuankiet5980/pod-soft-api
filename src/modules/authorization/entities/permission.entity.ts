@@ -25,6 +25,8 @@ export enum StaffModule {
   COST_CENTER = 1,
   PNL = 2,
   TRANSACTIONS = 3,
+  HRM = 4,
+  TASK = 5,
 }
 
 // ─── Feature ─────────────────────────────────────────────────────────────────

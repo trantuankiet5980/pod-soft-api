@@ -8,7 +8,7 @@ import {
   IsDate,
 } from "class-validator";
 import { Type } from "class-transformer";
-import { TaskStatus, TaskTag } from "../entities/task.entity";
+import { TaskTag } from "../entities/task.entity";
 
 export class CreateTaskDto {
   @ApiProperty({ example: "Update server" })
@@ -16,25 +16,35 @@ export class CreateTaskDto {
   @IsNotEmpty()
   title: string;
 
+  @ApiProperty()
+  @IsInt()
+  @IsNotEmpty()
+  workspaceId: number;
+
   @ApiPropertyOptional({ example: "Update Node.js" })
   @IsString()
   @IsOptional()
   description?: string;
 
-  @ApiPropertyOptional({ enum: TaskStatus, default: TaskStatus.TODO })
-  @IsEnum(TaskStatus)
+  @ApiPropertyOptional({ example: "To-do" })
+  @IsString()
   @IsOptional()
-  status?: TaskStatus;
+  status?: string;
 
   @ApiPropertyOptional({ enum: TaskTag })
   @IsEnum(TaskTag)
   @IsOptional()
   tag?: TaskTag;
 
-  @ApiPropertyOptional({ example: "High" })
-  @IsString()
+  @ApiPropertyOptional()
+  @IsInt()
   @IsOptional()
-  priority?: string;
+  priorityId?: number;
+
+  @ApiPropertyOptional({ type: [Number] })
+  @IsInt({ each: true })
+  @IsOptional()
+  labelIds?: number[];
 
   @ApiPropertyOptional({ example: [1, 2], type: [Number] })
   @IsInt({ each: true })
@@ -45,5 +55,27 @@ export class CreateTaskDto {
   @Type(() => Date)
   @IsDate()
   @IsOptional()
+  startDate?: Date;
+
+  @ApiPropertyOptional()
+  @Type(() => Date)
+  @IsDate()
+  @IsOptional()
   deadline?: Date;
+
+  @ApiPropertyOptional()
+  @IsInt()
+  @IsOptional()
+  position?: number;
+
+  @ApiPropertyOptional()
+  @Type(() => Boolean)
+  @IsOptional()
+  isCompleted?: boolean;
+
+  @ApiPropertyOptional()
+  @Type(() => Date)
+  @IsDate()
+  @IsOptional()
+  completedAt?: Date;
 }
